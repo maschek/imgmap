@@ -5,23 +5,23 @@
  *	Usage: npm run build
  */
 import { readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { build } from 'esbuild';
+import { readBuildInfo, root } from './buildinfo.mjs';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const src = join(root, 'imgmap.js');
 const out = join(root, 'imgmap_packed.js');
 
-const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+const info = readBuildInfo();
 const source = readFileSync(src, 'utf8');
-const buildNumber = (source.match(/this\.buildNumber\s*=\s*"(\d*)"/) || [])[1] || '0';
 
 // imgmap.js is a plain browser script that defines the global `imgmap`
 // constructor, so it is minified in place - no bundling, no format wrapper
 // (an IIFE would hide the global). Top-level names are never renamed by
 // esbuild outside of bundle mode, so `imgmap` stays reachable.
-const banner = `/*! imgmap ${pkg.version} (build ${buildNumber}) | (C) 2006-${new Date().getFullYear()} Adam Maschek | GPL-2.0-or-later | http://www.maschek.hu/imagemap/ */`;
+const banner =
+	`/*! imgmap ${info.version} (build ${info.buildNumber}) | ` +
+	`(C) ${info.copyrightYears} Adam Maschek | GPL-2.0-or-later | http://www.maschek.hu/imagemap/ */`;
 
 const result = await build({
 	entryPoints: [src],

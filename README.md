@@ -56,17 +56,23 @@ You can download the latest release on the project's github page:
 https://github.com/maschek/imgmap/releases/latest
 
 # Building
-Imgmap has no runtime dependencies; you only need Node.js to rebuild the minified file.
+Imgmap has no runtime dependencies; you only need Node.js to build it.
 
 ```
-npm install          # installs esbuild (the only devDependency)
+npm install          # devDependencies: esbuild, archiver, jsdoc
 npm run build        # minifies imgmap.js -> imgmap_packed.js
-npm run release      # stamps version/build number/date into imgmap.js, then builds
+npm run package      # builds the plugin ZIPs and the full release ZIP
+npm run docs         # generates JSDoc API docs into docs/
+npm run release      # stamps version/build/date into imgmap.js, then builds and packages
 ```
 
 `npm run release` takes the version from `package.json`, increments the build number, and records
-both in `build/build.properties`. The Ant build file (`build/build.xml`) is still used for the
-WYSIWYG plugin and Adobe AIR packaging targets, and calls the npm scripts above for minification.
+both in `build/build.properties`. `npm run package` accepts plugin names to build a subset, e.g.
+`npm run package -- xinha fck`.
+
+Builds are reproducible: the same source always produces a byte-identical `imgmap_packed.js`, and
+CI checks that the committed copy is up to date. Releases are published as GitHub Releases by
+`.github/workflows/release.yml` when a `v*` tag is pushed.
 
 # License
 The imagemap editor is available under dual licensing scheme.

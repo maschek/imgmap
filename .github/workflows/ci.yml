@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build imgmap_packed.js
+        run: npm run build
+
+      - name: Check the committed imgmap_packed.js is up to date
+        run: |
+          if ! git diff --exit-code --stat imgmap_packed.js; then
+            echo "::error::imgmap_packed.js is out of date - run 'npm run build' and commit the result."
+            exit 1
+          fi
+
+      - name: Build the distribution ZIPs
+        run: npm run package
+
+      - name: Build the documentation
+        run: npm run docs

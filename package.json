@@ -12,7 +12,9 @@
   ],
   "scripts": {
     "build": "node scripts/build.mjs",
-    "release": "node scripts/release.mjs && npm run build"
+    "docs": "jsdoc -c jsdoc.json",
+    "package": "node scripts/package.mjs",
+    "release": "node scripts/release.mjs && npm run build && npm run package"
   },
   "repository": {
     "type": "git",
@@ -31,6 +33,8 @@
   },
   "homepage": "http://www.maschek.hu/imagemap/",
   "devDependencies": {
-    "esbuild": "^0.28.1"
+    "archiver": "^8.0.0",
+    "esbuild": "^0.28.1",
+    "jsdoc": "^4.0.5"
   }
 }

@@ -1,0 +1,13 @@
+{
+	"source": {
+		"include": ["imgmap.js", "examples/example1_files/default_interface.js"]
+	},
+	"opts": {
+		"destination": "docs/",
+		"recurse": false
+	},
+	"templates": {
+		"cleverLinks": false,
+		"monospaceLinks": false
+	}
+}

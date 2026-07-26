@@ -1,7 +1,11 @@
 # Changelog #
 
 Unreleased
-  * Build tooling moved from Ant + Rhino + JSMin to npm + esbuild (`npm run build`, `npm run release`). The Ant file now only handles plugin/AIR packaging and delegates minification and version stamping to the npm scripts.
+  * Build tooling moved from Ant + Rhino + JSMin to npm + esbuild (`npm run build`, `npm run release`).
+  * Ant removed entirely. Plugin and release packaging is now `npm run package` (scripts/package.mjs); the TinyMCE 2.x/3.x, FCKeditor and Xinha packages are unchanged in layout and contents.
+  * Documentation builds with the maintained JSDoc package (`npm run docs`) instead of the abandoned JSDoc Toolkit 2; the custom outline2 template was dropped.
+  * Added GitHub Actions CI (build, packaging and a check that the committed `imgmap_packed.js` is current) and a release workflow that publishes the ZIPs to GitHub Releases.
+  * Removed the Adobe AIR packaging target and the Google Code upload target, both long dead.
 
 Version 2.2
   * Updated excanvas to [r3](https://code.google.com/p/imgmap/source/detail?r=3) - should solve IE8 problems
