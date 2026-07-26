@@ -59,7 +59,8 @@ https://github.com/maschek/imgmap/releases/latest
 Imgmap has no runtime dependencies; you only need Node.js to build it.
 
 ```
-npm install          # devDependencies: esbuild, archiver, jsdoc
+npm install          # devDependencies: esbuild, archiver, eslint, jsdoc
+npm run lint         # ESLint over the library, language files and build scripts
 npm run build        # minifies imgmap.js -> imgmap_packed.js
 npm run package      # builds the plugin ZIPs and the full release ZIP
 npm run docs         # generates JSDoc API docs into docs/

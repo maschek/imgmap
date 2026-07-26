@@ -18,6 +18,9 @@ jobs:
 
       - run: npm ci
 
+      - name: Lint
+        run: npm run lint
+
       - name: Build imgmap_packed.js
         run: npm run build
 
