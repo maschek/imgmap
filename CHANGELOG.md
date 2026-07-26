@@ -7,6 +7,7 @@ Unreleased
   * Added GitHub Actions CI (build, packaging and a check that the committed `imgmap_packed.js` is current) and a release workflow that publishes the ZIPs to GitHub Releases.
   * Removed the Adobe AIR packaging target and the Google Code upload target, both long dead.
   * Replaced the JSLint-over-Rhino check with ESLint (`npm run lint`), which runs offline and in CI.
+  * Fixed the issues ESLint reported: a duplicate `var found` in `setup()`, three `hasOwnProperty` calls now made via `Object.prototype`, four redundant regex escapes, a stale `/*global*/` pragma, and some dead locals in the example interface code.
 
 Version 2.2
   * Updated excanvas to [r3](https://code.google.com/p/imgmap/source/detail?r=3) - should solve IE8 problems

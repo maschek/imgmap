@@ -637,14 +637,13 @@ $('#color1').colorPicker();
  *	Just grab the areas array and do whatever you wish.
  */
 function output_css() {
-	var html, coords, top, left, width, height;
+	var html, top, left, width, height;
 	html = '<div class="imgmap_css_container" id="'+myimgmap.getMapId()+'">';
 	
 	//foreach areas
 	for (var i=0; i<myimgmap.areas.length; i++) {
 		if (myimgmap.areas[i]) {
 			if (myimgmap.areas[i].shape && myimgmap.areas[i].shape != 'undefined') {
-				coords = myimgmap.areas[i].lastInput;
 				top = myimgmap.areas[i].style.top;
 				left = myimgmap.areas[i].style.left;
 				width = myimgmap.areas[i].style.width;

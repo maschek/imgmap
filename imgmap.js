@@ -42,7 +42,7 @@
  *	 
  */
 /*jslint browser: true, newcap: false, white: false, onevar: false, plusplus: false, eqeqeq: false, nomen: false */
-/*global imgmapStrings:true, window:false, G_vmlCanvasManager:false, air:false, imgmap_spawnObjects:true */
+/*global imgmapStrings:true, window:false, G_vmlCanvasManager:false, air:false, opera:false */
 /**
  *	@author	Adam Maschek
  *	@constructor
@@ -272,7 +272,7 @@ imgmap.prototype.setup = function(config) {
 
 	//copy non-default config parameters to this.config
 	for (var i in config) {
-		if (config.hasOwnProperty(i)) {
+		if (Object.prototype.hasOwnProperty.call(config, i)) {
 			this.config[i] = config[i];
 		}
 	}
@@ -347,9 +347,9 @@ imgmap.prototype.setup = function(config) {
 	}
 	
 	//check event hooks
-	var found, j, le;
+	var j, le;
 	for (i in this.config.custom_callbacks) {
-		if (this.config.custom_callbacks.hasOwnProperty(i)) {
+		if (Object.prototype.hasOwnProperty.call(this.config.custom_callbacks, i)) {
 			found = false;
 			for (j = 0, le = this.event_types.length; j < le; j++) {
 				if (i == this.event_types[j]) {
@@ -598,7 +598,7 @@ imgmap.prototype.script_load = function(e) {
  */
 imgmap.prototype.loadStrings = function(obj) {
 	for (var key in obj) {
-		if (obj.hasOwnProperty(key)) {
+		if (Object.prototype.hasOwnProperty.call(obj, key)) {
 			this.strings[key] = obj[key];
 		}
 	}
@@ -925,7 +925,7 @@ imgmap.prototype._normCoords = function(coords, shape, flag) {
 	if (coords === '') {return '';}
 	var oldcoords = coords;
 	//replace some general junk
-	coords = coords.replace(/(\d)([^\d\.])+(\d)/g, "$1,$3"); // Other software might create decimal points, respect them
+	coords = coords.replace(/(\d)([^\d.])+(\d)/g, "$1,$3"); // Other software might create decimal points, respect them
 	coords = coords.replace(/,\D+(\d)/g, ",$1");//cut leading junk
 	coords = coords.replace(/,0+(\d)/g, ",$1");//cut leading zeros
 	coords = coords.replace(/(\d)(\D)+,/g, "$1,");
@@ -1338,7 +1338,7 @@ imgmap.prototype._setBorder = function(id, style) {
  */
 imgmap.prototype._setopacity = function(area, bgcolor, pct) {
 	if (bgcolor) {area.style.backgroundColor = bgcolor;}
-	if (pct && typeof pct == 'string' && pct.match(/^\d*\-\d+$/)) {
+	if (pct && typeof pct == 'string' && pct.match(/^\d*-\d+$/)) {
 		//gradual fade
 		var parts = pct.split('-');
 		if (typeof parts[0] != 'undefined') {
@@ -1387,7 +1387,7 @@ imgmap.prototype._getopacity = function(area) {
 	}
 	if (area.style.filter) {
 		//alpha(opacity=NaN)
-		return parseInt(area.style.filter.replace(/alpha\(opacity\=([^\)]*)\)/ig, "$1"), 10);	
+		return parseInt(area.style.filter.replace(/alpha\(opacity=([^)]*)\)/ig, "$1"), 10);	
 	}
 	return 100;//default opacity
 };

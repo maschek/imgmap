@@ -1,5 +1,5 @@
 /*jslint browser: true, newcap: false, white: false, onevar: false, plusplus: false, eqeqeq: false, nomen: false */
-/*global window:false, $:false, imgmap:false, air:false, nativeWindow:false */
+/*global window:false, air:false, nativeWindow:false */
 
 
 /**
@@ -136,10 +136,10 @@ function createHelpMenu() {
 	var hm = new air.NativeMenu();
 	hm.addEventListener(air.Event.SELECT, selectCommandMenu);
 
-	var help1Command = hm.addItem(new air.NativeMenuItem("Online version"));
+	hm.addItem(new air.NativeMenuItem("Online version"));
 	//help11Command.addEventListener(air.Event.SELECT, selectCommand);
 
-	var help2Command = hm.addItem(new air.NativeMenuItem("About"));
+	hm.addItem(new air.NativeMenuItem("About"));
 	//new2Command.addEventListener(air.Event.SELECT, selectCommand);
 
 	return hm;
@@ -207,7 +207,7 @@ function selectCommandMenu(event) {
 			air.navigateToURL(new air.URLRequest("http://www.maschek.hu/imagemap/imgmap"));
 		}
 		else if (event.target.label == "About") {
-			var aboutwin = window.open("about.html", "aboutwin", "height=215,width=450");
+			window.open("about.html", "aboutwin", "height=215,width=450");
 		}
 	}
 }
