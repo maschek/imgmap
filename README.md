@@ -55,6 +55,19 @@ Imgmap is shipped with plugins to the two most popular WYSIWYG editors: TinyMCE 
 You can download the latest release on the project's github page:
 https://github.com/maschek/imgmap/releases/latest
 
+# Building
+Imgmap has no runtime dependencies; you only need Node.js to rebuild the minified file.
+
+```
+npm install          # installs esbuild (the only devDependency)
+npm run build        # minifies imgmap.js -> imgmap_packed.js
+npm run release      # stamps version/build number/date into imgmap.js, then builds
+```
+
+`npm run release` takes the version from `package.json`, increments the build number, and records
+both in `build/build.properties`. The Ant build file (`build/build.xml`) is still used for the
+WYSIWYG plugin and Adobe AIR packaging targets, and calls the npm scripts above for minification.
+
 # License
 The imagemap editor is available under dual licensing scheme.
 You are free to use imgmap under the open source license. If you are using it for commercial purposes, we ask that you help support the project by purchasing a commercial license. 

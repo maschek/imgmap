@@ -1,0 +1,36 @@
+{
+  "name": "imgmap",
+  "version": "2.2.0",
+  "description": "Javascript based imagemap editor",
+  "main": "imgmap.js",
+  "files": [
+    "imgmap.js",
+    "imgmap_packed.js",
+    "excanvas.js",
+    "lang_*.js",
+    "license_GPL.txt"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "release": "node scripts/release.mjs && npm run build"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/maschek/imgmap.git"
+  },
+  "keywords": [
+    "imagemap",
+    "image-map",
+    "editor",
+    "canvas"
+  ],
+  "author": "Adam Maschek <adam.maschek@gmail.com>",
+  "license": "GPL-2.0-or-later",
+  "bugs": {
+    "url": "https://github.com/maschek/imgmap/issues"
+  },
+  "homepage": "http://www.maschek.hu/imagemap/",
+  "devDependencies": {
+    "esbuild": "^0.28.1"
+  }
+}

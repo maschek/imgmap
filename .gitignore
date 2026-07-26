@@ -1,0 +1,7 @@
+node_modules/
+build/build.properties
+build/*.log
+build/jslint_*.txt
+temp/
+*.zip
+*.air

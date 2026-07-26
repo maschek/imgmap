@@ -8,85 +8,57 @@
 	<!-- set global properties for this build -->
 	<property name="src" location=".." />
 
+	<!--
+	  Version stamping and minification live in npm/esbuild now
+	  (scripts/release.mjs and scripts/build.mjs). The targets below delegate
+	  to them; this file only handles the plugin/AIR packaging that is still
+	  Ant-based.
+	-->
+	<condition property="npm" value="npm.cmd" else="npm">
+		<os family="windows"/>
+	</condition>
+
+	<!-- - - - - - - - - - - - - - - - - -
+          target: Read build info produced by scripts/release.mjs
+         - - - - - - - - - - - - - - - - - -->
 	<target name="init">
-		<propertyfile
-		    file="build.properties"
-		    comment="Build properties">
-		  <entry key="buildDate" type="date" value="now"/>
-		  <entry key="buildNumber" default="1" type="int" operation="+"/>
-		</propertyfile>
 		<property file="build.properties"/>
+		<fail unless="buildNumber">
+build/build.properties not found. Run the release step first:
+
+    npm run release
+
+(that stamps imgmap.js and writes build/build.properties)
+		</fail>
 		<echo>Preparing to build ${ant.project.name} ${version} (build ${buildNumber})</echo>
 	</target>
 
-	<target name="jslint">
-		<echo>Checking imgmap.js for errors (using jslint)</echo>
-		<java jar="custom_rhino.jar" fork="true" failonerror="false">
-			<arg value="http://www.jslint.com/rhino/jslint.js" />
-			<arg file="../imgmap.js" />
-			<redirector output="jslint_imgmap.txt" />
-		</java>
-
-		<echo>Checking default_interface.js for errors (using jslint)</echo>
-		<java jar="custom_rhino.jar" fork="true" failonerror="false">
-			<arg value="http://www.jslint.com/rhino/jslint.js" />
-			<arg file="../examples/example1_files/default_interface.js" />
-			<redirector output="jslint_default_interface.txt" />
-		</java>
-
-		<echo>Checking air.js for errors (using jslint)</echo>
-		<java jar="custom_rhino.jar" fork="true" failonerror="false">
-			<arg value="http://www.jslint.com/rhino/jslint.js" />
-			<arg file="../examples/example_air_files/air.js" />
-			<redirector output="jslint_air.txt" />
-		</java>
-	</target>
-
-	<!-- - - - - - - - - - - - - - - - - - 
+	<!-- - - - - - - - - - - - - - - - - -
           target: Add version, build and release date information
          - - - - - - - - - - - - - - - - - -->
-    <target name="release" description="Add version, build and release date information" depends="init">
-    	<echo>Replacing release information in main sourcefile</echo>
-		<replaceregexp file="${src}/imgmap.js"
-		                         match="this.buildNumber\s*=\s*&#34;(\d*)&#34;"
-		                         replace="this.buildNumber = &#34;${buildNumber}&#34;"
-		                         byline="true"/>
-		<replaceregexp file="${src}/imgmap.js"
-		                         match="this.buildDate\s*=\s*&#34;(.*?)&#34;"
-		                         replace="this.buildDate = &#34;${buildDate}&#34;"
-		                         byline="true"/>
-		<replaceregexp file="${src}/imgmap.js"
-		                         match="this.version\s*=\s*&#34;(.*?)&#34;"
-		                         replace="this.version = &#34;${version}&#34;"
-		                         byline="true"/>
-		<replaceregexp file="${src}/imgmap.js"
-		                         match="\@version\s([\w\.]*)"
-		                         replace="@version ${version}"
-		                         byline="true"/>
+    <target name="release" description="Add version, build and release date information">
+    	<echo>Stamping release information (npm run release)</echo>
+		<exec executable="${npm}" dir="${src}" failonerror="true">
+			<arg value="run"/>
+			<arg value="release"/>
+		</exec>
     </target>
 
 	<!-- - - - - - - - - - - - - - - - - -
           target: Compress javascript file
          - - - - - - - - - - - - - - - - - -->
 	<target name="compress" description="Compress javascript file">
-		<echo>Compressing javascript main sourcefile (rhino -c)</echo>
-		<java jar="custom_rhino.jar" fork="true" failonerror="true">
-			<arg value="-c" />
-			<arg file="${src}/imgmap.js" />
-			<redirector output="${src}/imgmap_packed.js" />
-		</java>
-		<echo>Minifying javascript main sourcefile (jsmin)</echo>
-		<!-- @url http://code.google.com/p/jsmin-ant-task/ -->
-		<taskdef name="jsmin"
-		        classname="net.matthaynes.jsmin.JSMin_Task"
-		        classpath="jsmin.0.2.3.jar"/>
-		<jsmin srcfile="${src}/imgmap_packed.js" force="true"/>
+		<echo>Minifying javascript main sourcefile (esbuild)</echo>
+		<exec executable="${npm}" dir="${src}" failonerror="true">
+			<arg value="run"/>
+			<arg value="build"/>
+		</exec>
 	</target>
-	
+
 	<!-- =================================
           target: Make Tiny plugin
          ================================= -->
-    <target name="build_tiny" description="Make Tiny plugin" depends="init,release,compress">
+    <target name="build_tiny" description="Make Tiny plugin" depends="release,init">
     	<echo>Creating TinyMCE 2.x plugin...</echo>
     	<delete dir="${src}/temp" />
     	<mkdir dir="${src}/temp/imgmap"/>
@@ -124,7 +96,7 @@
 	<!-- =================================
           target: Make Tiny3 plugin
          ================================= -->
-    <target name="build_tiny3" description="Make TinyMCE 3.x plugin" depends="init,release,compress">
+    <target name="build_tiny3" description="Make TinyMCE 3.x plugin" depends="release,init">
     	<echo>Creating TinyMCE 3.x plugin...</echo>
     	<delete dir="${src}/temp" />
     	<mkdir dir="${src}/temp/imgmap"/>
@@ -162,7 +134,7 @@
 	<!-- =================================
           target: Make Xinha plugin
          ================================= -->
-    <target name="build_xinha" description="Make Xinha plugin" depends="init,release,compress">
+    <target name="build_xinha" description="Make Xinha plugin" depends="release,init">
     	<echo>Creating Xinha plugin...</echo>
     	<delete dir="${src}/temp" />
     	<mkdir dir="${src}/temp/ImageMap"/>
@@ -210,7 +182,7 @@
 	<!-- =================================
           target: Make FCK plugin
          ================================= -->
-    <target name="build_fck" description="Make FCK plugin" depends="init,release,compress">
+    <target name="build_fck" description="Make FCK plugin" depends="release,init">
     	<echo>Creating FCKEditor plugin...</echo>
     	<delete dir="${src}/temp" />
     	<mkdir dir="${src}/temp/imgmap"/>
@@ -250,7 +222,7 @@
 	<!-- =================================
           target: Make AIR package
          ================================= -->
-    <target name="build_air" description="Make AIR package" depends="init,release,compress">
+    <target name="build_air" description="Make AIR package" depends="release,init">
     	<echo>Creating Adobe AIR package...</echo>
     	<delete dir="${src}/temp" />
     	<mkdir dir="${src}/temp"/>
@@ -359,7 +331,7 @@
 	<!-- - - - - - - - - - - - - - - - - - 
           target: Create release ZIP file
          - - - - - - - - - - - - - - - - - -->
-    <target name="zipall" description="Create release ZIP file" depends="init,compress,jsdoc,build_plugins">
+    <target name="zipall" description="Create release ZIP file" depends="release,init,jsdoc,build_plugins">
     	<property name="build.zipfile" value="imgmap_${version}_${buildNumber}.zip"/>
     	<echo>Creating final ZIP package as: ${build.zipfile}</echo>
     	<zip destfile="${src}/${build.zipfile}"
@@ -419,7 +391,7 @@
 		</propertyfile>
     </target>
 
-	<target name="all" depends="init,zipall,upload_save">
+	<target name="all" depends="zipall,upload_save">
 		<!-- all build tasks -->
 	</target>
 

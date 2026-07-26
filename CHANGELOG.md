@@ -1,5 +1,8 @@
 # Changelog #
 
+Unreleased
+  * Build tooling moved from Ant + Rhino + JSMin to npm + esbuild (`npm run build`, `npm run release`). The Ant file now only handles plugin/AIR packaging and delegates minification and version stamping to the npm scripts.
+
 Version 2.2
   * Updated excanvas to [r3](https://code.google.com/p/imgmap/source/detail?r=3) - should solve IE8 problems
   * Added Example with ExtJs integration, thanks to Colin Bell
