@@ -34,9 +34,6 @@ export function readBuildInfo() {
 	return {
 		version: pkg.version,
 		buildNumber: props.buildNumber || stamped(/this\.buildNumber\s*=\s*"(\d*)"/) || '0',
-		buildDate: props.buildDate || stamped(/this\.buildDate\s*=\s*"(.*?)"/) || '',
-		// Kept out of the current year so repeated builds of the same source are
-		// byte-identical (CI checks the packed file for drift).
-		copyrightYears: (source.match(/Copyright \(C\) ([\d\s-]+?) Adam Maschek/) || [])[1] || '2006'
+		buildDate: props.buildDate || stamped(/this\.buildDate\s*=\s*"(.*?)"/) || ''
 	};
 }

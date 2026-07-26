@@ -19,9 +19,11 @@ const source = readFileSync(src, 'utf8');
 // constructor, so it is minified in place - no bundling, no format wrapper
 // (an IIFE would hide the global). Top-level names are never renamed by
 // esbuild outside of bundle mode, so `imgmap` stays reachable.
+// No year in the banner: it is not needed for the notice to hold, and keeping
+// it out means repeated builds of the same source stay byte-identical.
 const banner =
 	`/*! imgmap ${info.version} (build ${info.buildNumber}) | ` +
-	`(C) ${info.copyrightYears} Adam Maschek | GPL-2.0-or-later | http://www.maschek.hu/imagemap/ */`;
+	`(C) Adam Maschek | GPL-2.0-or-later | http://www.maschek.hu/imagemap/ */`;
 
 const result = await build({
 	entryPoints: [src],

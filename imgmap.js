@@ -37,7 +37,7 @@
  *	 
  *	@date	26-02-2007 2:24:50
  *	@author	Adam Maschek (adam.maschek(at)gmail.com)
- *	@copyright 2006 - 2008 Adam Maschek
+ *	@copyright Adam Maschek
  *	@version 2.2
  *	 
  */
