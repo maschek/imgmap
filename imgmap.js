@@ -1308,6 +1308,7 @@ imgmap.prototype.initArea = function(id, shape) {
 	this.areas[id].atarget   = pending.atarget || ''; // '_self';
 	this.areas[id].ahandlers = {};//event handler attributes (name: code)
 	this.areas[id].style.position = 'absolute';
+	this._positionContainer(id);
 	this.areas[id].style.top      = this.pic.offsetTop  + 'px';
 	this.areas[id].style.left     = this.pic.offsetLeft + 'px';
 	this._setopacity(this.areas[id], this.config.CL_DRAW_BG, this.config.draw_opacity);
@@ -1530,9 +1531,13 @@ imgmap.prototype.scaleAllAreas = function(scale) {
 	}
 	if (this.is_drawing && this.areas[this.currentid] && this.memory[this.currentid]) {
 		//unfinished area: store what is on the screen, and move the starting point too
-		this._updatecoords(this.currentid);
-		this.memory[this.currentid].downx*= scale / this.globalscale;
-		this.memory[this.currentid].downy*= scale / this.globalscale;
+		//the image might have moved while being resized, eg. when it is centered
+		var off = this._getPicOffset();
+		var old = this.areas[this.currentid].picoffset || off;
+		var memory = this.memory[this.currentid];
+		this._updatecoords(this.currentid, old);
+		memory.downx = off.x + (memory.downx - old.x) * scale / this.globalscale;
+		memory.downy = off.y + (memory.downy - old.y) * scale / this.globalscale;
 	}
 
 	this.globalscale = scale;
@@ -1762,11 +1767,13 @@ imgmap.prototype._repaint = function(area, color, x, y) {
  *	@date	2006.10.24. 22:39:27
  *	@author	Adam Maschek (adam.maschek(at)gmail.com)
  *	@param	id	The id of the area. 
+ *	@param	offset	Position of the image when the area was drawn, the current one by default.
  */
-imgmap.prototype._updatecoords = function(id) {
+imgmap.prototype._updatecoords = function(id, offset) {
 
-	var left   = Math.round(parseFloat(this.areas[id].style.left) / this.globalscale);
-	var top    = Math.round(parseFloat(this.areas[id].style.top) / this.globalscale);
+	var off    = this.areas[id].picoffset = offset || this._getPicOffset();
+	var left   = Math.round((parseFloat(this.areas[id].style.left) - off.x) / this.globalscale);
+	var top    = Math.round((parseFloat(this.areas[id].style.top) - off.y) / this.globalscale);
 	var height = Math.round(parseFloat(this.areas[id].style.height) / this.globalscale);
 	var width  = Math.round(parseFloat(this.areas[id].style.width) / this.globalscale);
 
@@ -1784,8 +1791,8 @@ imgmap.prototype._updatecoords = function(id) {
 	else if (this.areas[id].shape == 'poly' || this.areas[id].shape == 'bezier1') {
 		if (this.areas[id].xpoints) {
 			for (var i=0, le = this.areas[id].xpoints.length; i<le; i++) {
-				value+= Math.round(this.areas[id].xpoints[i] / this.globalscale) + ',' +
-						Math.round(this.areas[id].ypoints[i] / this.globalscale) + ',';
+				value+= Math.round((this.areas[id].xpoints[i] - off.x) / this.globalscale) + ',' +
+						Math.round((this.areas[id].ypoints[i] - off.y) / this.globalscale) + ',';
 			}
 			value = value.substring(0, value.length - 1);
 		}
@@ -1816,12 +1823,13 @@ imgmap.prototype._recalculate = function(id, coords) {
 		}
 	
 		var parts   = coords.split(',');
+		var off     = this.areas[id].picoffset = this._getPicOffset();
 		if (this.areas[id].shape == 'rect') {
 			if (parts.length != 4 ||
 				parseInt(parts[0], 10) > parseInt(parts[2], 10) ||
 				parseInt(parts[1], 10) > parseInt(parts[3], 10)) {throw "invalid coords";}
-			this.areas[id].style.left   = this.globalscale * (this.pic.offsetLeft + parseInt(parts[0], 10)) + 'px';
-			this.areas[id].style.top    = this.globalscale * (this.pic.offsetTop  + parseInt(parts[1], 10)) + 'px';
+			this.areas[id].style.left   = off.x + this.globalscale * parseInt(parts[0], 10) + 'px';
+			this.areas[id].style.top    = off.y + this.globalscale * parseInt(parts[1], 10) + 'px';
 			this.setAreaSize(id, this.globalscale * (parts[2] - parts[0]), this.globalscale  * (parts[3] - parts[1]));
 			this._repaint(this.areas[id], this.config.CL_NORM_SHAPE);
 		}
@@ -1832,8 +1840,8 @@ imgmap.prototype._recalculate = function(id, coords) {
 			//alert(parts[2]);
 			//alert(width);
 			this.setAreaSize(id, this.globalscale * width, this.globalscale * width);
-			this.areas[id].style.left   = this.globalscale * (this.pic.offsetLeft + parseInt(parts[0], 10) - width/2) + 'px';
-			this.areas[id].style.top    = this.globalscale * (this.pic.offsetTop  + parseInt(parts[1], 10) - width/2) + 'px';
+			this.areas[id].style.left   = off.x + this.globalscale * (parseInt(parts[0], 10) - width/2) + 'px';
+			this.areas[id].style.top    = off.y + this.globalscale * (parseInt(parts[1], 10) - width/2) + 'px';
 			this._repaint(this.areas[id], this.config.CL_NORM_SHAPE);
 		}
 		else if (this.areas[id].shape == 'poly' || this.areas[id].shape == 'bezier1') {
@@ -1841,9 +1849,9 @@ imgmap.prototype._recalculate = function(id, coords) {
 			this.areas[id].xpoints = [];
 			this.areas[id].ypoints = [];
 			for (var i=0, le = parts.length; i<le; i+=2) {
-				this.areas[id].xpoints[this.areas[id].xpoints.length]  = this.globalscale * (this.pic.offsetLeft + parseInt(parts[i], 10));
-				this.areas[id].ypoints[this.areas[id].ypoints.length]  = this.globalscale * (this.pic.offsetTop  + parseInt(parts[i+1], 10)); 
-				this._polygongrow(this.areas[id], this.globalscale * parts[i], this.globalscale * parts[i+1]);
+				this.areas[id].xpoints[this.areas[id].xpoints.length]  = off.x + this.globalscale * parseInt(parts[i], 10);
+				this.areas[id].ypoints[this.areas[id].ypoints.length]  = off.y + this.globalscale * parseInt(parts[i+1], 10); 
+				this._polygongrow(this.areas[id], off.x + this.globalscale * parts[i], off.y + this.globalscale * parts[i+1]);
 			}
 			this._polygonshrink(this.areas[id]);//includes repaint
 		}
@@ -1932,19 +1940,15 @@ imgmap.prototype.img_mousemove = function(e) {
 	var diff;
 
 	if (this.viewmode === 1) {return;}//exit if preview mode
-	//event.x is relative to parent element, but page.x is NOT
-	//pos coordinates are the same absolute coords, offset coords are relative to parent
-	var pos = this._getPos(this.pic);
-	x = (this.isMSIE) ? (window.event.x - this.pic.offsetLeft) : (e.pageX - pos.x);
-	y = (this.isMSIE) ? (window.event.y - this.pic.offsetTop)  : (e.pageY - pos.y);
-	x = x + this.pic_container.scrollLeft;
-	y = y + this.pic_container.scrollTop;
-	
+	var off = this._getPicOffset();
+	var pos = this._getMousePos(e);
+	x = pos.x;
+	y = pos.y;
 	
 	//this.log(x + ' - ' + y + ': ' + this.memory[this.currentid].downx + ' - ' +this.memory[this.currentid].downy);
 	
 	//exit if outside image
-	if (x<0 || y<0 || x>this.pic.width || y>this.pic.height) {return;}
+	if (x < off.x || y < off.y || x > off.x + this.pic.width || y > off.y + this.pic.height) {return;}
 	
 	//old dimensions that need to be updated in this function
 	if (this.memory[this.currentid]) {
@@ -2016,8 +2020,8 @@ imgmap.prototype.img_mousemove = function(e) {
 		this.fireEvent('onMoveArea', this.currentid);
 		x = x - this.memory[this.currentid].rdownx;
 		y = y - this.memory[this.currentid].rdowny;
-		if (x + width > this.pic.width || y + height > this.pic.height) {return;}
-		if (x < 0 || y < 0) {return;}
+		if (x + width > off.x + this.pic.width || y + height > off.y + this.pic.height) {return;}
+		if (x < off.x || y < off.y) {return;}
 		//this.log(x + ' - '+width+ '+'+this.memory[this.currentid].rdownx +'='+xdiff );
 		this.areas[this.currentid].style.left = x + 1 + 'px';
 		this.areas[this.currentid].style.top  = y + 1 + 'px';
@@ -2026,8 +2030,8 @@ imgmap.prototype.img_mousemove = function(e) {
 		this.fireEvent('onMoveArea', this.currentid);
 		x = x - this.memory[this.currentid].rdownx;
 		y = y - this.memory[this.currentid].rdowny;
-		if (x + width > this.pic.width || y + height > this.pic.height) {return;}
-		if (x < 0 || y < 0) {return;}
+		if (x + width > off.x + this.pic.width || y + height > off.y + this.pic.height) {return;}
+		if (x < off.x || y < off.y) {return;}
 		xdiff = x - left;
 		ydiff = y - top;
 		if (this.areas[this.currentid].xpoints) {
@@ -2187,11 +2191,9 @@ imgmap.prototype.img_mouseup = function(e) {
 	if (this.viewmode === 1) {return;}//exit if preview mode
 	//console.log('img_mouseup');
 	//if (!this.props[this.currentid]) return;
-	var pos = this._getPos(this.pic);
-	var x = (this.isMSIE) ? (window.event.x - this.pic.offsetLeft) : (e.pageX - pos.x);
-	var y = (this.isMSIE) ? (window.event.y - this.pic.offsetTop)  : (e.pageY - pos.y);
-	x = x + this.pic_container.scrollLeft;
-	y = y + this.pic_container.scrollTop;
+	var pos = this._getMousePos(e);
+	var x = pos.x;
+	var y = pos.y;
 	//for everything that is move or resize
 	if (this.is_drawing != this.DM_RECTANGLE_DRAW &&
 		this.is_drawing != this.DM_SQUARE_DRAW &&
@@ -2224,12 +2226,9 @@ imgmap.prototype.img_mousedown = function(e) {
 	if (this.viewmode === 1) {return;}//exit if preview mode
 	if (!this.areas[this.currentid] && this.config.mode != "editor2") {return;}
 	//console.log('img_mousedown');
-	var pos = this._getPos(this.pic);
-
-	var x = (this.isMSIE) ? (window.event.x - this.pic.offsetLeft) : (e.pageX - pos.x);
-	var y = (this.isMSIE) ? (window.event.y - this.pic.offsetTop)  : (e.pageY - pos.y);
-	x = x + this.pic_container.scrollLeft;
-	y = y + this.pic_container.scrollTop;
+	var pos = this._getMousePos(e);
+	var x = pos.x;
+	var y = pos.y;
 	
 	// Handle the Shift state
 	if (!e) {
@@ -2797,6 +2796,7 @@ imgmap.prototype.doc_mousedown = function(e) {
 /**
  *	Get the real position of the element.
  *	Deal with browser differences when trying to get the position of an area.
+ *	Not used by imgmap itself anymore, see _getMousePos.
  *	@param	element	The element you want the position of.
  *	@return	An object with x and y members.
  */
@@ -2821,6 +2821,60 @@ imgmap.prototype._getPos = function(element) {
 		}
 	}
 	return {x: xpos, y: ypos};
+};
+
+
+/**
+ *	Get the position of the image in the coordinate system the areas live in, ie.
+ *	what to add to image coordinates to get the style.left/top of an area.
+ *	@return	An object with x and y members.
+ */
+imgmap.prototype._getPicOffset = function() {
+	//the map is relative to the inside of the image border
+	return {
+		x: this.pic.offsetLeft + this.pic.clientLeft,
+		y: this.pic.offsetTop  + this.pic.clientTop
+	};
+};
+
+
+/**
+ *	Get the position of the mouse in the coordinate system the areas live in.
+ *	Compares viewport coordinates, so it does not matter what is scrolled or
+ *	how the container is positioned.
+ *	@param	e	The mouse event object.
+ *	@return	An object with x and y members.
+ *	@see	#_getPicOffset
+ */
+imgmap.prototype._getMousePos = function(e) {
+	e = e || window.event;
+	var off  = this._getPicOffset();
+	var rect = this.pic.getBoundingClientRect();
+	return {
+		x: Math.round(e.clientX - rect.left) - this.pic.clientLeft + off.x,
+		y: Math.round(e.clientY - rect.top)  - this.pic.clientTop  + off.y
+	};
+};
+
+
+/**
+ *	Make the container positioned if the areas would not stay on the image
+ *	otherwise: they are absolutely positioned, so they neither scroll along with
+ *	a static container, nor share the offset parent of an image in a table cell.
+ *	@param	id	The id of an area that is already in the container.
+ */
+imgmap.prototype._positionContainer = function(id) {
+	var css = function(node) {
+		return window.getComputedStyle ? window.getComputedStyle(node, null) : node.currentStyle;
+	};
+	if (css(this.pic_container).position != 'static') {return;}
+	var needed = this.areas[id].offsetParent != this.pic.offsetParent;
+	var node   = this.pic_container;
+	while (!needed && node && node != document.body && css(node).position == 'static') {
+		needed = /auto|scroll/.test(css(node).overflow);
+		node   = node.parentNode;
+	}
+	if (needed) {this.pic_container.style.position = 'relative';}
 };
 
 

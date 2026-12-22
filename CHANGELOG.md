@@ -31,6 +31,7 @@ Unreleased
   * Example 1: the map is saved automatically in the browser and restored on return. Changing the output type keeps bezier shapes and empty titles (#69, #30, #63).
   * Example 1: added an undo button (#54).
   * Example 1: the area list and image panels can be resized (#54, #11).
+  * Fixed areas being offset from the cursor or the image when the container or page is scrolled, or the container has a border, padding or an offset image. A static container that scrolls, or is in a table cell, is now made `position: relative` (#51, #67, #68).
 
 Version 2.2
   * Updated excanvas to [r3](https://code.google.com/p/imgmap/source/detail?r=3) - should solve IE8 problems
