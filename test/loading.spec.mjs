@@ -86,3 +86,83 @@ test('a failed upload leaves the current image alone', async ({ page }) => {
 	await expect(page.frameLocator('#iframe_uploader').locator('body')).toContainText('File too big');
 	await expect(page.locator('#pic_container > img')).toHaveAttribute('src', /sample1\.jpg/);
 });
+
+test('a second upload replaces the first image, its areas and the zoom', async ({ page }) => {
+	await fakeUploader(page);
+	await page.goto(EXAMPLE);
+	await upload(page);
+	await expect.poll(() => picWidth(page)).toBe(380);
+	await page.evaluate(() => window.myimgmap.setMapHTML('<map name="m"><area shape="rect" coords="10,10,90,90"></map>'));
+	await page.selectOption('#dd_zoom', '2');
+	expect(await picWidth(page)).toBe(760);
+
+	// "upload another" goes back in history, which in Firefox does not get along
+	// with request interception, so open the form directly
+	await page.frame('uploader').goto(`${ORIGIN}/examples/example1_files/upload.php`);
+	await upload(page);
+	await expect.poll(() => picWidth(page)).toBe(530);
+	await expect(page.locator('#pic_container > img')).toHaveCount(1);
+	await expect(page.locator('#pic_container canvas')).toHaveCount(0);
+	await expect(page.locator('#dd_zoom')).toHaveValue('1');
+	await page.selectOption('#dd_zoom', '2');
+	expect(await picWidth(page)).toBe(1060);
+});
+
+test('loadImage drops the size forced on the previous image', async ({ editor, page }) => {
+	await editor.call('loadImage', IMAGE, 350, 198);
+	await editor.call('loadImage', '/examples/example_files/sample2.jpg');
+	// poll: in Firefox decode() may still resolve with the previous image
+	await expect.poll(() => page.evaluate(() => [window.editor.pic.width, window.editor.pic.height])).toEqual([380, 562]);
+});
+
+test('loadImage leaves preview mode, so that the old areas go away', async ({ editor, page }) => {
+	await editor.setMap('<area shape="rect" coords="10,10,110,110">');
+	await editor.call('togglePreview');
+	await editor.call('loadImage', IMAGE);
+	expect(await editor.get('viewmode')).toBe(0);
+	expect(await editor.areas()).toEqual([]);
+	await expect(page.locator('#pic_container canvas')).toHaveCount(0);
+	await expect(page.locator('#pic_container > img')).not.toHaveAttribute('usemap');
+});
+
+test('loading an image in the GUI leaves preview mode', async ({ page }) => {
+	await page.goto(EXAMPLE);
+	await guiLoad(page, SAMPLE(1));
+	await page.evaluate(() => window.myimgmap.setMapHTML('<map name="m"><area shape="rect" coords="10,10,90,90"></map>'));
+	await page.click('#i_preview');
+	await guiLoad(page, SAMPLE(2));
+	await expect(page.locator('#pic_container canvas')).toHaveCount(0);
+	await expect(page.locator('.img_area')).toHaveCount(1);
+	await expect(page.locator('.img_area .img_coords')).toHaveValue('');
+	await expect(page.locator('#dd_zoom')).toBeEnabled();
+});
+
+test('loading an image while drawing abandons the drawing', async ({ editor, page }) => {
+	await editor.set('nextShape', 'poly');
+	await editor.click(200, 100);
+	await editor.click(250, 100);
+	await editor.call('loadImage', IMAGE);
+	await page.evaluate(() => window.editor.pic.decode());
+	expect(await editor.get('is_drawing')).toBe(0);
+	await editor.set('nextShape', 'rect');
+	await editor.click(20, 20);
+	await editor.move(50, 50);
+	await editor.click(80, 60);
+	expect(await editor.areas()).toHaveLength(1);
+});
+
+test('zooming before the image has arrived is applied once it has', async ({ page }) => {
+	let arrive;
+	const wait = new Promise((resolve) => { arrive = resolve; });
+	await page.route('**/sample2.jpg*', async (route) => {
+		await wait;
+		await route.fallback();
+	});
+	await page.goto(EXAMPLE);
+	await page.evaluate((url) => window.gui_loadImage(url), SAMPLE(2));
+	await page.selectOption('#dd_zoom', '2');
+	arrive();
+	await expect.poll(() => picWidth(page)).toBe(760);
+	await page.selectOption('#dd_zoom', '1');
+	expect(await picWidth(page)).toBe(380);
+});

@@ -11,6 +11,7 @@ Unreleased
   * Added an automated browser test suite (`npm test`, Playwright) that runs in CI against Chromium, Firefox and WebKit, and against `imgmap_packed.js`.
   * Added config option `cache_busting` (default `true`); set it to `false` to have `loadImage` use the image url without a timestamp. The wiki output of example 1 no longer contains the timestamp (#31).
   * Example 1: an uploaded image is used automatically (#37).
+  * Fixed `loadImage` keeping old areas in preview mode, getting stuck in an unfinished drawing, and keeping the forced size of the previous image. Example 1: fixed zooming before the image has loaded (#50).
 
 Version 2.2
   * Updated excanvas to [r3](https://code.google.com/p/imgmap/source/detail?r=3) - should solve IE8 problems

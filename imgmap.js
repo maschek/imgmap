@@ -624,8 +624,12 @@ imgmap.prototype.loadImage = function(img, imgw, imgh) {
 		this.log('You must have pic_container defined to use loadImage!', 2);
 		return false;
 	}
+	//areas can not be removed in preview mode
+	if (this.viewmode === 1) {this.togglePreview();}
 	//wipe all
 	this.removeAllAreas();
+	//abandon unfinished drawing
+	this.is_drawing = 0;
 	//reset scale
 	this.globalscale = 1;
 	this.fireEvent('onHtmlChanged', '');//empty
@@ -658,6 +662,9 @@ imgmap.prototype.loadImage = function(img, imgw, imgh) {
 		} else {
 			this.pic.src = img + q + (new Date().getTime());
 		}
+		//drop the size of the previous image
+		this.pic.removeAttribute('width');
+		this.pic.removeAttribute('height');
 		if (imgw && imgw > 0) {this.pic.setAttribute('width',  imgw);}
 		if (imgh && imgh > 0) {this.pic.setAttribute('height', imgh);}
 		this.fireEvent('onLoadImage', this.pic);

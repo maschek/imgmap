@@ -482,6 +482,11 @@ function gui_zoom() {
 	var scale = document.getElementById('dd_zoom').value;
 	var pic = document.getElementById('pic_container').getElementsByTagName('img')[0];
 	if (typeof pic == 'undefined') {return false;}
+	if (!pic.complete) {
+		//size is not known yet, try again when it is
+		myimgmap.addEvent(pic, 'load', gui_zoom);
+		return false;
+	}
 	if (typeof pic.oldwidth == 'undefined' || !pic.oldwidth) {
 		pic.oldwidth = pic.width;
 	}
@@ -498,6 +503,8 @@ function gui_loadImage(src) {
 	document.getElementById('dd_zoom').value = '1';
 	var pic = document.getElementById('pic_container').getElementsByTagName('img')[0];
 	if (typeof pic != 'undefined') {
+		//leave preview mode while the pic is still there
+		if (myimgmap.viewmode === 1) {myimgmap.togglePreview();}
 		//delete already existing pic
 		pic.parentNode.removeChild(pic);
 		delete myimgmap.pic;
