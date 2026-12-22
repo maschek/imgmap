@@ -426,7 +426,9 @@ function gui_htmlBlur() {
 	var oldvalue = elem.getAttribute('oldvalue');
 	if (oldvalue != elem.value && document.getElementById('dd_output').value == 'imagemap') {
 		//dirty
-		myimgmap.setMapHTML(elem.value);
+		if (myimgmap.setMapHTML(elem.value) === false) {
+			gui_statusMessage(myimgmap.pic ? 'No image map found in the code, the current areas were kept.' : 'Load an image before applying the code.');
+		}
 	}
 }
 

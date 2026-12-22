@@ -106,3 +106,105 @@ test.describe('self_closing config option', () => {
 		expect(await editor.coords()).toEqual(['1,2,3,4', '50,50,10']);
 	});
 });
+
+const exampleShapes = (page) => page.evaluate(() => window.myimgmap.areas
+	.filter((a) => a && a.shape !== 'undefined').map((a) => `${a.shape} ${a.lastInput}`));
+
+const code = (page) => page.locator('#html_container');
+
+test.describe('setMapHTML input', () => {
+	const MAP = '<map name="new" id="new"><area shape="rect" coords="5,6,70,80"></map>';
+
+	for (const [name, before] of [
+		['whitespace', '\n\t '],
+		['a comment', '<!-- my map -->'],
+		['an image', '<img src="x.jpg" usemap="#new">'],
+		['a wrapper element', '<div><p>text</p>']
+	]) {
+		test(`finds the map after ${name}`, async ({ editor }) => {
+			expect(await editor.call('setMapHTML', before + MAP)).toBe(true);
+			expect(await editor.coords()).toEqual(['5,6,70,80']);
+			expect(await editor.call('getMapName')).toBe('new');
+		});
+	}
+
+	for (const [name, input] of [
+		['other markup', '<p>no map</p>'],
+		['a lone area', '<area shape="rect" coords="5,6,70,80">'],
+		['plain text', 'oops'],
+		['an empty string', ''],
+		['null', null]
+	]) {
+		test(`keeps the areas when given ${name}`, async ({ editor }) => {
+			await editor.setMap('<area shape="rect" coords="1,2,30,40" href="/x">');
+			const html = await editor.call('getMapHTML');
+			await editor.clearEvents();
+			expect(await editor.call('setMapHTML', input)).toBe(false);
+			expect(await editor.call('getMapHTML')).toBe(html);
+			expect(await editor.events('onRemoveArea')).toEqual([]);
+		});
+	}
+
+	test('an empty map still clears the areas', async ({ editor }) => {
+		await editor.setMap('<area shape="rect" coords="1,2,30,40">');
+		expect(await editor.setMap('')).toBe(true);
+		expect(await editor.areas()).toEqual([]);
+	});
+
+	test('does not load or run anything in the markup', async ({ editor, page }) => {
+		const requests = [];
+		page.on('request', (request) => requests.push(request.url()));
+		await editor.call('setMapHTML', '<img src="/missing.png" onerror="window.hit = 1">' + MAP);
+		// a second image, requested later, tells when the first would have failed
+		await page.evaluate(() => new Promise((resolve) => {
+			const img = new Image();
+			img.onerror = resolve;
+			img.src = '/marker.png';
+		}));
+		expect(requests).toEqual([`${ORIGIN}/marker.png`]);
+		expect(await page.evaluate(() => window.hit)).toBeUndefined();
+	});
+});
+
+test.describe('editing the code in example1', () => {
+	const AREA = '<area shape="rect" coords="200,20,260,60" href="b" alt="b" />';
+
+	test.beforeEach(async ({ page }) => {
+		await openExample(page);
+		await setExampleMap(page, '<area shape="rect" coords="10,20,110,70" href="a">');
+	});
+
+	/** Types into the code box and leaves it. */
+	async function edit(page, change) {
+		await code(page).focus();
+		await code(page).fill(change(await code(page).inputValue()));
+		await code(page).blur();
+	}
+
+	test('a copied area is added', async ({ page }) => {
+		await edit(page, (html) => html.replace('<!--', AREA + '<!--'));
+		expect(await exampleShapes(page)).toEqual(['rect 10,20,110,70', 'rect 200,20,260,60']);
+	});
+
+	test('a line break before the map does not lose the shapes', async ({ page }) => {
+		await edit(page, (html) => '\n' + html.replace('<!--', AREA + '<!--'));
+		expect(await exampleShapes(page)).toEqual(['rect 10,20,110,70', 'rect 200,20,260,60']);
+	});
+
+	for (const [name, change] of [
+		['before', (html) => AREA + html],
+		['after', (html) => html + AREA]
+	]) {
+		test(`an area pasted ${name} the map does not lose the shapes`, async ({ page }) => {
+			await edit(page, change);
+			expect(await exampleShapes(page)).toEqual(['rect 10,20,110,70']);
+		});
+	}
+
+	test('pasting over everything with a lone area keeps the shapes and says so', async ({ page }) => {
+		await edit(page, () => AREA);
+		expect(await exampleShapes(page)).toEqual(['rect 10,20,110,70']);
+		await expect(page.locator('#status_container')).toContainText('No image map found');
+		await expect(code(page)).toHaveValue(AREA);
+	});
+});

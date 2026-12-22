@@ -1067,26 +1067,27 @@ imgmap.prototype._normCoords = function(coords, shape, flag) {
 
 /**
  *	Sets the coordinates according to the given HTML map code or DOM object.
+ *	A string may contain other markup around the map, the first map is used.
+ *	If there is no map in it, the current areas are left alone.
  *	@author	Adam Maschek (adam.maschek(at)gmail.com)
  *	@date	2006-06-07 11:47:16
  *	@param	map	DOM object or string of a map you want to apply.
- *	@return	True on success 
+ *	@return	True on success, false if there was no map
  */   
 imgmap.prototype.setMapHTML = function(map) {
 	if (this.viewmode === 1) {return;}//exit if preview mode
 	
 	this.fireEvent('onSetMap', map);
 	//this.log(map);
-	//remove all areas
-	this.removeAllAreas();
-	this.is_drawing = 0;//the area being drawn, if any, is gone
-	//console.log(this.areas);
 	
 	var oMap;
 	if (typeof map == 'string') {
-		var oHolder = document.createElement('DIV');
+		//parse in a separate document if possible, so that nothing in it gets loaded or run
+		var doc = (document.implementation && document.implementation.createHTMLDocument) ?
+			document.implementation.createHTMLDocument('') : document;
+		var oHolder = doc.createElement('DIV');
 		oHolder.innerHTML = map;
-		oMap = oHolder.firstChild;
+		oMap = oHolder.getElementsByTagName('map')[0];
 	}
 	else if (typeof map == 'object') {
 		oMap = map;
@@ -1098,6 +1099,10 @@ imgmap.prototype.setMapHTML = function(map) {
 		this.log('You must load an image before using setMapHTML!', 2);
 		return false;
 	}
+	//remove all areas - only now, to keep them if the input is unusable
+	this.removeAllAreas();
+	this.is_drawing = 0;//the area being drawn, if any, is gone
+	//console.log(this.areas);
 	this.mapname = oMap.name;
 	this.mapid   = oMap.id;
 	var shape, coords, href, alt, title, target, id;
