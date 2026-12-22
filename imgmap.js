@@ -960,17 +960,15 @@ imgmap.prototype._normCoords = function(coords, shape, flag) {
 	coords = this.trim(coords);
 	if (coords === '') {return '';}
 	var oldcoords = coords;
-	//replace some general junk
-	coords = coords.replace(/(\d)([^\d.])+(\d)/g, "$1,$3"); // Other software might create decimal points, respect them
-	coords = coords.replace(/,\D+(\d)/g, ",$1");//cut leading junk
-	coords = coords.replace(/,0+(\d)/g, ",$1");//cut leading zeros
-	coords = coords.replace(/(\d)(\D)+,/g, "$1,");
-	coords = coords.replace(/^\D+(\d)/g, "$1");//cut leading junk
-	coords = coords.replace(/^0+(\d)/g, "$1");//cut leading zeros
-	coords = coords.replace(/(\d)(\D)+$/g, "$1");//cut trailing junk
-	//console.log('>'+coords + ' - ' + shape + ' - ' + flag);
+	//pick the numbers, whatever is between them - a minus is a sign, unless it stands between two numbers
+	//other software might create decimal points, respect them
+	var parts = coords.replace(/([\d.])-/g, "$1 ").match(/-?\d+(\.\d+)?/g);
+	if (!parts) {return oldcoords;}//not a single number, leave it alone
+	for (i=0, le = parts.length; i<le; i++) {
+		parts[i] = parts[i].replace(/^(-?)0+(\d)/, "$1$2");//cut leading zeros
+	}
+	coords = parts.join(',');
 	//now fix other issues
-	var parts = coords.split(',');
 	if (shape == 'rect') {
 		if (flag == 'fromcircle') {
 			var r = parts[2];
@@ -996,9 +994,10 @@ imgmap.prototype._normCoords = function(coords, shape, flag) {
 			parts[0] = sx; parts[1] = sy;
 			parts[2] = gx; parts[3] = gy;
 		}
-		if (!(parseInt(parts[1], 10) >= 0)) {parts[1] = parts[0];}
-		if (!(parseInt(parts[2], 10) >= 0)) {parts[2] = parseInt(parts[0], 10) + 10;}
-		if (!(parseInt(parts[3], 10) >= 0)) {parts[3] = parseInt(parts[1], 10) + 10;}
+		//missing ones only, areas may reach over the edges of the image
+		if (isNaN(parseInt(parts[1], 10))) {parts[1] = parts[0];}
+		if (isNaN(parseInt(parts[2], 10))) {parts[2] = parseInt(parts[0], 10) + 10;}
+		if (isNaN(parseInt(parts[3], 10))) {parts[3] = parseInt(parts[1], 10) + 10;}
 		if (parseInt(parts[0], 10) > parseInt(parts[2], 10)) {
 			temp = parts[0];
 			parts[0] = parts[2];
@@ -1042,7 +1041,7 @@ imgmap.prototype._normCoords = function(coords, shape, flag) {
 			parts[0] = sx + parts[2];
 			parts[1] = sy + parts[2];
 		}
-		if (!(parseInt(parts[1], 10) > 0)) {parts[1] = parts[0];}
+		if (isNaN(parseInt(parts[1], 10))) {parts[1] = parts[0];}
 		if (!(parseInt(parts[2], 10) > 0)) {parts[2] = 10;}
 		coords = parts[0]+","+parts[1]+","+parts[2];
 	}

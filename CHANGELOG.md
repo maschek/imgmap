@@ -3,6 +3,7 @@
 Version 2.3.1 (unreleased)
   * Fixed `Function.prototype.bind` being replaced for the whole page with a version that ignored preset arguments, which broke other scripts such as CKEditor 5.
   * Fixed the Delete key removing the selected area while typing in a text field.
+  * Fixed areas moving when a map is loaded: circles centred on the top edge of the image (`100,0,50` became `100,100,50`), and negative coordinates, which lost their minus sign. Coordinates separated by spaces are now also read correctly if they have a single digit.
 
 Version 2.3 (2026-12-22)
   * Build tooling moved from Ant + Rhino + JSMin to npm + esbuild (`npm run build`, `npm run release`).

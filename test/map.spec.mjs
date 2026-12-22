@@ -5,6 +5,9 @@ test.describe('setMapHTML', () => {
 		['rect', 'rect', '10,20,110,70', { shape: 'rect', coords: '10,20,110,70', box: [10, 20, 100, 50] }],
 		['circle', 'circle', '100,120,50', { shape: 'circle', coords: '100,120,50', box: [50, 70, 100, 100] }],
 		['poly', 'poly', '10,20,60,20,30,120', { shape: 'poly', coords: '10,20,60,20,30,120', box: [10, 20, 50, 100] }],
+		['circle on the top edge', 'circle', '100,0,50', { shape: 'circle', coords: '100,0,50', box: [50, -50, 100, 100] }],
+		['rect over the edge', 'rect', '-10,5,30,40', { shape: 'rect', coords: '-10,5,30,40', box: [-10, 5, 40, 35] }],
+		['poly over the edge', 'poly', '-10,20,60,-20,30,120', { shape: 'poly', coords: '-10,20,60,-20,30,120', box: [-10, -20, 70, 140] }],
 		['malformed rect', 'rectjunk', 'junk0,0, 020,20 junk', { shape: 'rect', coords: '0,0,20,20', box: [0, 0, 20, 20] }],
 		['malformed circle', 'circlejunk', '100  ,100,r100', { shape: 'circle', coords: '100,100,100', box: [0, 0, 200, 200] }],
 		['malformed poly', 'polyjunk', ' 0,00,20,20,0,100,', { shape: 'poly', coords: '0,0,20,20,0,100', box: [0, 0, 20, 100] }]
