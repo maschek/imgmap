@@ -1472,49 +1472,41 @@ imgmap.prototype.removeAllAreas = function() {
  *	@param scale	Scale factor (1-original, 0.5-half, 2-double, etc.)
  */
 imgmap.prototype.scaleAllAreas = function(scale) {
-	var rscale = 1;//relative scale
-	try {
-		rscale = scale / this.globalscale;
-	}
-	catch (err) {
+	scale = Number(scale);//might come from an input field
+	if (!(scale > 0 && isFinite(scale))) {
 		this.log("Invalid (global)scale", 1);
+		return;
 	}
-	//console.log('gscale: '+this.globalscale);
-	//console.log('scale: '+scale);
-	//console.log('rscale: '+rscale);
+	if (this.is_drawing && this.areas[this.currentid] && this.memory[this.currentid]) {
+		//unfinished area: store what is on the screen, and move the starting point too
+		this._updatecoords(this.currentid);
+		this.memory[this.currentid].downx*= scale / this.globalscale;
+		this.memory[this.currentid].downy*= scale / this.globalscale;
+	}
 
 	this.globalscale = scale;
 	for (var i = 0, le = this.areas.length; i < le; i++) {
 		if (this.areas[i] && this.areas[i].shape != 'undefined') {
-			this.scaleArea(i, rscale);
+			this.scaleArea(i);
 		}
 	}
 };
 
 
 /**
- *	Scales one area.
+ *	Redraws one area according to the current globalscale.
+ *	The geometry is always calculated from the stored (unscaled) coordinates and
+ *	never from the previous drawing, so rounding errors can not accumulate.
  *	@author	adam
  *	@date	02-11-2008 14:13:14
- *	@param rscale	Relative scale factor (1-keep, 0.5-half, 2-double, etc.)
+ *	@see	#scaleAllAreas
+ *	@param id	The id of the area. (The former second parameter, a relative scale, is ignored.)
  */
-imgmap.prototype.scaleArea = function(id, rscale) {
-	
-	//set position and new dimensions
-	this.areas[id].style.top  = parseInt(this.areas[id].style.top, 10) * rscale + 'px';
-	this.areas[id].style.left = parseInt(this.areas[id].style.left, 10) * rscale + 'px';
-	this.setAreaSize(id, this.areas[id].width * rscale, this.areas[id].height * rscale);
-	
-	//handle polygon/bezier coordinates scaling
-	if (this.areas[id].shape == 'poly' || this.areas[id].shape == 'bezier1') {
-		for (var i=0, le = this.areas[id].xpoints.length; i<le; i++) {
-			this.areas[id].xpoints[i]*= rscale;
-			this.areas[id].ypoints[i]*= rscale;
-		}
-	}
-
-	this._repaint(this.areas[id], this.config.CL_NORM_SHAPE);
-	this._updatecoords(id);
+imgmap.prototype.scaleArea = function(id) {
+	if (!this.areas[id].lastInput) {return;}//nothing to draw
+	this._recalculate(id);//contains repaint
+	this.fireEvent('onAreaChanged', this.areas[id]);
+	this.fireEvent('onHtmlChanged', this.getMapHTML());
 };
 
 
@@ -1640,8 +1632,8 @@ imgmap.prototype._repaint = function(area, color, x, y) {
 	else if (area.shape == 'poly') {
 		width  =  parseInt(area.style.width, 10);
 		height =  parseInt(area.style.height, 10);
-		left   =  parseInt(area.style.left, 10);
-		top    =  parseInt(area.style.top, 10);
+		left   =  parseFloat(area.style.left);
+		top    =  parseFloat(area.style.top);
 		if (area.xpoints) {
 			//get canvas context
 			ctx = area.getContext("2d");
@@ -1669,8 +1661,8 @@ imgmap.prototype._repaint = function(area, color, x, y) {
 	else if (area.shape == 'bezier1') {
 		width  =  parseInt(area.style.width, 10);
 		height =  parseInt(area.style.height, 10);
-		left   =  parseInt(area.style.left, 10);
-		top    =  parseInt(area.style.top, 10);
+		left   =  parseFloat(area.style.left);
+		top    =  parseFloat(area.style.top);
 		if (area.xpoints) {
 			//get canvas context
 			ctx = area.getContext("2d");
@@ -1721,10 +1713,10 @@ imgmap.prototype._repaint = function(area, color, x, y) {
  */
 imgmap.prototype._updatecoords = function(id) {
 
-	var left   = Math.round(parseInt(this.areas[id].style.left, 10) / this.globalscale);
-	var top    = Math.round(parseInt(this.areas[id].style.top, 10) / this.globalscale);
-	var height = Math.round(parseInt(this.areas[id].style.height, 10) / this.globalscale);
-	var width  = Math.round(parseInt(this.areas[id].style.width, 10) / this.globalscale);
+	var left   = Math.round(parseFloat(this.areas[id].style.left) / this.globalscale);
+	var top    = Math.round(parseFloat(this.areas[id].style.top) / this.globalscale);
+	var height = Math.round(parseFloat(this.areas[id].style.height) / this.globalscale);
+	var width  = Math.round(parseFloat(this.areas[id].style.width) / this.globalscale);
 
 	var value = '';
 	if (this.areas[id].shape == 'rect') {
@@ -1829,24 +1821,24 @@ imgmap.prototype._recalculate = function(id, coords) {
  */
 imgmap.prototype._polygongrow = function(area, newx, newy) {
 	//this.log('pgrow');
-	var xdiff = newx - parseInt(area.style.left, 10);
-	var ydiff = newy - parseInt(area.style.top , 10);
+	var xdiff = newx - parseFloat(area.style.left);
+	var ydiff = newy - parseFloat(area.style.top);
 	var pad   = 0;//padding on the edges
 	var pad2  = 0;//twice the padding
 	
-	if (newx < parseInt(area.style.left, 10)) {
+	if (newx < parseFloat(area.style.left)) {
 		area.style.left   = (newx - pad) + 'px';
-		this.setAreaSize(area.aid, parseInt(area.style.width, 10) + Math.abs(xdiff) + pad2, null);
+		this.setAreaSize(area.aid, parseFloat(area.style.width) + Math.abs(xdiff) + pad2, null);
 	}
-	else if (newx > parseInt(area.style.left, 10) + parseInt(area.style.width, 10)) {
-		this.setAreaSize(area.aid, newx - parseInt(area.style.left, 10) + pad2, null);
+	else if (newx > parseFloat(area.style.left) + parseFloat(area.style.width)) {
+		this.setAreaSize(area.aid, newx - parseFloat(area.style.left) + pad2, null);
 	}
-	if (newy < parseInt(area.style.top, 10)) {
+	if (newy < parseFloat(area.style.top)) {
 		area.style.top    = (newy - pad) + 'px';
-		this.setAreaSize(area.aid, null, parseInt(area.style.height, 10) + Math.abs(ydiff) + pad2);
+		this.setAreaSize(area.aid, null, parseFloat(area.style.height) + Math.abs(ydiff) + pad2);
 	}
-	else if (newy > parseInt(area.style.top, 10) + parseInt(area.style.height, 10)) {
-		this.setAreaSize(area.aid, null, newy - parseInt(area.style.top, 10) + pad2);
+	else if (newy > parseFloat(area.style.top) + parseFloat(area.style.height)) {
+		this.setAreaSize(area.aid, null, newy - parseFloat(area.style.top) + pad2);
 	}
 };
 
@@ -2482,10 +2474,10 @@ imgmap.prototype.area_mousemove = function(e) {
 		}
 		
 		//common memory settings (preparing to move or resize)
-		this.memory[this.currentid].width  = parseInt(this.areas[this.currentid].style.width, 10);
-		this.memory[this.currentid].height = parseInt(this.areas[this.currentid].style.height, 10);
-		this.memory[this.currentid].top    = parseInt(this.areas[this.currentid].style.top, 10);
-		this.memory[this.currentid].left   = parseInt(this.areas[this.currentid].style.left, 10);
+		this.memory[this.currentid].width  = parseFloat(this.areas[this.currentid].style.width);
+		this.memory[this.currentid].height = parseFloat(this.areas[this.currentid].style.height);
+		this.memory[this.currentid].top    = parseFloat(this.areas[this.currentid].style.top);
+		this.memory[this.currentid].left   = parseFloat(this.areas[this.currentid].style.left);
 		this._setBorder(this.currentid, 'DRAW');
 		this._setopacity(this.areas[this.currentid], this.config.CL_DRAW_BG, this.config.draw_opacity);
 	}
