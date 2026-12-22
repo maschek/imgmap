@@ -29,6 +29,7 @@ SQUARE_RESIZE_LEFT      : 'Kreisgrösse wird verändert',
 
 POLYGON_DRAW            : 'Polygon wird gezeichnet. Für den letzten Kontrollpunkt SHIFT + Klicken.',
 POLYGON_MOVE            : 'Polygon wird bewegt',
+POLYGON_RESIZE          : 'Polygongrösse wird verändert',
 
 ERR_EXCANVAS_LOAD       : 'Excanvas nicht korrekt geladen. Versuch Seite neu zu laden.',
 ERR_INVALID_COORDS      : 'Ungültige Koordinaten.'

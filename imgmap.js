@@ -137,6 +137,8 @@ function imgmap(config) {
 	this.DM_POLYGON_LASTDRAW        = 30;
 	/** is_drawing draw mode constant */
 	this.DM_POLYGON_MOVE            = 31;
+	/** is_drawing draw mode constant */
+	this.DM_POLYGON_RESIZE          = 32;
 
 	/** is_drawing draw mode constant */
 	this.DM_BEZIER_DRAW             = 4;
@@ -1334,12 +1336,15 @@ imgmap.prototype.initArea = function(id, shape) {
 	this.memory[id].height  = 0;
 	this.memory[id].xpoints = [];
 	this.memory[id].ypoints = [];
+	this.memory[id].vertices = [];
 	//create label node
 	this.areas[id].label = document.createElement('DIV');
 	this.pic_container.appendChild(this.areas[id].label);
 	this.areas[id].label.className      = this.config.label_class;
 	this.assignCSS(this.areas[id].label,  this.config.label_style);
 	this.areas[id].label.style.position = 'absolute';
+	//the label covers the top left corner, let the mouse reach what is below
+	this.areas[id].label.style.pointerEvents = 'none';
 };
 
 
@@ -1959,6 +1964,19 @@ imgmap.prototype.img_mousemove = function(e) {
 	//exit if outside image
 	if (x < off.x || y < off.y || x > off.x + this.pic.width || y > off.y + this.pic.height) {return;}
 	
+	if (!this.is_drawing) {
+		if (this.draggedId !== null && this.areas[this.draggedId] && this.memory[this.draggedId].vertices.length) {
+			//a vertex was grabbed at mousedown
+			this._startVertexMove();
+		}
+		else if (this._getVertexArea(x, y)) {
+			this.pic.style.cursor = 'pointer';
+		}
+		else if (this.pic.style.cursor == 'pointer') {
+			this.pic.style.cursor = this.config.cursor_default;
+		}
+	}
+	
 	//old dimensions that need to be updated in this function
 	if (this.memory[this.currentid]) {
 		var top    = this.memory[this.currentid].top;
@@ -2047,6 +2065,18 @@ imgmap.prototype.img_mousemove = function(e) {
 		}
 		this.areas[this.currentid].style.left = x + 'px';
 		this.areas[this.currentid].style.top  = y + 'px';
+	}
+	else if (this.is_drawing == this.DM_POLYGON_RESIZE) {
+		this.fireEvent('onResizeArea', this.currentid);
+		//keep the grabbed vertex inside the image
+		x = Math.min(Math.max(x - this.memory[this.currentid].rdownx, off.x), off.x + this.pic.width);
+		y = Math.min(Math.max(y - this.memory[this.currentid].rdowny, off.y), off.y + this.pic.height);
+		var vertices = this.memory[this.currentid].vertices;
+		for (var j=0; j<vertices.length; j++) {
+			this.areas[this.currentid].xpoints[vertices[j]] = x;
+			this.areas[this.currentid].ypoints[vertices[j]] = y;
+		}
+		this._polygonshrink(this.areas[this.currentid]);
 	}
 	else if (this.is_drawing == this.DM_SQUARE_RESIZE_LEFT) {
 		this.fireEvent('onResizeArea', this.currentid);
@@ -2262,6 +2292,25 @@ imgmap.prototype.img_mousedown = function(e) {
 		e = window.event;
 	}
 
+	if (!this.is_drawing) {
+		var area = this._getVertexArea(x, y);
+		if (area) {
+			//grabbed a vertex from outside of its canvas, select the area as area_mousedown does
+			this.currentid = this.draggedId = this.selectedId = area.aid;
+			this._grabVertices(area, x - parseInt(area.style.left, 10), y - parseInt(area.style.top, 10));
+			this.fireEvent('onSelectArea', area);
+			if (this.isMSIE) {
+				window.event.cancelBubble = true;
+			}
+			else {
+				e.stopPropagation();
+				//otherwise firefox starts to drag the image itself
+				e.preventDefault();
+			}
+			return;
+		}
+	}
+
 	if (e.shiftKey)	{
 		if (this.is_drawing == this.DM_POLYGON_DRAW) {
 			this.is_drawing = this.DM_POLYGON_LASTDRAW;
@@ -2429,6 +2478,101 @@ imgmap.prototype.blurArea = function(id, flag) {
 
 
 /**
+ *	Get the mouse position of an area event, relative to that area.
+ *	@param	e	The event object.
+ *	@return	An object with x and y members.
+ */
+imgmap.prototype._getAreaPoint = function(e) {
+	//opera fix - adam - 04-12-2007 23:14:05
+	if (this.isOpera) {
+		e.layerX = e.offsetX;
+		e.layerY = e.offsetY;
+	}
+	return {
+		x: (this.isMSIE) ? (window.event.offsetX) : (e.layerX),
+		y: (this.isMSIE) ? (window.event.offsetY) : (e.layerY)
+	};
+};
+
+
+/**
+ *	Find the polygon vertex at the given position, that is to be moved when dragged.
+ *	@param	area	The area object.
+ *	@param	x	Position relative to the area.
+ *	@param	y	Position relative to the area.
+ *	@return	Array of point indexes, empty if there is no vertex nearby. Has two elements
+ *		for the common point of a polygon that repeats its first point at the end.
+ */
+imgmap.prototype._getVertices = function(area, x, y) {
+	if (area.shape != 'poly' || !area.xpoints) {return [];}
+	x+= parseInt(area.style.left, 10);
+	y+= parseInt(area.style.top, 10);
+	var found = -1;
+	var min = 6;//same grip size as on the edges of rectangles
+	for (var i=0, le = area.xpoints.length; i<le; i++) {
+		var distance = Math.max(Math.abs(area.xpoints[i] - x), Math.abs(area.ypoints[i] - y));
+		if (distance < min) {
+			min   = distance;
+			found = i;
+		}
+	}
+	if (found == -1) {return [];}
+	var last = area.xpoints.length - 1;
+	if (found === 0 && last > 0 && area.xpoints[last] == area.xpoints[0] && area.ypoints[last] == area.ypoints[0]) {
+		return [0, last];
+	}
+	return [found];
+};
+
+
+/**
+ *	Remember the vertex at the given position for dragging, and how far from it we are.
+ *	@param	area	The area object.
+ *	@param	x	Position relative to the area.
+ *	@param	y	Position relative to the area.
+ *	@return	True if there was a vertex to grab.
+ */
+imgmap.prototype._grabVertices = function(area, x, y) {
+	var vertices = this._getVertices(area, x, y);
+	this.memory[area.aid].vertices = vertices;
+	if (!vertices.length) {return false;}
+	this.memory[area.aid].rdownx = x + parseInt(area.style.left, 10) - area.xpoints[vertices[0]];
+	this.memory[area.aid].rdowny = y + parseInt(area.style.top, 10)  - area.ypoints[vertices[0]];
+	return true;
+};
+
+
+/**
+ *	Start moving the grabbed vertex of the current area.
+ */
+imgmap.prototype._startVertexMove = function() {
+	this.is_drawing = this.DM_POLYGON_RESIZE;
+	//language files of integrators might not have this string yet
+	this.statusMessage(this.strings.POLYGON_RESIZE || this.strings.POLYGON_MOVE);
+	this._setBorder(this.currentid, 'DRAW');
+	this._setopacity(this.areas[this.currentid], this.config.CL_DRAW_BG, this.config.draw_opacity);
+};
+
+
+/**
+ *	Find a polygon that has a vertex at the given position of the image.
+ *	The outermost vertices are on the edge of the canvas, so half of the grip is on the image.
+ *	@param	x	Position on the image.
+ *	@param	y	Position on the image.
+ *	@return	The area object or null.
+ */
+imgmap.prototype._getVertexArea = function(x, y) {
+	for (var i = this.areas.length - 1; i >= 0; i--) {
+		var area = this.areas[i];
+		if (area && this._getVertices(area, x - parseInt(area.style.left, 10), y - parseInt(area.style.top, 10)).length) {
+			return area;
+		}
+	}
+	return null;
+};
+
+
+/**
  *	EVENT HANDLER: Handles event of mousemove on imgmap areas.
  *	- changes cursor depending where we are inside the area (buggy in opera)
  *	- handles area resize
@@ -2451,13 +2595,9 @@ imgmap.prototype.area_mousemove = function(e) {
 			//do this because of excanvas
 			obj = obj.parentNode.parentNode;
 		}
-		//opera fix - adam - 04-12-2007 23:14:05
-		if (this.isOpera) {
-			e.layerX = e.offsetX;
-			e.layerY = e.offsetY;
-		}
-		var xdiff = (this.isMSIE) ? (window.event.offsetX) : (e.layerX);
-		var ydiff = (this.isMSIE) ? (window.event.offsetY) : (e.layerY);
+		var point = this._getAreaPoint(e);
+		var xdiff = point.x;
+		var ydiff = point.y;
 		//this.log(obj.aid + ' : ' + xdiff + ',' + ydiff);
 		var resizable = (obj.shape == 'rect' || obj.shape == 'circle');
 		if (resizable && xdiff < 6 && ydiff > 6) {
@@ -2476,6 +2616,10 @@ imgmap.prototype.area_mousemove = function(e) {
 			//move bottom
 			obj.style.cursor = 's-resize';
 		}
+		else if (this._getVertices(obj, xdiff, ydiff).length) {
+			//move vertex
+			obj.style.cursor = 'pointer';
+		}
 		else {
 			//move all
 			obj.style.cursor = 'move';
@@ -2486,7 +2630,11 @@ imgmap.prototype.area_mousemove = function(e) {
 			return;
 		}
 		//moved here from mousedown
-		if (resizable && xdiff < 6 && ydiff > 6) {
+		if (this.memory[this.currentid].vertices.length) {
+			//move the vertex grabbed at mousedown
+			this._startVertexMove();
+		}
+		else if (resizable && xdiff < 6 && ydiff > 6) {
 			//move left
 			if (this.areas[this.currentid].shape == 'circle') {
 				this.is_drawing = this.DM_SQUARE_RESIZE_LEFT;
@@ -2755,6 +2903,9 @@ imgmap.prototype.area_mousedown = function(e) {
 		//this.log('selected = '+this.currentid);
 		this.draggedId  = this.currentid;
 		this.selectedId = this.currentid;
+		//remember the grabbed vertex, and how far from it we are
+		var point = this._getAreaPoint(e);
+		this._grabVertices(obj, point.x, point.y);
 		this.fireEvent('onSelectArea', this.areas[this.currentid]);
 		//stop event propagation to document level
 		if (this.isMSIE) {

@@ -29,6 +29,7 @@ SQUARE_RESIZE_LEFT      : 'Redimensionando el círculo',
 
 POLYGON_DRAW            : 'Dibujando un polígono. Usa MAYS + click para crear el último punto.',
 POLYGON_MOVE            : 'Moviendo el polígono',
+POLYGON_RESIZE          : 'Redimensionando el polígono',
 
 ERR_EXCANVAS_LOAD       : 'Excanvas no se ha cargado correctamente. Prueba a refrescar la página.',
 ERR_INVALID_COORDS      : 'Coordenadas incorrectas.'

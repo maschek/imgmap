@@ -27,6 +27,7 @@ SQUARE_RESIZE_LEFT      : 'Daireyi yeniden boyutlandırma',
 
 POLYGON_DRAW            : 'Çokgen çizimi. Çizimi tamamlamak için SHIFT tuşuyla beraber tıklayın.',
 POLYGON_MOVE            : 'Hareketli çokgen',
+POLYGON_RESIZE          : 'Çokgeni yeniden boyutlandırma',
 
 ERR_EXCANVAS_LOAD       : 'Excanvas düzgün yüklenemedi. Sayfayı yeniden yükleyin',
 ERR_INVALID_COORDS      : 'Hatalı koordinatlar.'

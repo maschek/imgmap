@@ -29,6 +29,7 @@ SQUARE_RESIZE_LEFT      : 'Kör átméretezés',
 
 POLYGON_DRAW            : 'Sokszög rajzolás. SHIFT + kattintás az utolsó pontnál.',
 POLYGON_MOVE            : 'Sokszög mozgatás',
+POLYGON_RESIZE          : 'Sokszög átméretezés',
 
 ERR_EXCANVAS_LOAD       : 'Az Excanvas nem töltődött be rendesen. Próbálja meg frissíteni az oldalt.',
 ERR_INVALID_COORDS      : 'Érvénytelen koordináták.'

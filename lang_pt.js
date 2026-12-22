@@ -29,6 +29,7 @@ SQUARE_RESIZE_LEFT      : 'Redifnir círculo',
 
 POLYGON_DRAW            : 'Desenhar polígono. Use SHIFT + clique para o último ponto de controlo.',
 POLYGON_MOVE            : 'Movendo o polígono',
+POLYGON_RESIZE          : 'Redefinir polígono',
 
 ERR_EXCANVAS_LOAD       : 'Excanvas não carregada correctamente. Tente refrescar a página.',
 ERR_INVALID_COORDS      : 'Coordenadas inválidas.'

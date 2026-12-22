@@ -36,6 +36,7 @@ Unreleased
   * Fixed areas at the edge of the image, and thin polygons, not moving when dragged; areas now slide along the edge. Rects and circles no longer drift by a pixel per move (#80).
   * Fixed the browser dragging the image itself while drawing, which could lose all areas (#54).
   * Added config option `drag_draw` (default `false`, on in example 1): rects and circles can also be drawn by press - drag - release (#12).
+  * Polygons can be reshaped by dragging their vertices (#75).
 
 Version 2.2
   * Updated excanvas to [r3](https://code.google.com/p/imgmap/source/detail?r=3) - should solve IE8 problems

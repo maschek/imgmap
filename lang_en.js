@@ -29,6 +29,7 @@ SQUARE_RESIZE_LEFT      : 'Resizing circle',
 
 POLYGON_DRAW            : 'Drawing polygon. Use SHIFT + click for the last control point.',
 POLYGON_MOVE            : 'Moving polygon',
+POLYGON_RESIZE          : 'Resizing polygon',
 
 ERR_EXCANVAS_LOAD       : 'Excanvas not loaded properly. Try to refresh the page.',
 ERR_INVALID_COORDS      : 'Invalid coordinates.'

@@ -29,6 +29,7 @@ SQUARE_RESIZE_LEFT      : "Redimensionner le carre",
 
 POLYGON_DRAW            : "Dessiner un polygone. Utiliser SHIFT + Click pour le dernier point de controle",
 POLYGON_MOVE            : "Deplacer le polygone",
+POLYGON_RESIZE          : "Redimensionner le polygone",
 
 ERR_EXCANVAS_LOAD       : "Erreur de chargement Excanvas. Essayez de rafraichir la page",
 ERR_INVALID_COORDS      : "Coordonnees invalides"

@@ -29,6 +29,7 @@ SQUARE_RESIZE_LEFT      : 'Zmiana rozmiarów okręgu',
 
 POLYGON_DRAW            : 'Kreślenie wielokąta. Wciśnij SHIFT i kliknij w celu dodania ostatniego punktu.',
 POLYGON_MOVE            : 'Przemieszczanie wielokąta',
+POLYGON_RESIZE          : 'Zmiana rozmiarów wielokąta',
 
 ERR_EXCANVAS_LOAD       : 'Biblioteka Excanvas nie została poprawnie załadowana. Spróbuj odświeżyć stronę.',
 ERR_INVALID_COORDS      : 'Nieprawidłowe współrzędne.'
