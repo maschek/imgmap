@@ -83,6 +83,8 @@ function imgmap(config) {
 	this.currentid = 0;
 	this.draggedId  = null;
 	this.selectedId = null;
+	/** id of the area that is highlighted because the mouse is over it */
+	this.hoveredId  = null;
 	this.nextShape = 'rect';
 
 	/** possible values: 0 - edit, 1 - preview */
@@ -1314,6 +1316,7 @@ imgmap.prototype.initArea = function(id, shape) {
 	this.areas[id].aalt      = pending.aalt || '';
 	this.areas[id].atarget   = pending.atarget || ''; // '_self';
 	this.areas[id].ahandlers = {};//event handler attributes (name: code)
+	this.areas[id].hint      = '';
 	this.areas[id].style.position = 'absolute';
 	this._positionContainer(id);
 	this.areas[id].style.top      = this.pic.offsetTop  + 'px';
@@ -1501,6 +1504,7 @@ imgmap.prototype.removeArea = function(id, mass) {
 		//alert('noparent');
 	}
 	this.areas[id] = null;
+	if (this.hoveredId === id) {this.hoveredId = null;}
 	this.fireEvent('onRemoveArea', id);
 	//update grand html
 	if (!mass) {this.fireEvent('onHtmlChanged', this.getMapHTML());}
@@ -1620,6 +1624,7 @@ imgmap.prototype._puthint = function(id) {
 		if (!this.config.hint) {
 			this.areas[id].title = '';
 			this.areas[id].alt   = '';
+			this.areas[id].hint  = '';
 		}
 		else {
 			var hint = this.config.hint;
@@ -1630,6 +1635,7 @@ imgmap.prototype._puthint = function(id) {
 			hint = hint.replace(/%t/g, String(this.areas[id].atitle));
 			this.areas[id].title = hint;
 			this.areas[id].alt   = hint;
+			this.areas[id].hint  = hint;
 		}
 	}
 	catch (err) {
@@ -2478,20 +2484,114 @@ imgmap.prototype.blurArea = function(id, flag) {
 
 
 /**
- *	Get the mouse position of an area event, relative to that area.
+ *	Get the mouse position of an area event, relative to the given area.
  *	@param	e	The event object.
+ *	@param	target	The area that received the event.
+ *	@param	area	The area to get the position in, as areas may cover each other.
  *	@return	An object with x and y members.
  */
-imgmap.prototype._getAreaPoint = function(e) {
+imgmap.prototype._getAreaPoint = function(e, target, area) {
 	//opera fix - adam - 04-12-2007 23:14:05
 	if (this.isOpera) {
 		e.layerX = e.offsetX;
 		e.layerY = e.offsetY;
 	}
 	return {
-		x: (this.isMSIE) ? (window.event.offsetX) : (e.layerX),
-		y: (this.isMSIE) ? (window.event.offsetY) : (e.layerY)
+		x: ((this.isMSIE) ? (window.event.offsetX) : (e.layerX)) + target.offsetLeft - area.offsetLeft,
+		y: ((this.isMSIE) ? (window.event.offsetY) : (e.layerY)) + target.offsetTop  - area.offsetTop
 	};
+};
+
+
+/**
+ *	Tell if a position is within the true shape of an area, not just within the
+ *	rectangular canvas of it.
+ *	@param	area	The area object.
+ *	@param	x	Position relative to the area.
+ *	@param	y	Position relative to the area.
+ *	@param	tolerance	Accept positions outside, but at most this far from the outline.
+ *	@return	True if the position is within the shape.
+ */
+imgmap.prototype._isInShape = function(area, x, y, tolerance) {
+	var width  = parseInt(area.style.width, 10);
+	var height = parseInt(area.style.height, 10);
+	if (area.shape == 'circle') {
+		return Math.sqrt(Math.pow(x - width/2, 2) + Math.pow(y - height/2, 2)) <= width/2 + tolerance;
+	}
+	if ((area.shape != 'poly' && area.shape != 'bezier1') || !area.xpoints) {
+		//rectangle - 2px is the border
+		return x >= 0 && y >= 0 && x <= width + 2 && y <= height + 2;
+	}
+	x+= parseInt(area.style.left, 10);
+	y+= parseInt(area.style.top, 10);
+	var xs = area.xpoints;
+	var ys = area.ypoints;
+	var i, j, le, t;
+	if (area.shape == 'bezier1') {
+		//approximate the curves with lines, see _repaint on how they are drawn
+		xs = [area.xpoints[0]];
+		ys = [area.ypoints[0]];
+		for (i = 2, le = area.xpoints.length; i < le; i+= 2) {
+			for (j = 1; j <= 10; j++) {
+				t = j / 10;
+				xs.push((1-t)*(1-t)*area.xpoints[i-2] + 2*t*(1-t)*area.xpoints[i-1] + t*t*area.xpoints[i]);
+				ys.push((1-t)*(1-t)*area.ypoints[i-2] + 2*t*(1-t)*area.ypoints[i-1] + t*t*area.ypoints[i]);
+			}
+		}
+	}
+	var inside = false;
+	for (i = 0, le = xs.length, j = le - 1; i < le; j = i++) {
+		var dx = xs[j] - xs[i];
+		var dy = ys[j] - ys[i];
+		//distance from the side between point i and j
+		t = (dx || dy) ? ((x - xs[i]) * dx + (y - ys[i]) * dy) / (dx*dx + dy*dy) : 0;
+		t = Math.min(Math.max(t, 0), 1);
+		if (Math.sqrt(Math.pow(xs[i] + t*dx - x, 2) + Math.pow(ys[i] + t*dy - y, 2)) <= tolerance) {return true;}
+		//even-odd rule, as in image maps
+		if ((ys[i] > y) != (ys[j] > y) && x < xs[i] + (y - ys[i]) * dx / dy) {inside = !inside;}
+	}
+	return inside;
+};
+
+
+/**
+ *	Find the area an area event is meant for: the topmost one that has the mouse over
+ *	its true shape. Canvases are rectangular, so they often cover the image or other
+ *	areas where their own shape is empty.
+ *	@param	e	The event object.
+ *	@param	target	The area that received the event.
+ *	@return	The area object, or null if the event is meant for the image.
+ */
+imgmap.prototype._getAreaAt = function(e, target) {
+	var highlighter = (this.config.mode === 'highlighter_spawn');
+	var nodes = this.pic_container.childNodes;
+	for (var i = nodes.length - 1; i >= 0; i--) {
+		var area = nodes[i];
+		if (typeof area.aid == 'undefined' || this.areas[area.aid] != area) {continue;}
+		var point = this._getAreaPoint(e, target, area);
+		if (this._isInShape(area, point.x, point.y, highlighter ? 0 : 3) ||
+			(!highlighter && this._getVertices(area, point.x, point.y).length)) {return area;}
+	}
+	if (highlighter) {return null;}
+	//leave it to the image if that would start a new area
+	return (this.config.mode == 'editor2' && !this.nextShape) ? target : null;
+};
+
+
+/**
+ *	Highlight the area under the mouse, and blur the previous one.
+ *	@param	area	The area object, or null if there is none.
+ *	@param	target	The area that received the event, this one shows the hint.
+ */
+imgmap.prototype._setHovered = function(area, target) {
+	var id = area ? area.aid : null;
+	if (id !== this.hoveredId) {
+		if (this.hoveredId !== null) {this.blurArea(this.hoveredId, 'grad');}
+		this.hoveredId = id;
+		if (area) {this.highlightArea(id, 'grad');}
+	}
+	//set it last, as the above might have repainted the target
+	target.title = area ? area.hint : '';
 };
 
 
@@ -2583,7 +2683,7 @@ imgmap.prototype._getVertexArea = function(x, y) {
  *	@param	e	The event object.
  */
 imgmap.prototype.area_mousemove = function(e) {
-	if (this.viewmode === 1) {return;}//exit if preview mode
+	if (this.viewmode === 1 && this.config.mode !== 'highlighter_spawn') {return;}//exit if preview mode
 	if (!this.is_drawing) {
 		var obj = (this.isMSIE) ? window.event.srcElement : e.currentTarget;
 		if (obj.tagName == 'DIV') {
@@ -2595,38 +2695,57 @@ imgmap.prototype.area_mousemove = function(e) {
 			//do this because of excanvas
 			obj = obj.parentNode.parentNode;
 		}
-		var point = this._getAreaPoint(e);
+		var target  = obj;
+		var dragged = (this.draggedId !== null) ? this.areas[this.draggedId] : null;
+		var point;
+		if (dragged && this.viewmode !== 1) {
+			//about to drag - might be covered by the target, or grabbed slightly outside
+			point = this._getAreaPoint(e, target, dragged);
+			if (point.x < -6 || point.x > dragged.offsetWidth  + 6 ||
+				point.y < -6 || point.y > dragged.offsetHeight + 6) {return;}
+			obj = dragged;
+		}
+		else {
+			obj = this._getAreaAt(e, target);
+			this._setHovered(obj, target);
+			if (this.viewmode === 1) {return;}//only highlight
+			if (!obj) {
+				target.style.cursor = this.config.cursor_default;
+				return;
+			}
+			point = this._getAreaPoint(e, target, obj);
+		}
 		var xdiff = point.x;
 		var ydiff = point.y;
 		//this.log(obj.aid + ' : ' + xdiff + ',' + ydiff);
 		var resizable = (obj.shape == 'rect' || obj.shape == 'circle');
 		if (resizable && xdiff < 6 && ydiff > 6) {
 			//move left
-			obj.style.cursor = 'w-resize';
+			target.style.cursor = 'w-resize';
 		}
 		else if (resizable && xdiff > parseInt(obj.style.width, 10) - 6  && ydiff > 6) {
 			//move right
-			obj.style.cursor = 'e-resize';
+			target.style.cursor = 'e-resize';
 		}
 		else if (resizable && xdiff > 6 && ydiff < 6) {
 			//move top
-			obj.style.cursor = 'n-resize';
+			target.style.cursor = 'n-resize';
 		}
 		else if (resizable && ydiff > parseInt(obj.style.height, 10) - 6  && xdiff > 6) {
 			//move bottom
-			obj.style.cursor = 's-resize';
+			target.style.cursor = 's-resize';
 		}
 		else if (this._getVertices(obj, xdiff, ydiff).length) {
 			//move vertex
-			obj.style.cursor = 'pointer';
+			target.style.cursor = 'pointer';
 		}
 		else {
 			//move all
-			obj.style.cursor = 'move';
+			target.style.cursor = 'move';
 		}
 		if (obj.aid != this.draggedId) {
 			//not dragged or different
-			if (obj.style.cursor == 'move') {obj.style.cursor = 'default';}
+			if (target.style.cursor == 'move') {target.style.cursor = 'default';}
 			return;
 		}
 		//moved here from mousedown
@@ -2801,7 +2920,7 @@ imgmap.prototype.area_mouseover = function(e) {
 			this.currentid = obj.aid;
 		}
 		*/
-		this.highlightArea(obj.aid, 'grad');
+		this._setHovered(this._getAreaAt(e, obj), obj);
 	}
 };
 
@@ -2827,7 +2946,12 @@ imgmap.prototype.area_mouseout = function(e) {
 			//do this because of excanvas
 			obj = obj.parentNode.parentNode;
 		}
-		this.blurArea(obj.aid, 'grad');
+		this._setHovered(null, obj);
+		obj.title = obj.hint;
+	}
+	else {
+		//blur is skipped while drawing, but the area can be highlighted again after
+		this.hoveredId = null;
 	}
 };
 
@@ -2852,6 +2976,8 @@ imgmap.prototype.area_dblclick = function(e) {
 			//do this because of excanvas
 			obj = obj.parentNode.parentNode;
 		}
+		obj = this._getAreaAt(e, obj);
+		if (!obj) {return;}
 		if (this.areas[this.currentid] != obj) {
 			//trying to draw on a different canvas, switch to this one
 			if (typeof obj.aid == 'undefined') {
@@ -2892,6 +3018,13 @@ imgmap.prototype.area_mousedown = function(e) {
 			//do this because of excanvas
 			obj = obj.parentNode.parentNode;
 		}
+		var target = obj;
+		obj = this._getAreaAt(e, target);
+		if (!obj) {
+			//not on any shape, so it belongs to the image
+			this.img_mousedown(e);
+			return;
+		}
 		if (this.areas[this.currentid] != obj) {
 			//trying to draw on a different canvas, switch to this one
 			if (typeof obj.aid == 'undefined') {
@@ -2904,7 +3037,7 @@ imgmap.prototype.area_mousedown = function(e) {
 		this.draggedId  = this.currentid;
 		this.selectedId = this.currentid;
 		//remember the grabbed vertex, and how far from it we are
-		var point = this._getAreaPoint(e);
+		var point = this._getAreaPoint(e, target, obj);
 		this._grabVertices(obj, point.x, point.y);
 		this.fireEvent('onSelectArea', this.areas[this.currentid]);
 		//stop event propagation to document level
