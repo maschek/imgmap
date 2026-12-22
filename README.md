@@ -22,7 +22,7 @@ Main features of the image map editor
 
 **Supports all shapes (rect, circle, poly)**
 While you might have came across other in-browser editors that support rectangles or polygons in some way, imgmap supports ALL of the standard map shapes such as rectangles, circles and polygons.
-Note: Default shape is not currently supported, also not widely used.
+Note: The default shape can not be drawn, but it is kept when a map that has it is loaded and saved.
 
 **Canvas based graphical engine**
 The drawing engine is based on the canvas element, which is native part of all modern web browsers.

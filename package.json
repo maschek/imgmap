@@ -1,6 +1,6 @@
 {
   "name": "imgmap",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "description": "Javascript based imagemap editor",
   "main": "imgmap.js",
   "files": [

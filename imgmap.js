@@ -37,7 +37,7 @@
  *	@date	26-02-2007 2:24:50
  *	@author	Adam Maschek (adam.maschek(at)gmail.com)
  *	@copyright Adam Maschek
- *	@version 2.3.0
+ *	@version 2.3.1
  *	 
  */
 /*jslint browser: true, newcap: false, white: false, onevar: false, plusplus: false, eqeqeq: false, nomen: false */
@@ -50,13 +50,13 @@
 function imgmap(config) {
 
 	/** Version string of imgmap */
-	this.version = "2.3.0";
+	this.version = "2.3.1";
 	
 	/** Build date of imgmap */
-	this.buildDate = "2026/12/22 09:49";
+	this.buildDate = "2026/12/22 21:43";
 	
 	/** Sequential build number of imgmap */
-	this.buildNumber = "114";
+	this.buildNumber = "115";
 	
 	/** Config object of the imgmap instance */
 	this.config = {};
