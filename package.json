@@ -15,7 +15,8 @@
     "docs": "jsdoc -c jsdoc.json",
     "lint": "eslint .",
     "package": "node scripts/package.mjs",
-    "release": "node scripts/release.mjs && npm run build && npm run package"
+    "release": "node scripts/release.mjs && npm run build && npm run package",
+    "test": "playwright test"
   },
   "repository": {
     "type": "git",
@@ -34,6 +35,7 @@
   },
   "homepage": "http://www.maschek.hu/imagemap/",
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "archiver": "^8.0.0",
     "esbuild": "^0.28.1",
     "eslint": "^9.39.5",

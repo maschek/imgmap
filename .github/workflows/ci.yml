@@ -36,3 +36,25 @@ jobs:
 
       - name: Build the documentation
         run: npm run docs
+
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [chromium, firefox, webkit, packed]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install the browser
+        run: npx playwright install --with-deps ${{ matrix.project == 'packed' && 'chromium' || matrix.project }}
+
+      - name: Test
+        run: npm test -- --project=${{ matrix.project }}

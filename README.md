@@ -59,8 +59,9 @@ https://github.com/maschek/imgmap/releases/latest
 Imgmap has no runtime dependencies; you only need Node.js to build it.
 
 ```
-npm install          # devDependencies: esbuild, archiver, eslint, jsdoc
+npm install          # devDependencies: esbuild, archiver, eslint, jsdoc, playwright
 npm run lint         # ESLint over the library, language files and build scripts
+npm test             # browser tests (Playwright)
 npm run build        # minifies imgmap.js -> imgmap_packed.js
 npm run package      # builds the plugin ZIPs and the full release ZIP
 npm run docs         # generates JSDoc API docs into docs/
@@ -74,6 +75,19 @@ both in `build/build.properties`. `npm run package` accepts plugin names to buil
 Builds are reproducible: the same source always produces a byte-identical `imgmap_packed.js`, and
 CI checks that the committed copy is up to date. Releases are published as GitHub Releases by
 `.github/workflows/release.yml` when a `v*` tag is pushed.
+
+# Testing
+The tests in `test/` run in real browsers, using a real mouse, through [Playwright](https://playwright.dev/).
+Download the browsers once, then run the suite:
+
+```
+npx playwright install                  # add --with-deps on a bare Linux machine
+npm test                                # Chromium, Firefox and WebKit, plus imgmap_packed.js in Chromium
+npm test -- --project=chromium          # one browser only
+```
+
+Run `npm run build` first if you changed `imgmap.js`, so that the `packed` project tests the current code.
+Known bugs are marked with `test.fail()`: such a test starts failing once the bug is fixed, and the mark can go.
 
 # License
 The imagemap editor is available under dual licensing scheme.

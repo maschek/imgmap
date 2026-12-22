@@ -21,7 +21,7 @@ export default [
 			'excanvas.js',
 			'docs/',
 			'build/',
-			'test/',
+			'test/fixtures/',
 			'examples/example1_files/js/',
 			'examples/example_air_files/AIRAliases.js',
 			'examples/example_air_files/AIRIntrospector.js',
@@ -82,11 +82,21 @@ export default [
 	},
 
 	{
-		files: ['scripts/**/*.mjs', 'eslint.config.mjs'],
+		files: ['scripts/**/*.mjs', 'eslint.config.mjs', 'playwright.config.mjs'],
 		languageOptions: {
 			ecmaVersion: 'latest',
 			sourceType: 'module',
 			globals: globals.node
+		}
+	},
+
+	{
+		// Tests run in Node, but pass functions to the browser to evaluate.
+		files: ['test/**/*.mjs'],
+		languageOptions: {
+			ecmaVersion: 'latest',
+			sourceType: 'module',
+			globals: { ...globals.node, ...globals.browser }
 		}
 	}
 ];
