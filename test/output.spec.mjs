@@ -87,3 +87,22 @@ test.describe('escaping', () => {
 		await expect(page.locator('.imgmap_label img')).toHaveCount(0);
 	});
 });
+
+test.describe('self_closing config option', () => {
+	const AREAS = '<area shape="rect" coords="1,2,3,4"><area shape="circle" coords="50,50,10">';
+
+	test('is on by default', async ({ editor }) => {
+		await editor.setMap(AREAS);
+		expect((await editor.call('getMapInnerHTML')).match(/ \/>/g)).toHaveLength(2);
+	});
+
+	test('can be turned off for HTML 4', async ({ editor }) => {
+		await editor.open({ self_closing: false });
+		await editor.setMap(AREAS);
+		const html = await editor.call('getMapHTML');
+		expect(html).not.toContain('/>');
+		expect(html).toContain('target=""><area');
+		await editor.call('setMapHTML', html);
+		expect(await editor.coords()).toEqual(['1,2,3,4', '50,50,10']);
+	});
+});

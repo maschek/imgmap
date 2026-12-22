@@ -220,6 +220,8 @@ function imgmap(config) {
 
 	this.config.cache_busting      = true;
 	//whether loadImage appends a timestamp to the image url to bypass the browser cache
+	this.config.self_closing       = true;
+	//whether to close area tags as in XHTML (<area ... />) in the output, set to false for valid HTML 4
 	
 	//browser sniff
 	var ua = navigator.userAgent;
@@ -846,7 +848,8 @@ imgmap.prototype.getMapInnerHTML = function(flags) {
 					' title="' + this.escapeHTML(this.areas[i].atitle) + '"' +
 					' coords="' + this.escapeHTML(coords) + '"' +
 					' href="' +	this.escapeHTML(this.areas[i].ahref) + '"' +
-					' target="' + this.escapeHTML(this.areas[i].atarget) + '" />';
+					' target="' + this.escapeHTML(this.areas[i].atarget) + '"' +
+					(this.config.self_closing ? ' />' : '>');
 			}
 		}
 	}
