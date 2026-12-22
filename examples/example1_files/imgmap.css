@@ -86,6 +86,8 @@ A.source_accept:hover {
 	white-space: nowrap;
 	overflow: auto;
 	height: 88px;
+	/* keeps WebKit from scrolling the page when this list scrolls */
+	overflow-anchor: none;
 	border-top: solid 1px #bfc1c5;
 }
 

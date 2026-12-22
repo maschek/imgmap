@@ -105,3 +105,53 @@ test.describe('title field', () => {
 		expect(await gui.html()).toContain('alt="One" title="Tip"');
 	});
 });
+
+test.describe('scrolling', () => {
+	// a small window, as with a zoomed browser: the rows are above the visible part
+	test.use({ viewport: { width: 500, height: 260 } });
+
+	const scrollY = (page) => page.evaluate(() => window.scrollY);
+
+	test.beforeEach(async ({ gui, page }) => {
+		await page.evaluate(() => window.scrollTo(0, 320));
+		expect(await scrollY(page)).toBe(320);
+		expect(await gui.areas()).toEqual([]);
+	});
+
+	test('the page stays put when a shape is finished', async ({ gui, page }) => {
+		await gui.rect([20, 20], [80, 80]);
+		expect(await gui.areas()).toHaveLength(1);
+		expect(await scrollY(page)).toBe(320);
+	});
+
+	test('the page stays put when an area is selected, and delete still works', async ({ gui, page }) => {
+		await gui.rect([20, 20], [80, 80]);
+		await gui.click(50, 50);
+		expect(await scrollY(page)).toBe(320);
+		await page.keyboard.press('Delete');
+		expect(await gui.areas()).toEqual([]);
+		expect(await scrollY(page)).toBe(320);
+	});
+
+	test('delete works from the selector of a row', async ({ gui, page }) => {
+		await gui.rect([20, 20], [80, 80]);
+		await gui.rect([100, 20], [150, 80]);
+		await page.locator('#img_active_0').click();
+		await page.keyboard.press('Delete');
+		expect(await gui.areas()).toMatchObject([{ id: 1 }]);
+	});
+
+	test('the list of areas scrolls to the selected row', async ({ gui, page }) => {
+		for (let i = 0; i < 7; i++) { await gui.rect([10 + i * 30, 20], [30 + i * 30, 60]); }
+		const visible = (id) => page.evaluate((i) => {
+			const list = document.getElementById('form_container').getBoundingClientRect();
+			const row = document.getElementById('img_area_' + i).getBoundingClientRect();
+			return row.top >= list.top && row.bottom <= list.bottom;
+		}, id);
+		expect(await visible(7)).toBe(true);
+		expect(await visible(0)).toBe(false);
+		await gui.click(20, 40);
+		expect(await visible(0)).toBe(true);
+		expect(await scrollY(page)).toBe(320);
+	});
+});

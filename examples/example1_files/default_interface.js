@@ -80,7 +80,17 @@ function gui_row_select(id, setfocus, multiple) {
 	gui_cb_unselect_all();
 	document.getElementById('img_active_'+id).checked = 1;
 	if (setfocus) {
-		document.getElementById('img_active_'+id).focus();
+		//scroll only the list to the row, not the page away from the image
+		document.getElementById('img_active_'+id).focus({preventScroll: true});
+		var list = document.getElementById('form_container');
+		var listrect = list.getBoundingClientRect();
+		var rowrect  = props[id].getBoundingClientRect();
+		if (rowrect.top < listrect.top) {
+			list.scrollTop-= Math.ceil(listrect.top - rowrect.top);
+		}
+		else if (rowrect.bottom > listrect.top + list.clientHeight) {
+			list.scrollTop+= Math.ceil(rowrect.bottom - listrect.top - list.clientHeight);
+		}
 	}
 	//remove all background styles
 	for (var i = 0; i < props.length; i++) {
