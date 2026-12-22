@@ -34,6 +34,7 @@ Unreleased
   * Fixed areas being offset from the cursor or the image when the container or page is scrolled, or the container has a border, padding or an offset image. A static container that scrolls, or is in a table cell, is now made `position: relative` (#51, #67, #68).
   * Fixed polygon and bezier points being recorded 5px up and left of the click (#94).
   * Fixed areas at the edge of the image, and thin polygons, not moving when dragged; areas now slide along the edge. Rects and circles no longer drift by a pixel per move (#80).
+  * Fixed the browser dragging the image itself while drawing, which could lose all areas (#54).
 
 Version 2.2
   * Updated excanvas to [r3](https://code.google.com/p/imgmap/source/detail?r=3) - should solve IE8 problems

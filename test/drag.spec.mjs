@@ -102,3 +102,39 @@ test.describe('moving', () => {
 		expectShift('100,100,200,180', (await editor.coords())[0], [0, 0], 4);
 	});
 });
+
+test.describe('dragging in the image', () => {
+	for (const shift of [false, true]) {
+		test(`does not drag the image itself${shift ? ' with shift held' : ''}`, async ({ editor, page }) => {
+			// what the AIR example does to accept images: a drop loads the dropped url
+			await page.evaluate(() => {
+				window.native = [];
+				const container = window.editor.pic_container;
+				for (const type of ['dragenter', 'dragover']) {
+					container.addEventListener(type, (e) => e.preventDefault());
+				}
+				container.addEventListener('drop', (e) => {
+					e.preventDefault();
+					window.native.push('drop');
+					window.editor.loadImage(e.dataTransfer.getData('text/uri-list'));
+				});
+				container.addEventListener('dragstart', (e) => {
+					setTimeout(() => { if (!e.defaultPrevented) { window.native.push('dragstart'); } });
+				});
+				document.body.insertAdjacentHTML('afterbegin', '<p>before</p>');
+				document.body.insertAdjacentHTML('beforeend', '<p>after</p>');
+				getSelection().collapse(document.querySelector('p').firstChild, 2);
+			});
+			await editor.setMap('<area shape="rect" coords="300,200,400,280">');
+			await editor.call('addNewArea');
+			for (const [from, to] of [[[200, 200], [100, 90]], [[100, 300], [250, 380]]]) {
+				if (shift) { await page.keyboard.down('Shift'); }
+				await dragSlowly(editor, from, to);
+				await page.keyboard.up('Shift');
+				expect(await page.evaluate(() => getSelection().containsNode(window.editor.pic, true))).toBe(false);
+			}
+			expect(await page.evaluate(() => window.native)).toEqual([]);
+			expect((await editor.coords())[0]).toBe('300,200,400,280');
+		});
+	}
+});

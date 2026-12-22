@@ -648,6 +648,7 @@ imgmap.prototype.loadImage = function(img, imgw, imgh) {
 			this.addEvent(this.pic, 'mousedown', this.eventHandlers.img_mousedown = this.img_mousedown.bind(this));
 			this.addEvent(this.pic, 'mouseup',   this.eventHandlers.img_mouseup = this.img_mouseup.bind(this));
 			this.addEvent(this.pic, 'mousemove', this.eventHandlers.img_mousemove = this.img_mousemove.bind(this));
+			this.addEvent(this.pic, 'dragstart', this.eventHandlers.img_dragstart = this.img_dragstart.bind(this));
 			this.pic.style.cursor = this.config.cursor_default;
 		}
 		//img ='../../'+img;
@@ -719,6 +720,7 @@ imgmap.prototype.useImage = function(img) {
 			this.removeEvent(this.pic, 'mousedown', this.eventHandlers.img_mousedown);
 			this.removeEvent(this.pic, 'mouseup',   this.eventHandlers.img_mouseup);
 			this.removeEvent(this.pic, 'mousemove', this.eventHandlers.img_mousemove);
+			this.removeEvent(this.pic, 'dragstart', this.eventHandlers.img_dragstart);
 			this.pic.style.cursor = '';
 		}
 		this.pic = img;
@@ -726,6 +728,7 @@ imgmap.prototype.useImage = function(img) {
 		this.addEvent(this.pic, 'mousedown', this.eventHandlers.img_mousedown = this.img_mousedown.bind(this));
 		this.addEvent(this.pic, 'mouseup',   this.eventHandlers.img_mouseup = this.img_mouseup.bind(this));
 		this.addEvent(this.pic, 'mousemove', this.eventHandlers.img_mousemove = this.img_mousemove.bind(this));
+		this.addEvent(this.pic, 'dragstart', this.eventHandlers.img_dragstart = this.img_dragstart.bind(this));
 		this.pic.style.cursor = this.config.cursor_default;
 		
 		if (this.pic.parentNode.className == 'pic_container') {
@@ -2339,6 +2342,24 @@ imgmap.prototype.img_mousedown = function(e) {
 	this._setBorder(this.currentid, 'DRAW');
 	this.memory[this.currentid].downx  = x;
 	this.memory[this.currentid].downy  = y;
+};
+
+
+/**
+ *	EVENT HANDLER: Handles dragstart on the image.
+ *	Prevents the browser from dragging the image itself, which would swallow the
+ *	mouse events, and lose all areas if the page loads images dropped on it.
+ *	@param	e	The event object.
+ */
+imgmap.prototype.img_dragstart = function(e) {
+	if (this.config.mode == 'highlighter_spawn') {return;}//just a normal image there
+	e = e || window.event;
+	if (e.preventDefault) {
+		e.preventDefault();
+	}
+	else {
+		e.returnValue = false;
+	}
 };
 
 
