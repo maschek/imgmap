@@ -217,6 +217,9 @@ function imgmap(config) {
 	//the opacity value of the area while highlighted - possible values 0 - 100 or range "(x)-y"
 	this.config.cursor_default     = 'crosshair';		//auto/pointer
 	//the css cursor while hovering over the image
+
+	this.config.cache_busting      = true;
+	//whether loadImage appends a timestamp to the image url to bypass the browser cache
 	
 	//browser sniff
 	var ua = navigator.userAgent;
@@ -650,7 +653,7 @@ imgmap.prototype.loadImage = function(img, imgw, imgh) {
 		}
 		//blob:/data: URLs are local and uncacheable; a query string makes them
 		//invalid (ERR_FILE_NOT_FOUND), so skip the cache-busting timestamp
-		if (img.substr(0, 5) === 'blob:' || img.substr(0, 5) === 'data:') {
+		if (!this.config.cache_busting || img.substr(0, 5) === 'blob:' || img.substr(0, 5) === 'data:') {
 			this.pic.src = img;
 		} else {
 			this.pic.src = img + q + (new Date().getTime());

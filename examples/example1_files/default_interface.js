@@ -677,10 +677,15 @@ desc bottom-left
  
  */
 function output_wiki() {
-	var html, coords;
+	var html, coords, src;
 	html = '<imagemap>';
 	if (typeof myimgmap.pic != 'undefined') {
-		html+= 'Image:' + myimgmap.pic.src + '|' + myimgmap.pic.title + '\n';
+		src = myimgmap.pic.src;
+		if (myimgmap.config.cache_busting) {
+			//cut the timestamp added by loadImage
+			src = src.replace(/[?&]\d+$/, '');
+		}
+		html+= 'Image:' + src + '|' + myimgmap.pic.title + '\n';
 	}
 	
 	//foreach areas
