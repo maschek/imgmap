@@ -1088,9 +1088,14 @@ imgmap.prototype.setMapHTML = function(map) {
 		oMap = map;
 	}
 	if (!oMap || oMap.nodeName.toLowerCase() !== 'map') {return false;}
+	var newareas = oMap.getElementsByTagName('area');
+	if (newareas.length > 0 && !this.pic) {
+		//areas are placed relative to the image
+		this.log('You must load an image before using setMapHTML!', 2);
+		return false;
+	}
 	this.mapname = oMap.name;
 	this.mapid   = oMap.id;
-	var newareas = oMap.getElementsByTagName('area');
 	var shape, coords, href, alt, title, target, id;
 	for (var i=0, le = newareas.length; i<le; i++) {
 		shape = coords = href = alt = title = target = '';
