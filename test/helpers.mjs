@@ -22,6 +22,8 @@ export const test = base.extend({
 		page.on('pageerror', (err) => errors.push(err.message));
 		await page.route('**/*', (route) => {
 			const url = new URL(route.request().url());
+			// local files; only WebKit intercepts these
+			if (url.protocol === 'blob:') { return route.continue(); }
 			if (url.origin !== ORIGIN) { return route.abort(); }
 			const name = url.pathname === '/imgmap.js' ? library : normalize(url.pathname);
 			const path = join(root, name);

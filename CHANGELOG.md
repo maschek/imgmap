@@ -11,7 +11,7 @@ Unreleased
   * Fixed the issues ESLint reported: a duplicate `var found` in `setup()`, three `hasOwnProperty` calls now made via `Object.prototype`, four redundant regex escapes, a stale `/*global*/` pragma, and some dead locals in the example interface code.
   * Added an automated browser test suite (`npm test`, Playwright) that runs in CI against Chromium, Firefox and WebKit, and against `imgmap_packed.js`.
   * Added config option `cache_busting` (default `true`); set it to `false` to have `loadImage` use the image url without a timestamp. The wiki output of example 1 no longer contains the timestamp (#31).
-  * Example 1: removed the PHP image uploader.
+  * Example 1: images on your computer are opened directly in the browser as soon as they are chosen. This replaces the PHP image uploader (#37).
   * Fixed `loadImage` keeping old areas in preview mode, getting stuck in an unfinished drawing, and keeping the forced size of the previous image. Example 1: fixed zooming before the image has loaded (#50).
   * Fixed circles losing one pixel of radius and shifting their centre on every edit or zoom.
   * Fixed area coordinates changing with the zoom level. `scaleArea()` now redraws an area at the current zoom level and ignores its second parameter; `scaleAllAreas()` ignores invalid scales (#45).

@@ -11,12 +11,13 @@
 </head>
 <body>
 <p style="font-size: 12px; font-weight: bold">
-Example 1 shows how to use the imgmap component in a complete imagemap editor application. This example is 
-functionally equivalent to the online editor found at
+Example 1 shows how to use the imgmap component in a complete imagemap editor application. It is
+similar to the online editor found at
 <a href="http://www.maschek.hu/imagemap/imgmap" target="_blank" rel="noopener">http://www.maschek.hu/imagemap/imgmap</a>.
 </p>
 <p id="restore_notice" style="display: none">
-Your last map was restored, it is saved automatically in this browser.
+<span id="restore_text">Your last map was restored, it is saved automatically in this browser.</span>
+<span id="restore_file" style="display: none"></span>
 <a href="" onclick="gui_discard(); return false;">Discard it and start over</a>
 </p>
 	<form id="img_area_form">
@@ -25,6 +26,11 @@ Your last map was restored, it is saved automatically in this browser.
 				<a onclick="toggleFieldset(this.parentNode.parentNode)">Select source</a>
 			</legend>
 			<div>
+				<div class="source_desc"><label for="source_file">An image on your computer:</label></div>
+				<!-- cleared on click, so that the same file can be chosen again -->
+				<div class="source_url"><input type="file" id="source_file" accept="image/*" autocomplete="off" onclick="this.value = ''" onchange="gui_openFile(this.files[0])"></div>
+				<br style="clear: left"/>
+				
 				<div class="source_desc">An image on the Internet:</div>
 				<div class="source_url"><input type="txt" id="source_url2" value="http://"></div>
 				<a href="javascript:gui_loadImage(document.getElementById('source_url2').value)" class="source_accept">accept</a><br/>

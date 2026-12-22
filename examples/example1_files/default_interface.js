@@ -8,6 +8,13 @@ var myimgmap, props, outputmode, imgroot;
 /** url of the current image, as passed to gui_loadImage */
 var imgsrc = '';
 
+/** name of the current image if it is a file of the user, otherwise empty */
+var imgfile = '';
+
+/** the last file chosen, and the saved work that waits for its file to be chosen again */
+var chosenfile = null;
+var waitingstate = null;
+
 /** autosave: storage key, timer, saved image url, flag for waiting for the image to restore onto */
 var savekey = 'imgmap_example1';
 var savetimer = null;
@@ -555,11 +562,20 @@ function gui_zoom() {
 	myimgmap.scaleAllAreas(scale);
 }
 
-function gui_loadImage(src) {
+/**
+ *	Load an image into the editor.
+ *	@param	src	The url of the image.
+ *	@param	file	The file name, if the image is a file of the user.
+ */
+function gui_loadImage(src, file) {
 	//save pending changes while the old image is still there
 	if (savetimer) {gui_save();}
 	restoring = false;
 	imgsrc = src;
+	imgfile = file || '';
+	chosenfile = null;
+	//do not go on showing the name of a file that is not in use
+	if (!imgfile) {document.getElementById('source_file').value = '';}
 	//reset zoom dropdown
 	document.getElementById('dd_zoom').value = '1';
 	var pic = document.getElementById('pic_container').getElementsByTagName('img')[0];
@@ -571,6 +587,43 @@ function gui_loadImage(src) {
 		delete myimgmap.pic;
 	}
 	myimgmap.loadImage(src);
+}
+
+/**
+ *	Use an image file of the user. It is opened by the browser, not uploaded.
+ *	If there is saved work waiting for this file, brings that back, too.
+ *	@param	file	A File object.
+ */
+function gui_openFile(file) {
+	if (!file) {return;}
+	//never revoked, as undo can go back to it
+	var url = URL.createObjectURL(file);
+	var probe = new Image();
+	chosenfile = file;
+	probe.onload = function() {
+		//another image may have been chosen meanwhile
+		if (chosenfile !== file) {return;}
+		if (savetimer) {gui_save();}
+		var state = waitingstate;
+		if (state && state.file === file.name) {
+			waitingstate = null;
+			document.getElementById('restore_file').style.display = 'none';
+			document.getElementById('restore_text').style.display = '';
+			state.image = url;
+			gui_setState(state);
+		}
+		else {
+			gui_loadImage(url, file.name);
+		}
+	};
+	probe.onerror = function() {
+		URL.revokeObjectURL(url);
+		if (chosenfile !== file) {return;}
+		chosenfile = null;
+		document.getElementById('source_file').value = '';
+		gui_statusMessage('This file could not be opened as an image: ' + myimgmap.escapeHTML(file.name));
+	};
+	probe.src = url;
 }
 
 function gui_outputChanged() {
@@ -699,7 +752,7 @@ function gui_getState() {
 			});
 		}
 	}
-	return {image: imgsrc, name: myimgmap.getMapName(), id: myimgmap.getMapId(), areas: areas};
+	return {image: imgsrc, file: imgfile, name: myimgmap.getMapName(), id: myimgmap.getMapId(), areas: areas};
 }
 
 /**
@@ -746,7 +799,7 @@ function gui_setState(state) {
 		setAreas();
 		return;
 	}
-	gui_loadImage(state.image);
+	gui_loadImage(state.image, state.file);
 	//nothing to draw on until the areas are there
 	myimgmap.removeAllAreas();
 	restoring = true;
@@ -803,6 +856,11 @@ function gui_save() {
 	//just opening another image must not replace the saved work
 	if (!state.areas.length && state.image !== savedimage) {return;}
 	savedimage = state.image;
+	if (waitingstate) {
+		//replaced by the new work
+		waitingstate = null;
+		document.getElementById('restore_notice').style.display = 'none';
+	}
 	gui_eachStorage(function(storage) {
 		storage.setItem(savekey, json);
 	});
@@ -832,7 +890,7 @@ function gui_undo() {
  */
 function gui_isValidState(state) {
 	if (!state || !state.image || !(state.areas instanceof Array) || !state.areas.length) {return false;}
-	var strings = [state.image, state.name, state.id];
+	var strings = [state.image, state.file || '', state.name, state.id];
 	for (var i = 0; i < state.areas.length; i++) {
 		var area = state.areas[i];
 		if (!area || !/^(rect|circle|poly|bezier1)$/.test(area.shape)) {return false;}
@@ -860,6 +918,15 @@ function gui_restore() {
 	if (!found) {return;}
 	savedimage = found.image;
 	document.getElementById('restore_notice').style.display = '';
+	if (found.file) {
+		//the url of a file is only valid until the page is left, so the user has to choose it again
+		waitingstate = found;
+		var text = document.getElementById('restore_file');
+		text.appendChild(document.createTextNode('Your last map is saved in this browser. To continue with it, choose its image again: ' + found.file));
+		text.style.display = '';
+		document.getElementById('restore_text').style.display = 'none';
+		return;
+	}
 	gui_setState(found);
 }
 
@@ -918,8 +985,10 @@ myimgmap.addEvent(window, 'pagehide', function() {
 
 /**
  *	Get the url of the current image, without the timestamp added by loadImage.
+ *	For a file of the user it is the file name, its url only works in this page.
  */
 function gui_getImageUrl() {
+	if (imgfile) {return imgfile;}
 	var src = myimgmap.pic.src;
 	return myimgmap.config.cache_busting ? src.replace(/[?&]\d+$/, '') : src;
 }
