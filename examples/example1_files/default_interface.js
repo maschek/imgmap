@@ -277,7 +277,7 @@ function gui_addArea(id) {
 	temp+= '<input type="radio" name="img_active" class="img_active" id="img_active_'+id+'" value="'+id+'">';
 	temp+= '<select name="img_shape" class="img_shape">';
 	temp+= '<option value="rect">rectangle</option>';
-	if (document.getElementById('dd_output').value != 'css') {
+	if (document.getElementById('dd_output').value.indexOf('css') !== 0) {
 		temp+= '<option value="circle">circle</option>';
 		temp+= '<option value="poly">polygon</option>';
 		temp+= '<option value="bezier1">bezier</option>';
@@ -384,6 +384,9 @@ function gui_htmlChanged(str) {
 	if (document.getElementById('html_container')) {
 		if (out == 'css') {
 			document.getElementById('html_container').value = output_css();
+		}
+		else if (out == 'css_percent') {
+			document.getElementById('html_container').value = output_css(true);
 		}
 		else if (out == 'wiki') {
 			document.getElementById('html_container').value = output_wiki();
@@ -552,7 +555,7 @@ function gui_outputChanged() {
 	var temp, i;
 	var clipboard_enabled = (window.clipboardData || typeof air == 'object');
 	var output = document.getElementById('dd_output').value;
-	if (output == 'css') {
+	if (output == 'css' || output == 'css_percent') {
 		//css output selected
 		for (i=0; i<myimgmap.areas.length; i++) {
 			if (myimgmap.areas[i] && myimgmap.areas[i].shape != 'rect' && myimgmap.areas[i].shape != 'undefined') {
@@ -591,6 +594,9 @@ function gui_outputChanged() {
 		}
 		temp+= 'Please note, that you have to use a positioned container to make use of the absolute coordinates ';
 		temp+= '(<a href="http://css-tricks.com/absolute-positioning-inside-relative-positioning/">read more</a>).'; 
+		if (output == 'css_percent') {
+			temp+= ' The percentages are relative to that container, so it has to be exactly as large as the image.';
+		}
 	}
 	else if (output == 'wiki') {
 		temp = 'This is the generated image map Wiki code to use with MediaWiki ImageMap extension. ';
@@ -697,9 +703,13 @@ function gui_getImageUrl() {
 
 /**
  *	Just grab the areas array and do whatever you wish.
+ *	@param	percent	True to use percentages of the image size instead of pixels.
  */
-function output_css() {
+function output_css(percent) {
 	var html, top, left, width, height;
+	function toPercent(px, full) {
+		return parseFloat((parseFloat(px) / full * 100).toFixed(4)) + '%';
+	}
 	html = '<div class="imgmap_css_container" id="'+myimgmap.escapeHTML(myimgmap.getMapId())+'">';
 	
 	//foreach areas
@@ -710,6 +720,13 @@ function output_css() {
 				left = myimgmap.areas[i].style.left;
 				width = myimgmap.areas[i].style.width;
 				height = myimgmap.areas[i].style.height;
+				if (percent) {
+					//areas and image are zoomed together
+					top = toPercent(top, myimgmap.pic.height);
+					left = toPercent(left, myimgmap.pic.width);
+					width = toPercent(width, myimgmap.pic.width);
+					height = toPercent(height, myimgmap.pic.height);
+				}
 				html+= '<a style="position: absolute; top: '+top+'; left: '+left+'; width: '+width+'; height: '+height+';" '+
 					' alt="' + myimgmap.escapeHTML(myimgmap.areas[i].aalt) + '"' +
 					' title="' + myimgmap.escapeHTML(myimgmap.areas[i].aalt) + '"' +

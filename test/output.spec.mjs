@@ -285,3 +285,48 @@ test.describe('ASP.NET output', () => {
 		expect(await code(page).inputValue()).toContain('ID="_1_my_map"');
 	});
 });
+
+test.describe('CSS output in percentages', () => {
+	const AREAS = '<area shape="rect" coords="70,99,350,198" href="a"><area shape="rect" coords="10,20,110,70" href="b">';
+
+	test('is relative to the image, whatever the zoom', async ({ page }) => {
+		await openExample(page);// image is 700x396
+		await setExampleMap(page, AREAS);
+		await page.locator('#dd_output').selectOption('css_percent');
+		const html = await code(page).inputValue();
+		expect(html).toContain('top: 25%; left: 10%; width: 40%; height: 25%;');
+		expect(html).not.toContain('px');
+		await page.locator('#dd_zoom').selectOption('2');
+		expect(await code(page).inputValue()).toBe(html);
+	});
+
+	test('follows a resized image', async ({ page }) => {
+		await openExample(page);
+		await setExampleMap(page, AREAS);
+		await page.locator('#dd_output').selectOption('css_percent');
+		const boxes = await page.evaluate(([html, image]) => {
+			document.body.innerHTML = `<div style="position: relative; width: 350px"><img src="${image}" style="display: block; width: 100%; height: 198px">${html}</div>`;
+			const origin = document.querySelector('img').getBoundingClientRect();
+			return Array.from(document.querySelectorAll('a'), (a) => {
+				const box = a.getBoundingClientRect();
+				return [box.left - origin.left, box.top - origin.top, box.width, box.height].map(Math.round);
+			});
+		}, [await code(page).inputValue(), IMAGE]);
+		expect(boxes).toEqual([[35, 50, 140, 50], [5, 10, 50, 25]]);
+	});
+
+	test('new areas are limited to rectangles, as in the pixel output', async ({ page }) => {
+		await openExample(page);
+		await setExampleMap(page, '<area shape="circle" coords="100,100,50">');
+		await page.locator('#dd_output').selectOption('css_percent');
+		expect(await exampleShapes(page)).toEqual(['rect 50,50,150,150']);
+		await expect(page.locator('.img_shape').first().locator('option')).toHaveCount(1);
+	});
+
+	test('the pixel output is unchanged', async ({ page }) => {
+		await openExample(page);
+		await setExampleMap(page, AREAS);
+		await page.locator('#dd_output').selectOption('css');
+		expect(await code(page).inputValue()).toContain('top: 99px; left: 70px; width: 280px; height: 99px;');
+	});
+});

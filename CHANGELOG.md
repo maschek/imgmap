@@ -24,6 +24,7 @@ Unreleased
   * `setMapHTML()` finds the map anywhere in the given code, keeps the current areas if there is none, and parses the code without loading or running anything in it (#95).
   * Event handler attributes of areas (`onclick` etc.) are preserved in the HTML output. They do not run in the editor or in its preview (#54).
   * Example 1: added ASP.NET ImageMap output (#53).
+  * Example 1: added CSS output in percentages, for images that scale with the page (#79).
 
 Version 2.2
   * Updated excanvas to [r3](https://code.google.com/p/imgmap/source/detail?r=3) - should solve IE8 problems
