@@ -532,7 +532,7 @@ function gui_outputChanged() {
 			temp+= '<img src="clipboard.gif" onclick="gui_toClipBoard()" style="float: right; margin: 4px; cursor: pointer;"/>';
 		}
 		temp+= 'Please note, that you have to attach this code to your image, via the usemap property ';
-		temp+= '(<a href="http://www.htmlhelp.com/reference/html40/special/map.html">read more</a>). '; 
+		temp+= '(<a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/map">read more</a>). '; 
 	}
 	document.getElementById('output_help').innerHTML = temp;
 	//this will reload areas and sets dropdown restrictions
