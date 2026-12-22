@@ -388,6 +388,9 @@ function gui_htmlChanged(str) {
 		else if (out == 'wiki') {
 			document.getElementById('html_container').value = output_wiki();
 		}
+		else if (out == 'aspnet') {
+			document.getElementById('html_container').value = output_aspnet();
+		}
 		else {
 			document.getElementById('html_container').value = str;
 		}
@@ -599,6 +602,16 @@ function gui_outputChanged() {
 		temp+= 'Please note, that you might need to change the Image url ';
 		temp+= '(<a href="http://www.mediawiki.org/wiki/Extension:ImageMap">read more</a>).'; 
 	}
+	else if (output == 'aspnet') {
+		temp = 'This is the generated ASP.NET ImageMap control. ';
+		temp+= 'Click into the textarea below and press Ctrl+C to copy the code to your clipboard. ';
+		if (clipboard_enabled) {
+			temp+= 'Alternatively you can use the clipboard icon on the right. ';
+			temp+= '<img src="example1_files/clipboard.gif" onclick="gui_toClipBoard()" style="float: right; margin: 4px; cursor: pointer;"/>';
+		}
+		temp+= 'Please note, that you might need to change the ImageUrl ';
+		temp+= '(<a href="https://learn.microsoft.com/en-us/dotnet/api/system.web.ui.webcontrols.imagemap">read more</a>).'; 
+	}
 	else {
 		temp = 'This is the generated image map HTML code. ';
 		temp+= 'Click into the textarea below and press Ctrl+C to copy the code to your clipboard. ';
@@ -675,6 +688,14 @@ $('#color1').colorPicker();
 /** OUTPUT FUNCTIONS **********************************************************/
 
 /**
+ *	Get the url of the current image, without the timestamp added by loadImage.
+ */
+function gui_getImageUrl() {
+	var src = myimgmap.pic.src;
+	return myimgmap.config.cache_busting ? src.replace(/[?&]\d+$/, '') : src;
+}
+
+/**
  *	Just grab the areas array and do whatever you wish.
  */
 function output_css() {
@@ -718,15 +739,10 @@ desc bottom-left
  
  */
 function output_wiki() {
-	var html, coords, src;
+	var html, coords;
 	html = '<imagemap>';
 	if (typeof myimgmap.pic != 'undefined') {
-		src = myimgmap.pic.src;
-		if (myimgmap.config.cache_busting) {
-			//cut the timestamp added by loadImage
-			src = src.replace(/[?&]\d+$/, '');
-		}
-		html+= 'Image:' + src + '|' + myimgmap.pic.title + '\n';
+		html+= 'Image:' + gui_getImageUrl() + '|' + myimgmap.pic.title + '\n';
 	}
 	
 	//foreach areas
@@ -740,6 +756,44 @@ function output_wiki() {
 	}
 	html+= '#' + myimgmap.waterMark + '\n</imagemap>';
 	//alert(html);
+	return html;
+}
+
+/**
+ *	Grab the areas array and make an ASP.NET ImageMap control with hot spots.
+ *	Beziers are written as polygons. Areas without a href are inactive.
+ *	@link	https://learn.microsoft.com/en-us/dotnet/api/system.web.ui.webcontrols.imagemap
+ */
+function output_aspnet() {
+	var html, area, coords;
+	//the control ID has to be a valid identifier
+	html = '<asp:ImageMap ID="' + myimgmap.getMapId().replace(/\W/g, '_').replace(/^(?=\d)/, '_') + '" runat="server"';
+	if (typeof myimgmap.pic != 'undefined') {
+		html+= ' ImageUrl="' + myimgmap.escapeHTML(gui_getImageUrl()) + '"';
+	}
+	html+= '>\n';
+	
+	//foreach areas
+	for (var i=0; i<myimgmap.areas.length; i++) {
+		area = myimgmap.areas[i];
+		if (area && area.shape && area.shape != 'undefined') {
+			coords = area.lastInput.split(',');
+			if (area.shape == 'rect') {
+				html+= '\t<asp:RectangleHotSpot Left="' + coords[0] + '" Top="' + coords[1] + '" Right="' + coords[2] + '" Bottom="' + coords[3] + '"';
+			}
+			else if (area.shape == 'circle') {
+				html+= '\t<asp:CircleHotSpot X="' + coords[0] + '" Y="' + coords[1] + '" Radius="' + coords[2] + '"';
+			}
+			else {
+				html+= '\t<asp:PolygonHotSpot Coordinates="' + coords.join(',') + '"';
+			}
+			html+= area.ahref ? ' HotSpotMode="Navigate" NavigateUrl="' + myimgmap.escapeHTML(area.ahref) + '"' : ' HotSpotMode="Inactive"';
+			html+= ' AlternateText="' + myimgmap.escapeHTML(area.aalt) + '"' +
+				' Target="' + myimgmap.escapeHTML(area.atarget) + '" />\n';
+		}
+	}
+	//only hot spots are allowed inside the control
+	html+= '</asp:ImageMap>\n' + myimgmap.waterMark;
 	return html;
 }
 

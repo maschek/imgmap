@@ -259,3 +259,29 @@ test.describe('event handler attributes', () => {
 		expect(await editor.call('getMapHTML')).toContain('onclick=');
 	});
 });
+
+test.describe('ASP.NET output', () => {
+	test('writes a hot spot for each shape', async ({ page }) => {
+		await openExample(page);
+		await setExampleMap(page, '<area shape="rect" coords="8,9,172,72" href="~/a.aspx?x=1&amp;y=2" alt="A &quot;1&quot;" target="_blank">' +
+			'<area shape="circle" coords="100,120,50" href="b">' +
+			'<area shape="poly" coords="10,20,60,20,30,120">');
+		await page.locator('#dd_output').selectOption('aspnet');
+		const lines = (await code(page).inputValue()).split('\n');
+		expect(lines[0]).toMatch(/^<asp:ImageMap ID="m" runat="server" ImageUrl="http[^"]+sample1\.jpg">$/);
+		expect(lines.slice(1, 5)).toEqual([
+			'\t<asp:RectangleHotSpot Left="8" Top="9" Right="172" Bottom="72" HotSpotMode="Navigate" NavigateUrl="~/a.aspx?x=1&amp;y=2" AlternateText="A &quot;1&quot;" Target="_blank" />',
+			'\t<asp:CircleHotSpot X="100" Y="120" Radius="50" HotSpotMode="Navigate" NavigateUrl="b" AlternateText="" Target="" />',
+			'\t<asp:PolygonHotSpot Coordinates="10,20,60,20,30,120" HotSpotMode="Inactive" AlternateText="" Target="" />',
+			'</asp:ImageMap>'
+		]);
+		await expect(page.locator('#output_help')).toContainText('ASP.NET');
+	});
+
+	test('makes a valid control ID out of the map name', async ({ page }) => {
+		await openExample(page);
+		await page.evaluate(() => window.myimgmap.setMapHTML('<map id="1 my-map"></map>'));
+		await page.locator('#dd_output').selectOption('aspnet');
+		expect(await code(page).inputValue()).toContain('ID="_1_my_map"');
+	});
+});
