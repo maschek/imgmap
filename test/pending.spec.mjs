@@ -1,5 +1,6 @@
 /**
- *	State set on an area before it is drawn, in the library and the example1 GUI.
+ *	State set on an area before it is drawn, and which area a click on the image
+ *	draws. Covers both the library and the example1 GUI.
  */
 import { test, expect, Editor, ORIGIN } from './helpers.mjs';
 
@@ -52,6 +53,48 @@ test.describe('library', () => {
 		await editor.call('initArea', 0, 'rect');
 		expect(await editor.areas()).toMatchObject([EMPTY]);
 	});
+
+	for (const [shape, coords] of [['rect', '100,100,200,180'], ['circle', '100,100,50'], ['poly', '100,100,200,100,150,180']]) {
+		test(`clicking the image keeps a finished ${shape} and draws a new area`, async ({ editor }) => {
+			await editor.setMap(`<area shape="${shape}" coords="${coords}" href="/old">`);
+			expect(await editor.get('currentid')).toBe(0);
+			await editor.click(300, 200);
+			await editor.click(350, 260);
+			expect(await editor.areas()).toMatchObject([
+				{ shape, coords, href: '/old' },
+				{ shape: 'rect', coords: '300,200,350,260', href: '' }
+			]);
+		});
+	}
+
+	test('after selecting a finished area, a click draws the pending one', async ({ editor }) => {
+		await editor.click(10, 10);
+		await editor.click(60, 60);
+		await editor.click(30, 30);// selects area 0
+		expect(await editor.get('currentid')).toBe(0);
+		await editor.clearEvents();
+		await editor.click(100, 100);
+		expect(await editor.events('onSelectArea')).toEqual([1]);
+		expect(await editor.events('onAddArea')).toEqual([]);
+		await editor.click(150, 150);
+		expect(await editor.coords()).toEqual(['10,10,60,60', '100,100,150,150']);
+	});
+
+	test('an area initialized by the integrator is drawn in its own shape', async ({ editor }) => {
+		await editor.call('initArea', 0, 'poly');
+		await editor.click(400, 300);// outside the new canvas, 300x150 by default
+		expect(await editor.areas()).toMatchObject([{ id: 0, shape: 'poly' }]);
+		expect(await editor.get('is_drawing')).toBe(3);
+	});
+
+	test('setMapHTML while drawing ends the drawing', async ({ editor }) => {
+		await editor.click(50, 50);
+		await editor.move(80, 80);
+		await editor.setMap(RECT);
+		await editor.move(300, 300);
+		expect(await editor.get('is_drawing')).toBe(0);
+		expect(await editor.coords()).toEqual(['100,100,200,180']);
+	});
 });
 
 /** The example1 GUI; the image is loaded with its own "accept" link. */
@@ -70,6 +113,7 @@ class Gui extends Editor {
 	}
 	row(id) { return this.page.locator(`#img_area_${id}`); }
 	field(id, name) { return this.row(id).locator(`[name=img_${name}]`); }
+	add() { return this.page.locator('#button_container img[title="Add new area"]').click(); }
 	/** Selects like a user does: the click on the dropdown also selects the row. */
 	async choose(id, name, value) {
 		await this.field(id, name).click();
@@ -125,6 +169,19 @@ test.describe('example1 GUI', () => {
 		expect(await gui.code()).toContain('href="/x" target="_blank"');
 	});
 
+	guiTest('several areas added first, then filled in, then drawn (#46)', async ({ gui }) => {
+		await gui.add();
+		await gui.add();
+		for (const id of [0, 1, 2]) { await gui.type(id, 'alt', `A${id}`); }
+		await gui.row(0).locator('.img_id').click();
+		for (const id of [0, 1, 2]) {
+			await gui.click(50 + id * 100, 50);
+			await gui.click(100 + id * 100, 100);
+		}
+		expect((await gui.areas()).map((a) => [a.alt, a.coords]))
+			.toEqual([['A0', '50,50,100,100'], ['A1', '150,50,200,100'], ['A2', '250,50,300,100']]);
+	});
+
 	for (const when of ['before', 'after']) {
 		guiTest(`14 polygons with alt set ${when} drawing (#39)`, async ({ gui }) => {
 			await gui.choose(0, 'shape', 'poly');
@@ -141,4 +198,54 @@ test.describe('example1 GUI', () => {
 				.toEqual(Array.from({ length: 14 }, (_, i) => `alt ${i}`));
 		});
 	}
+
+	guiTest('changing a finished rectangle to polygon, then drawing (#58)', async ({ gui }) => {
+		await gui.click(50, 50);
+		await gui.click(100, 100);
+		await gui.choose(0, 'shape', 'poly');
+		await expect(gui.field(1, 'shape')).toHaveValue('poly');
+		await gui.polygon(200, 50);
+		expect(await gui.areas()).toMatchObject([
+			{ shape: 'poly', coords: '50,50,50,100,100,100,100,50' },
+			{ shape: 'poly', coords: '200,50,225,45,225,75' }
+		]);
+	});
+
+	guiTest('changing the pending row to polygon, then drawing (#58)', async ({ gui }) => {
+		await gui.click(50, 50);
+		await gui.click(100, 100);
+		await gui.choose(1, 'shape', 'poly');
+		await gui.polygon(200, 50);
+		expect(await gui.areas()).toMatchObject([
+			{ shape: 'rect', coords: '50,50,100,100' },
+			{ shape: 'poly', coords: '200,50,225,45,225,75' }
+		]);
+	});
+
+	guiTest('a type chosen for the pending row is kept', async ({ gui }) => {
+		await gui.click(50, 50);
+		await gui.click(100, 100);
+		await gui.choose(1, 'shape', 'circle');
+		await gui.choose(0, 'shape', 'poly');
+		await gui.click(200, 50);
+		await gui.click(260, 110);
+		expect((await gui.areas()).map((a) => a.shape)).toEqual(['poly', 'circle']);
+	});
+
+	guiTest('each pending row is drawn with the type it shows', async ({ gui }) => {
+		await gui.add();
+		await gui.choose(0, 'shape', 'circle');
+		await gui.row(1).locator('.img_id').click();
+		await gui.click(50, 50);
+		await gui.click(100, 100);
+		expect(await gui.areas()).toMatchObject([{ id: 1, shape: 'rect' }]);
+	});
+
+	guiTest('clicking the image right after editing the code keeps the new code', async ({ gui, page }) => {
+		await page.evaluate(() => window.gui_htmlShow());
+		await page.locator('#html_container').fill(`<map name="m" id="m">${RECT}</map>`);
+		await gui.click(300, 200);
+		await gui.move(350, 260);
+		expect(await gui.coords()).toEqual(['100,100,200,180']);
+	});
 });

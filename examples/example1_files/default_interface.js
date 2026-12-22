@@ -90,6 +90,10 @@ function gui_row_select(id, setfocus, multiple) {
 	}
 	//put highlight on actual props row
 	props[id].style.background = '#e7e7e7';
+	if (myimgmap.areas[id] && myimgmap.areas[id].shape == 'undefined') {
+		//not drawn yet, draw it with the shape its row shows
+		myimgmap.nextShape = props[id].getElementsByTagName('select')[0].value;
+	}
 }
 
 /**
@@ -228,9 +232,18 @@ function gui_input_change(e) {
 			if (props[id]) {
 				props[id].getElementsByTagName('input')[2].value  = coords;
 			}
+			var oldshape = myimgmap.areas[id].shape;
 			myimgmap.areas[id].shape = obj.value;
 			myimgmap._recalculate(id, coords);
 			myimgmap.areas[id].lastInput = coords;
+			//continue drawing with the new shape, unless another one was chosen for the pending row
+			for (var i = 0; i < props.length; i++) {
+				if (props[i] && myimgmap.areas[i] && myimgmap.areas[i].shape == 'undefined') {
+					var select = props[i].getElementsByTagName('select')[0];
+					if (select.value == oldshape) {select.value = obj.value;}
+				}
+			}
+			if (myimgmap.nextShape == oldshape) {myimgmap.nextShape = obj.value;}
 		}
 		else if (myimgmap.areas[id].shape == 'undefined') {
 			myimgmap.nextShape = obj.value;

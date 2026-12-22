@@ -1076,6 +1076,7 @@ imgmap.prototype.setMapHTML = function(map) {
 	//this.log(map);
 	//remove all areas
 	this.removeAllAreas();
+	this.is_drawing = 0;//the area being drawn, if any, is gone
 	//console.log(this.areas);
 	
 	var oMap;
@@ -1228,6 +1229,22 @@ imgmap.prototype.addNewArea = function() {
 		this.currentid = id;
 		this.fireEvent('onAddArea', id);
 		return id;
+};
+
+
+/**
+ *	Makes the first pending (not yet drawn) area current, or adds one if there is none.
+ *	@see	#addNewArea
+ */
+imgmap.prototype._selectPendingArea = function() {
+	for (var i=0, le = this.areas.length; i<le; i++) {
+		if (this.areas[i] && this.areas[i].shape == 'undefined') {
+			this.currentid = i;
+			this.fireEvent('onSelectArea', this.areas[i]);
+			return;
+		}
+	}
+	this.addNewArea();
 };
 
 
@@ -2236,7 +2253,11 @@ imgmap.prototype.img_mousedown = function(e) {
 		//console.log("init: " + this.nextShape);
 		this.initArea(this.currentid, this.nextShape);
 	}
-	else if (this.areas[this.currentid].shape == 'undefined' || this.areas[this.currentid].shape == 'poly') {
+	else if (this.areas[this.currentid].shape != 'undefined' && this.areas[this.currentid].lastInput) {
+		//current area is already drawn, leave it alone and draw a pending or new one
+		this._selectPendingArea();
+	}
+	if (this.areas[this.currentid].shape == 'undefined') {
 		//var shape = (this.props[this.currentid]) ? this.props[this.currentid].getElementsByTagName('select')[0].value : this.nextShape;
 		var shape = this.nextShape;
 		if (!shape) {shape = 'rect';}
