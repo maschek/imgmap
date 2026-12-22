@@ -78,7 +78,7 @@ const PLUGINS = [
 /** Patterns excluded from the full release archive. */
 const RELEASE_EXCLUDES = [
 	/^\.git(\/|$)/, /^\.github(\/|$)/, /^node_modules(\/|$)/, /^build(\/|$)/,
-	/^temp(\/|$)/, /^docs(\/|$)/, /\.zip$/, /\.air$/, /^package-lock\.json$/
+	/^temp(\/|$)/, /^docs(\/|$)/, /\.zip$/, /^package-lock\.json$/
 ];
 
 function walk(dir, base = dir) {

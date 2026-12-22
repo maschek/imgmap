@@ -42,7 +42,7 @@
  *	 
  */
 /*jslint browser: true, newcap: false, white: false, onevar: false, plusplus: false, eqeqeq: false, nomen: false */
-/*global imgmapStrings:true, window:false, G_vmlCanvasManager:false, air:false, opera:false */
+/*global imgmapStrings:true, window:false, G_vmlCanvasManager:false, opera:false */
 /**
  *	@author	Adam Maschek
  *	@constructor
@@ -785,7 +785,6 @@ imgmap.prototype.statusMessage = function(str) {
 
 /**
  *	Adds basic logging functionality using firebug console object if available.
- *	Also tries to use AIR introspector if available. 
  *	@date	20-02-2007 17:55:18
  *	@author	Adam Maschek (adam.maschek(at)gmail.com)
  *	@param	obj	The object or string you want to debug/echo.
@@ -801,15 +800,6 @@ imgmap.prototype.log = function(obj, level) {
 	}
 	else if (this.isOpera) {
 		opera.postError(level + ': ' + obj);
-	}
-	else if (typeof air == 'object') {
-		//we are inside AIR
-		if (typeof air.Introspector == 'object') {
-			air.Introspector.Console.log(obj);
-		}
-	else {
-			air.trace(obj);
-		}
 	}
 	else {
 		if (level > 1) {

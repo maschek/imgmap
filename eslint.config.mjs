@@ -12,7 +12,7 @@ import globals from 'globals';
 export default [
 	{
 		// Build output, vendored third-party code (jQuery, ExtJS, TinyMCE,
-		// FCKeditor, Xinha, QUnit, the AIR aliases) and the plugin glue written
+		// FCKeditor, Xinha, QUnit) and the plugin glue written
 		// against those editors' APIs are all out of scope. What is left is the
 		// code this project actually owns - the same set the old Ant "jslint"
 		// target checked, plus the language files and the build scripts.
@@ -23,9 +23,6 @@ export default [
 			'build/',
 			'test/fixtures/',
 			'examples/example1_files/js/',
-			'examples/example_air_files/AIRAliases.js',
-			'examples/example_air_files/AIRIntrospector.js',
-			'examples/example_air_files/imgmap.js',
 			'examples/example_extjs_files/',
 			'examples/example_fck_files/',
 			'examples/example_tiny_files/',
@@ -47,8 +44,7 @@ export default [
 				imgmap: 'writable',
 				imgmapStrings: 'writable',
 				imgmap_spawnObjects: 'writable',
-				G_vmlCanvasManager: 'readonly',
-				air: 'readonly'
+				G_vmlCanvasManager: 'readonly'
 			}
 		},
 		rules: {
@@ -70,11 +66,10 @@ export default [
 	{
 		// Example UI glue. Its top-level functions are the page's API - they are
 		// called from inline onclick= handlers in the HTML, so "unused" only
-		// means anything for locals here. myimgmap and rewriteURLs are shared
-		// across the two files that make up the AIR example.
-		files: ['examples/**/default_interface.js', 'examples/**/air.js'],
+		// means anything for locals here.
+		files: ['examples/**/default_interface.js'],
 		languageOptions: {
-			globals: { myimgmap: 'writable', rewriteURLs: 'writable' }
+			globals: { myimgmap: 'writable' }
 		},
 		rules: {
 			'no-unused-vars': ['error', { vars: 'local', args: 'none', caughtErrors: 'none' }]

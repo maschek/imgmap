@@ -106,7 +106,7 @@ test.describe('moving', () => {
 test.describe('dragging in the image', () => {
 	for (const shift of [false, true]) {
 		test(`does not drag the image itself${shift ? ' with shift held' : ''}`, async ({ editor, page }) => {
-			// what the AIR example does to accept images: a drop loads the dropped url
+			// a page that accepts images by drag and drop: a drop loads the dropped url
 			await page.evaluate(() => {
 				window.native = [];
 				const container = window.editor.pic_container;

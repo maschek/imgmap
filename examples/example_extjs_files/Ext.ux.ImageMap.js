@@ -295,7 +295,7 @@ Ext.ux.ImageMapPanel = Ext.extend(Ext.Panel, {
 	
 	gui_outputChanged : function(){
 		var temp, i;
-		var clipboard_enabled = (window.clipboardData || typeof air == 'object');
+		var clipboard_enabled = window.clipboardData;
 		temp = 'This is the generated image map HTML code. ';
 		temp+= 'Click into the textarea below and press Ctrl+C to copy the code to your clipboard. ';
 		if (clipboard_enabled) {

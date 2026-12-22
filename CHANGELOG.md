@@ -5,7 +5,8 @@ Unreleased
   * Ant removed entirely. Plugin and release packaging is now `npm run package` (scripts/package.mjs); the TinyMCE 2.x/3.x, FCKeditor and Xinha packages are unchanged in layout and contents.
   * Documentation builds with the maintained JSDoc package (`npm run docs`) instead of the abandoned JSDoc Toolkit 2; the custom outline2 template was dropped.
   * Added GitHub Actions CI (build, packaging and a check that the committed `imgmap_packed.js` is current) and a release workflow that publishes the ZIPs to GitHub Releases.
-  * Removed the Adobe AIR packaging target and the Google Code upload target, both long dead.
+  * Removed Adobe AIR support: the packaging target, the AIR example and the AIR specific code in the library and examples.
+  * Removed the Google Code upload target, long dead.
   * Replaced the JSLint-over-Rhino check with ESLint (`npm run lint`), which runs offline and in CI.
   * Fixed the issues ESLint reported: a duplicate `var found` in `setup()`, three `hasOwnProperty` calls now made via `Object.prototype`, four redundant regex escapes, a stale `/*global*/` pragma, and some dead locals in the example interface code.
   * Added an automated browser test suite (`npm test`, Playwright) that runs in CI against Chromium, Firefox and WebKit, and against `imgmap_packed.js`.

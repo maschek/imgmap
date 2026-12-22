@@ -1,5 +1,5 @@
 /*jslint browser: true, newcap: false, white: false, onevar: false, plusplus: false, eqeqeq: false, nomen: false */
-/*global window:false, $:false, imgmap:false, air:false */
+/*global window:false, $:false, imgmap:false */
 
 /** GLOBALS SECTION ***********************************************************/
 
@@ -575,7 +575,7 @@ function gui_loadImage(src) {
 
 function gui_outputChanged() {
 	var temp, i;
-	var clipboard_enabled = (window.clipboardData || typeof air == 'object');
+	var clipboard_enabled = window.clipboardData;
 	var output = document.getElementById('dd_output').value;
 	if (output == 'css' || output == 'css_percent') {
 		//css output selected
@@ -660,7 +660,6 @@ function gui_outputChanged() {
 
 /**
  *	Tries to copy imagemap output or text parameter to the clipboard.
- *	If in special environment (eg AIR), use specific functions. 
  *	@date	2006.10.24. 22:14:12
  *	@param	text	Text to copy, otherwise html_container will be used.
  */
@@ -670,10 +669,6 @@ function gui_toClipBoard(text) {
 		if (window.clipboardData) {
 			// IE send-to-clipboard method.
 			window.clipboardData.setData('Text', text);
-		}
-		else if (typeof air == 'object') {
-			air.Clipboard.generalClipboard.clear();
-			air.Clipboard.generalClipboard.setData("air:text", text, false);
 		}
 	}
 	catch (err) {
