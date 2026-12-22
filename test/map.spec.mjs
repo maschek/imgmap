@@ -147,7 +147,6 @@ test.describe('scaleAllAreas', () => {
 	});
 
 	test('keeps circle coordinates', async ({ editor }) => {
-		test.fail(true, 'known bug: _updatecoords takes one pixel off the radius and moves the centre');
 		await editor.setMap('<area shape="circle" coords="100,100,50">');
 		await editor.call('scaleAllAreas', 2);
 		await editor.call('scaleAllAreas', 1);

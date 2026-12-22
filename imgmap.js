@@ -1732,7 +1732,8 @@ imgmap.prototype._updatecoords = function(id) {
 		this.areas[id].lastInput = value;
 	}
 	else if (this.areas[id].shape == 'circle') {
-		var radius = Math.floor(width/2) - 1;
+		//the box is twice the radius wide, see _recalculate
+		var radius = Math.floor(width/2);
 		value = (left + radius) + ',' +	(top + radius) + ',' + radius;
 		this.areas[id].lastInput = value;
 	}
