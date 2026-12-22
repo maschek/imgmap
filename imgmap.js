@@ -3115,6 +3115,7 @@ imgmap.prototype.doc_keydown = function(e) {
 	//console.log(key);
 	if (key == 46) {
 		//delete key pressed
+		if (this._isTextField(e)) {return;}//meant for the text
 		if (this.selectedId !== null && !this.is_drawing) {this.removeArea(this.selectedId);}
 	}
 	else if (key == 16) {
@@ -3124,6 +3125,24 @@ imgmap.prototype.doc_keydown = function(e) {
 			this.statusMessage(this.strings.SQUARE2_DRAW);
 		}
 	}
+};
+
+
+/**
+ *	Tell if a keyboard event comes from something the user can type in.
+ *	@param	e	The event object
+ *	@return	True for text fields and editable content, but not for checkboxes, buttons, etc.
+ */
+imgmap.prototype._isTextField = function(e) {
+	e = e || window.event;
+	//within a web component the event target is only the component itself
+	var node = (e.composedPath && e.composedPath()[0]) || e.target || e.srcElement;
+	if (!node || !node.nodeName) {return false;}
+	var name = node.nodeName.toLowerCase();
+	if (name == 'input') {
+		return !/^(button|checkbox|color|file|image|radio|range|reset|submit)$/.test(node.type);
+	}
+	return name == 'textarea' || node.isContentEditable === true;
 };
 
 

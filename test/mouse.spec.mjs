@@ -126,6 +126,34 @@ test.describe('editing', () => {
 		expect(await editor.coords()).toEqual(['300,100,350,150']);
 	});
 
+	for (const [name, html, keeps] of [
+		['a text field', '<input id="f" value="abc">', true],
+		['a number field', '<input id="f" type="number" value="1">', true],
+		['a textarea', '<textarea id="f">abc</textarea>', true],
+		['editable content', '<div contenteditable><b id="f" tabindex="0">abc</b></div>', true],
+		['a text field in a web component', '<div id="host"></div>', true],
+		['a dropdown', '<select id="f"><option>x</option></select>', false],
+		['a checkbox', '<input id="f" type="checkbox">', false],
+		['a button', '<button id="f">x</button>', false]
+	]) {
+		test(`Delete in ${name} ${keeps ? 'keeps' : 'removes'} the selected area`, async ({ editor, page }) => {
+			await editor.setMap(RECT);
+			await editor.click(150, 140);
+			await page.evaluate((code) => {
+				document.body.insertAdjacentHTML('beforeend', code);
+				let field = document.getElementById('f');
+				if (!field) {
+					const root = document.getElementById('host').attachShadow({ mode: 'open' });
+					root.innerHTML = '<input value="abc">';
+					field = root.firstChild;
+				}
+				field.focus();
+			}, html);
+			await page.keyboard.press('Delete');
+			expect(await editor.areas()).toHaveLength(keeps ? 1 : 0);
+		});
+	}
+
 	test('hovering highlights and leaving blurs', async ({ editor }) => {
 		await editor.setMap(RECT);
 		await editor.move(10, 10);
