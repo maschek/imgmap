@@ -1,5 +1,8 @@
 # Changelog #
 
+Version 2.3.2 (unreleased)
+  * Fixed the Delete key also removing the area that was selected earlier in another editor on the same page.
+
 Version 2.3.1 (2026-12-22)
   * Fixed `Function.prototype.bind` being replaced for the whole page with a version that ignored preset arguments, which broke other scripts such as CKEditor 5.
   * Fixed the Delete key removing the selected area while typing in a text field.

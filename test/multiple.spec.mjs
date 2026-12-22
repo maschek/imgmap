@@ -52,13 +52,47 @@ test('Delete works in the editor used last', async ({ two, page }) => {
 });
 
 test('Delete leaves the area selected earlier in the other editor alone', async ({ two, page }) => {
-	test.fail(true, 'known bug: selecting an area in one editor does not unselect the one in the other');
 	const RECT = '<map name="m"><area shape="rect" coords="20,20,100,100"></map>';
 	await page.evaluate((map) => { window.editor.setMapHTML(map); window.second.setMapHTML(map); }, RECT);
 	await two.clickA(50, 50);
 	await two.clickB(50, 50);
 	await page.keyboard.press('Delete');
 	expect(await two.coords()).toEqual([['20,20,100,100'], []]);
+});
+
+test('grabbing a vertex from outside of a polygon also unselects in the other editor', async ({ two, page }) => {
+	await page.evaluate(() => {
+		window.editor.setMapHTML('<map name="m"><area shape="rect" coords="20,20,100,100"></map>');
+		window.second.setMapHTML('<map name="m"><area shape="poly" coords="100,20,180,100,20,100"></map>');
+	});
+	await two.clickA(50, 50);
+	await two.clickB(100, 17);
+	await page.keyboard.press('Delete');
+	expect(await two.coords()).toEqual([['20,20,100,100'], []]);
+});
+
+test('starting to draw in one editor unselects in the other', async ({ two, page }) => {
+	await page.evaluate(() => window.editor.setMapHTML('<map name="m"><area shape="rect" coords="20,20,100,100"></map>'));
+	await two.clickA(50, 50);
+	await two.clickB(30, 30);
+	await two.clickB(90, 90);
+	await page.keyboard.press('Delete');
+	expect(await two.coords()).toEqual([['20,20,100,100'], ['30,30,90,90']]);
+});
+
+test('removeEvent detaches every handler of an editor from the document', async ({ two, page }) => {
+	await page.evaluate(() => {
+		const { editor } = window;
+		editor.setMapHTML('<map name="m"><area shape="rect" coords="20,20,100,100"></map>');
+		for (const name of ['mousedown', 'keydown', 'keyup']) {
+			editor.removeEvent(document, name, editor.eventHandlers['doc_' + name]);
+		}
+	});
+	await two.clickA(50, 50);
+	await two.clickB(300, 150);
+	expect(await page.evaluate(() => window.editor.selectedId)).toBe(0);
+	await page.keyboard.press('Delete');
+	expect((await two.coords())[0]).toEqual(['20,20,100,100']);
 });
 
 test('generated map names differ', async ({ two, page }) => {

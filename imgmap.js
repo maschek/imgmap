@@ -309,7 +309,15 @@ imgmap.prototype.setup = function(config) {
 	//set document event hooks
 	this.addEvent(document, 'keydown',   this.eventHandlers.doc_keydown = this.doc_keydown.bind(this));
 	this.addEvent(document, 'keyup',     this.eventHandlers.doc_keyup = this.doc_keyup.bind(this));
-	this.addEvent(document, 'mousedown', this.eventHandlers.doc_mousedown = this.doc_mousedown.bind(this));
+	this.eventHandlers.doc_mousedown = this.doc_mousedown.bind(this);
+	if (document.addEventListener) {
+		//while capturing, ie. before the areas get it, as those do not let it through to the document:
+		//all other editors on the page have to know that something else gets selected
+		document.addEventListener('mousedown', this.eventHandlers.doc_mousedown, true);
+	}
+	else {
+		this.addEvent(document, 'mousedown', this.eventHandlers.doc_mousedown);
+	}
 	
 	//set pic_container element - supposedly it already exists in the DOM
 	if (config && config.pic_container) {
@@ -531,6 +539,7 @@ imgmap.prototype.removeEvent = function(obj, evt, callback) {
 	else if (obj.removeEventListener) {
 		//W3C style model
 		obj.removeEventListener(evt, callback, false);
+		obj.removeEventListener(evt, callback, true);//doc_mousedown is attached this way
 		return true;
 	}
 	else {
@@ -3255,6 +3264,8 @@ imgmap.prototype.doc_keyup = function(e) {
 
 /**
  *	EVENT HANDLER: Handles event 'mousedown' on document.
+ *	Runs before the handlers of the areas, so it clears the selection first, in all
+ *	editors of the page, and then the area that was clicked gets selected.
  *	@author	adam
  *	@param	e	The event object 
  */
