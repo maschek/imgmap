@@ -208,3 +208,54 @@ test.describe('editing the code in example1', () => {
 		await expect(code(page)).toHaveValue(AREA);
 	});
 });
+
+test.describe('event handler attributes', () => {
+	const AREA = `<area shape="rect" coords="10,10,200,200" href="#" onclick="hit('a &amp; &quot;b&quot;')" onmouseover="hit('over')" onmousedown="hit('down')">`;
+
+	test.beforeEach(async ({ editor, page }) => {
+		await page.evaluate(() => {
+			window.hits = [];
+			window.hit = (what) => window.hits.push(what);
+		});
+		await editor.setMap(AREA);
+	});
+
+	const hits = (page) => page.evaluate(() => window.hits);
+
+	test('survive the round trip', async ({ editor }) => {
+		const html = await editor.call('getMapHTML');
+		expect(html).toContain(`target="" onclick="hit('a &amp; &quot;b&quot;')" onmouseover="hit('over')" onmousedown="hit('down')" />`);
+		await editor.call('setMapHTML', html);
+		expect(await editor.call('getMapHTML')).toBe(html);
+	});
+
+	test('survive moving the area', async ({ editor }) => {
+		await editor.drag([100, 100], [150, 130]);
+		expect(await editor.coords()).not.toEqual(['10,10,200,200']);
+		expect(await editor.call('getMapHTML')).toContain('onclick=');
+	});
+
+	test('are read from a DOM map', async ({ editor, page }) => {
+		await page.evaluate((area) => {
+			const holder = document.createElement('div');
+			holder.innerHTML = `<map name="dom">${area}</map>`;
+			window.editor.setMapHTML(holder.firstChild);
+		}, AREA);
+		expect(await editor.call('getMapHTML')).toContain(`onmouseover="hit('over')"`);
+	});
+
+	test('do not run in the editor', async ({ editor, page }) => {
+		await editor.click(100, 100);
+		await editor.drag([100, 100], [120, 120]);
+		expect(await hits(page)).toEqual([]);
+	});
+
+	test('do not run in preview mode and are back afterwards', async ({ editor, page }) => {
+		await editor.call('togglePreview');
+		await editor.click(100, 100);
+		expect(await page.evaluate(() => document.querySelector('#pic_container area').outerHTML)).not.toMatch(/ on\w+=/);
+		expect(await hits(page)).toEqual([]);
+		await editor.call('togglePreview');
+		expect(await editor.call('getMapHTML')).toContain('onclick=');
+	});
+});

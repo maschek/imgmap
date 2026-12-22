@@ -809,7 +809,8 @@ imgmap.prototype.log = function(obj, level) {
  *	Invokes getMapInnerHTML. 
  *	@author	Adam Maschek (adam.maschek(at)gmail.com)
  *	@date	2006-06-06 15:10:27
- *	@param	flags	Currently ony 'noscale' used to prevent scaling of coordinates in preview mode. 
+ *	@param	flags	'noscale' to prevent scaling of coordinates, 'nohandlers' to leave out event
+ *		handler attributes. Both are used in preview mode and can be combined.
  *	@return The generated html code. 
  */
 imgmap.prototype.getMapHTML = function(flags) {
@@ -824,11 +825,11 @@ imgmap.prototype.getMapHTML = function(flags) {
  *	Get the map areas part only of the current imagemap.
  *	@see	#getMapHTML 
  *	@author	adam
- *	@param	flags	Currently ony 'noscale' used to prevent scaling of coordinates in preview mode. 
+ *	@param	flags	See getMapHTML.
  *	@return	The generated map code without the map wrapper.  
  */
 imgmap.prototype.getMapInnerHTML = function(flags) {
-	var html, coords;
+	var html, coords, handlers, name;
 	html = '';
 	//foreach area properties
 	for (var i=0, le = this.areas.length; i<le; i++) {
@@ -843,12 +844,20 @@ imgmap.prototype.getMapInnerHTML = function(flags) {
 					}
 					coords = cs.join(',');
 				}
+				handlers = '';
+				if (!flags || !flags.match(/nohandlers/)) {
+					for (name in this.areas[i].ahandlers) {
+						if (Object.prototype.hasOwnProperty.call(this.areas[i].ahandlers, name)) {
+							handlers+= ' ' + name + '="' + this.escapeHTML(this.areas[i].ahandlers[name]) + '"';
+						}
+					}
+				}
 				html+= '<area shape="' + this.areas[i].shape + '"' +
 					' alt="' + this.escapeHTML(this.areas[i].aalt) + '"' +
 					' title="' + this.escapeHTML(this.areas[i].atitle) + '"' +
 					' coords="' + this.escapeHTML(coords) + '"' +
 					' href="' +	this.escapeHTML(this.areas[i].ahref) + '"' +
-					' target="' + this.escapeHTML(this.areas[i].atarget) + '"' +
+					' target="' + this.escapeHTML(this.areas[i].atarget) + '"' + handlers +
 					(this.config.self_closing ? ' />' : '>');
 			}
 		}
@@ -1105,7 +1114,7 @@ imgmap.prototype.setMapHTML = function(map) {
 	//console.log(this.areas);
 	this.mapname = oMap.name;
 	this.mapid   = oMap.id;
-	var shape, coords, href, alt, title, target, id;
+	var shape, coords, href, alt, title, target, id, attrs, j;
 	for (var i=0, le = newareas.length; i<le; i++) {
 		shape = coords = href = alt = title = target = '';
 		
@@ -1148,6 +1157,14 @@ imgmap.prototype.setMapHTML = function(map) {
 //		if (target == '') target = '_self';
 		this.areas[id].atarget = target;
 		
+		//keep event handlers as text for the output, they must never be attached here
+		attrs = newareas[i].attributes;
+		for (j = 0; j < attrs.length; j++) {
+			if (attrs[j].name.match(/^on[a-z]+$/i)) {
+				this.areas[id].ahandlers[attrs[j].name] = attrs[j].value;
+			}
+		}
+		
 		this._recalculate(id, coords);//contains repaint
 		this.relaxArea(id);
 		
@@ -1187,7 +1204,8 @@ imgmap.prototype.togglePreview = function() {
 			}
 		}
 		//activate image map
-		this.preview.innerHTML = this.getMapHTML('noscale');
+		//without event handlers, as code that came with a map must not run in the editor
+		this.preview.innerHTML = this.getMapHTML('noscale nohandlers');
 		this.pic.setAttribute('border', '0', 0);
 		this.pic.setAttribute('usemap', '#' + this.mapname, 0);
 		this.pic.style.cursor  = 'auto';
@@ -1288,6 +1306,7 @@ imgmap.prototype.initArea = function(id, shape) {
 	this.areas[id].atitle    = pending.atitle || '';
 	this.areas[id].aalt      = pending.aalt || '';
 	this.areas[id].atarget   = pending.atarget || ''; // '_self';
+	this.areas[id].ahandlers = {};//event handler attributes (name: code)
 	this.areas[id].style.position = 'absolute';
 	this.areas[id].style.top      = this.pic.offsetTop  + 'px';
 	this.areas[id].style.left     = this.pic.offsetLeft + 'px';
