@@ -151,7 +151,7 @@ test.describe('example1 GUI', () => {
 		// straight from the input to the image: its change event fires after the mousedown
 		await gui.click(50, 50);
 		await gui.click(100, 100);
-		expect(await gui.code()).toContain('alt="Alt" title="" coords="50,50,100,100" href="/x" target="_blank"');
+		expect(await gui.code()).toContain('alt="Alt" title="Alt" coords="50,50,100,100" href="/x" target="_blank"');
 		await expect(gui.field(0, 'href')).toHaveValue('/x');
 		await expect(gui.field(1, 'href')).toHaveValue('');
 		await gui.click(150, 50);

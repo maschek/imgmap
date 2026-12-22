@@ -25,6 +25,7 @@ Unreleased
   * Event handler attributes of areas (`onclick` etc.) are preserved in the HTML output. They do not run in the editor or in its preview (#54).
   * Example 1: added ASP.NET ImageMap output (#53).
   * Example 1: added CSS output in percentages, for images that scale with the page (#79).
+  * Example 1: added a title field for areas; it follows alt until edited. The CSS output uses it for the title attribute (#71, #66, #54).
 
 Version 2.2
   * Updated excanvas to [r3](https://code.google.com/p/imgmap/source/detail?r=3) - should solve IE8 problems

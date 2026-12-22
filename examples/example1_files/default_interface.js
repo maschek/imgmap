@@ -212,7 +212,14 @@ function gui_input_change(e) {
 	var id = obj.parentNode.aid;
 	//console.log(this.areas[id]);
 	if (obj.name == 'img_href')        {myimgmap.areas[id].ahref   = obj.value;}
-	else if (obj.name == 'img_alt')    {myimgmap.areas[id].aalt    = obj.value;}
+	else if (obj.name == 'img_alt') {
+		//title follows alt until it gets a value of its own
+		var title = props[id].getElementsByTagName('input')[5];
+		if (title.value == (myimgmap.areas[id].aalt || '')) {
+			title.value = myimgmap.areas[id].atitle = obj.value;
+		}
+		myimgmap.areas[id].aalt = obj.value;
+	}
 	else if (obj.name == 'img_title')  {myimgmap.areas[id].atitle  = obj.value;}
 	else if (obj.name == 'img_target') {myimgmap.areas[id].atarget = obj.value;}
 	//clicking the image starts drawing before the change event of the input left behind
@@ -286,6 +293,7 @@ function gui_addArea(id) {
 	temp+= 'Coords: <input type="text" name="img_coords" class="img_coords" value="">';
 	temp+= 'Href: <input type="text" name="img_href" class="img_href" value="">';
 	temp+= 'Alt: <input type="text" name="img_alt" class="img_alt" value="">';
+	temp+= 'Title: <input type="text" name="img_title" class="img_title" value="">';
 	temp+= 'Target: <select name="img_target" class="img_target">';
 	temp+= '<option value=""  >&lt;not set&gt;</option>';
 	temp+= '<option value="_self"  >this window</option>';
@@ -300,6 +308,7 @@ function gui_addArea(id) {
 	myimgmap.addEvent(props[id].getElementsByTagName('input')[2],  'change', gui_input_change);
 	myimgmap.addEvent(props[id].getElementsByTagName('input')[3],  'change', gui_input_change);
 	myimgmap.addEvent(props[id].getElementsByTagName('input')[4],  'change', gui_input_change);
+	myimgmap.addEvent(props[id].getElementsByTagName('input')[5],  'change', gui_input_change);
 	myimgmap.addEvent(props[id].getElementsByTagName('select')[0], 'change', gui_input_change);
 	myimgmap.addEvent(props[id].getElementsByTagName('select')[1], 'change', gui_input_change);
 	if (myimgmap.isSafari) {
@@ -417,6 +426,7 @@ function gui_areaChanged(area) {
 		if (area.lastInput) {props[id].getElementsByTagName('input')[2].value  = area.lastInput;}
 		if (area.ahref)   {props[id].getElementsByTagName('input')[3].value  = area.ahref;}
 		if (area.aalt)    {props[id].getElementsByTagName('input')[4].value  = area.aalt;}
+		if (area.atitle)  {props[id].getElementsByTagName('input')[5].value  = area.atitle;}
 		if (area.atarget) {props[id].getElementsByTagName('select')[1].value = area.atarget;}
 	}
 }
@@ -729,7 +739,7 @@ function output_css(percent) {
 				}
 				html+= '<a style="position: absolute; top: '+top+'; left: '+left+'; width: '+width+'; height: '+height+';" '+
 					' alt="' + myimgmap.escapeHTML(myimgmap.areas[i].aalt) + '"' +
-					' title="' + myimgmap.escapeHTML(myimgmap.areas[i].aalt) + '"' +
+					' title="' + myimgmap.escapeHTML(myimgmap.areas[i].atitle) + '"' +
 					' href="' +	myimgmap.escapeHTML(myimgmap.areas[i].ahref) + '"' +
 					' target="' + myimgmap.escapeHTML(myimgmap.areas[i].atarget) + '" ><em>' + myimgmap.escapeHTML(myimgmap.areas[i].atitle) + '</em></a>';
 			}
