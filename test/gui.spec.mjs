@@ -155,3 +155,13 @@ test.describe('scrolling', () => {
 		expect(await scrollY(page)).toBe(320);
 	});
 });
+
+test('links open in a new tab', async ({ gui, page }) => {
+	page.on('dialog', (dialog) => dialog.accept());
+	expect(await gui.areas()).toEqual([]);
+	for (const output of ['css', 'wiki', 'imagemap']) {
+		await page.locator('#dd_output').selectOption(output);
+		const links = await page.locator('a[href^="http"]').evaluateAll((all) => all.map((a) => [a.target, a.rel]));
+		expect(links, output).toEqual([['_blank', 'noopener'], ['_blank', 'noopener']]);
+	}
+});

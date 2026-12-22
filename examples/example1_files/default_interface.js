@@ -613,7 +613,7 @@ function gui_outputChanged() {
 			temp+= '<img src="example1_files/clipboard.gif" onclick="gui_toClipBoard()" style="float: right; margin: 4px; cursor: pointer;"/>';
 		}
 		temp+= 'Please note, that you have to use a positioned container to make use of the absolute coordinates ';
-		temp+= '(<a href="http://css-tricks.com/absolute-positioning-inside-relative-positioning/">read more</a>).'; 
+		temp+= '(<a href="http://css-tricks.com/absolute-positioning-inside-relative-positioning/" target="_blank" rel="noopener">read more</a>).'; 
 		if (output == 'css_percent') {
 			temp+= ' The percentages are relative to that container, so it has to be exactly as large as the image.';
 		}
@@ -626,7 +626,7 @@ function gui_outputChanged() {
 			temp+= '<img src="example1_files/clipboard.gif" onclick="gui_toClipBoard()" style="float: right; margin: 4px; cursor: pointer;"/>';
 		}
 		temp+= 'Please note, that you might need to change the Image url ';
-		temp+= '(<a href="http://www.mediawiki.org/wiki/Extension:ImageMap">read more</a>).'; 
+		temp+= '(<a href="http://www.mediawiki.org/wiki/Extension:ImageMap" target="_blank" rel="noopener">read more</a>).'; 
 	}
 	else if (output == 'aspnet') {
 		temp = 'This is the generated ASP.NET ImageMap control. ';
@@ -636,7 +636,7 @@ function gui_outputChanged() {
 			temp+= '<img src="example1_files/clipboard.gif" onclick="gui_toClipBoard()" style="float: right; margin: 4px; cursor: pointer;"/>';
 		}
 		temp+= 'Please note, that you might need to change the ImageUrl ';
-		temp+= '(<a href="https://learn.microsoft.com/en-us/dotnet/api/system.web.ui.webcontrols.imagemap">read more</a>).'; 
+		temp+= '(<a href="https://learn.microsoft.com/en-us/dotnet/api/system.web.ui.webcontrols.imagemap" target="_blank" rel="noopener">read more</a>).'; 
 	}
 	else {
 		temp = 'This is the generated image map HTML code. ';
@@ -646,7 +646,7 @@ function gui_outputChanged() {
 			temp+= '<img src="example1_files/clipboard.gif" onclick="gui_toClipBoard()" style="float: right; margin: 4px; cursor: pointer;"/>';
 		}
 		temp+= 'Please note, that you have to attach this code to your image, via the usemap property ';
-		temp+= '(<a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/map">read more</a>). '; 
+		temp+= '(<a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/map" target="_blank" rel="noopener">read more</a>). '; 
 	}
 	document.getElementById('output_help').innerHTML = temp;
 	//this will reload areas and sets dropdown restrictions

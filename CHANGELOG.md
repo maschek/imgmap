@@ -27,6 +27,7 @@ Unreleased
   * Example 1: added CSS output in percentages, for images that scale with the page (#79).
   * Example 1: added a title field for areas; it follows alt until edited. The CSS output uses it for the title attribute (#71, #66, #54).
   * Example 1: the page no longer scrolls away from the image when a shape is finished, selected or deleted (#77).
+  * Example 1: links open in a new tab (#72, #30).
 
 Version 2.2
   * Updated excanvas to [r3](https://code.google.com/p/imgmap/source/detail?r=3) - should solve IE8 problems
