@@ -5,6 +5,15 @@
 
 var myimgmap, props, outputmode, imgroot;
 
+/** url of the current image, as passed to gui_loadImage */
+var imgsrc = '';
+
+/** autosave: storage key, timer, saved image url, flag for waiting for the image to restore onto */
+var savekey = 'imgmap_example1';
+var savetimer = null;
+var savedimage = null;
+var restoring = false;
+
 /** FUNCTION SECTION **********************************************************/
 
 function gui_toggleMore() {
@@ -417,6 +426,7 @@ function gui_htmlChanged(str) {
 			document.getElementById('html_container').value = str;
 		}
 	}
+	gui_changed();
 }
 
 /**
@@ -542,6 +552,10 @@ function gui_zoom() {
 }
 
 function gui_loadImage(src) {
+	//save pending changes while the old image is still there
+	if (savetimer) {gui_save();}
+	restoring = false;
+	imgsrc = src;
 	//reset zoom dropdown
 	document.getElementById('dd_zoom').value = '1';
 	var pic = document.getElementById('pic_container').getElementsByTagName('img')[0];
@@ -597,7 +611,7 @@ function gui_outputChanged() {
 						myimgmap.areas[i].shape = 'rect';
 						myimgmap._recalculate(i, coords);
 						myimgmap.areas[i].lastInput = coords;
-						//dropdown and new coords will be set when setmaphtml is called,see below
+						//dropdown and new coords will be set when gui_setAreas is called,see below
 					}
 				}
 			}
@@ -650,7 +664,7 @@ function gui_outputChanged() {
 	}
 	document.getElementById('output_help').innerHTML = temp;
 	//this will reload areas and sets dropdown restrictions
-	myimgmap.setMapHTML(myimgmap.getMapHTML());
+	gui_setAreas(gui_getState());
 	outputmode = output;
 	return true;
 }
@@ -677,6 +691,165 @@ function gui_toClipBoard(text) {
 	catch (err) {
 		myimgmap.log("Unable to set clipboard data", 1);
 	}
+}
+
+
+/** AUTOSAVE SECTION **********************************************************/
+
+/**
+ *	Get the current work as a plain object.
+ *	Unlike the map html it keeps bezier shapes, empty titles and quotes.
+ */
+function gui_getState() {
+	var areas = [];
+	for (var i = 0; i < myimgmap.areas.length; i++) {
+		var area = myimgmap.areas[i];
+		if (area && area.shape && area.shape != 'undefined' && area.lastInput) {
+			areas.push({
+				shape:  area.shape,
+				coords: area.lastInput,
+				href:   area.ahref   || '',
+				alt:    area.aalt    || '',
+				title:  area.atitle  || '',
+				target: area.atarget || '',
+				handlers: area.ahandlers || {}
+			});
+		}
+	}
+	return {image: imgsrc, name: myimgmap.getMapName(), id: myimgmap.getMapId(), areas: areas};
+}
+
+/**
+ *	Replace the current areas with the ones from gui_getState.
+ */
+function gui_setAreas(state) {
+	myimgmap.removeAllAreas();
+	myimgmap.mapname = state.name;
+	myimgmap.mapid   = state.id;
+	for (var i = 0; i < state.areas.length; i++) {
+		var id = myimgmap.addNewArea();
+		myimgmap.initArea(id, state.areas[i].shape);
+		var area = myimgmap.areas[id];
+		area.ahref     = state.areas[i].href;
+		area.aalt      = state.areas[i].alt;
+		area.atitle    = state.areas[i].title;
+		area.atarget   = state.areas[i].target;
+		area.ahandlers = state.areas[i].handlers;
+		area.lastInput = state.areas[i].coords;
+		myimgmap._recalculate(id, area.lastInput);//contains repaint
+		myimgmap.relaxArea(id);
+		myimgmap.fireEvent('onAreaChanged', area);
+	}
+	//have an area ready to draw, like after loading an image
+	if (imgsrc) {myimgmap.addNewArea();}
+	myimgmap.fireEvent('onHtmlChanged', myimgmap.getMapHTML());
+}
+
+/**
+ *	Load the image of the given state, then set its areas.
+ */
+function gui_setState(state) {
+	gui_loadImage(state.image);
+	//nothing to draw on until the areas are there
+	myimgmap.removeAllAreas();
+	restoring = true;
+	var pic = myimgmap.pic;
+	var ready = function() {
+		//another image may have been loaded meanwhile
+		if (!restoring || myimgmap.pic !== pic) {return;}
+		restoring = false;
+		gui_setAreas(state);
+	};
+	//areas are positioned relative to the image, so it has to be there first
+	myimgmap.addEvent(pic, 'load', ready);
+	myimgmap.addEvent(pic, 'error', function() {
+		ready();
+		gui_statusMessage('The image could not be loaded: ' + state.image.replace(/&/g, '&amp;').replace(/</g, '&lt;'));
+	});
+}
+
+/**
+ *	Called on every change, saves when the changes pause.
+ */
+function gui_changed() {
+	window.clearTimeout(savetimer);
+	savetimer = window.setTimeout(gui_save, 300);
+}
+
+/**
+ *	Call fn with the storage of this tab, then with the one shared by all tabs.
+ *	The first keeps tabs from getting each other's map on reload, the second
+ *	survives closing the tab. Either can be unavailable or full.
+ */
+function gui_eachStorage(fn) {
+	try {fn(window.sessionStorage);} catch (err) {/* not available */}
+	try {fn(window.localStorage);} catch (err) {/* not available */}
+}
+
+/**
+ *	Save the current work in the browser.
+ */
+function gui_save() {
+	window.clearTimeout(savetimer);
+	savetimer = null;
+	if (restoring || !imgsrc) {return;}
+	var state = gui_getState();
+	//just opening another image must not replace the saved work
+	if (!state.areas.length && state.image !== savedimage) {return;}
+	savedimage = state.image;
+	gui_eachStorage(function(storage) {
+		storage.setItem(savekey, JSON.stringify(state));
+	});
+}
+
+/**
+ *	Check that a value read from the storage is something gui_setState can handle.
+ */
+function gui_isValidState(state) {
+	if (!state || !state.image || !(state.areas instanceof Array) || !state.areas.length) {return false;}
+	var strings = [state.image, state.name, state.id];
+	for (var i = 0; i < state.areas.length; i++) {
+		var area = state.areas[i];
+		if (!area || !/^(rect|circle|poly|bezier1)$/.test(area.shape)) {return false;}
+		strings.push(area.coords, area.href, area.alt, area.title, area.target);
+		for (var name in area.handlers) {
+			if (!/^on[a-z]+$/i.test(name)) {return false;}
+			strings.push(area.handlers[name]);
+		}
+	}
+	for (i = 0; i < strings.length; i++) {
+		if (typeof strings[i] != 'string') {return false;}
+	}
+	return true;
+}
+
+/**
+ *	Bring back the work saved in the browser, if there is any.
+ */
+function gui_restore() {
+	var found = null;
+	gui_eachStorage(function(storage) {
+		var state = JSON.parse(storage.getItem(savekey));
+		if (!found && gui_isValidState(state)) {found = state;}
+	});
+	if (!found) {return;}
+	savedimage = found.image;
+	document.getElementById('restore_notice').style.display = '';
+	gui_setState(found);
+}
+
+/**
+ *	Forget the saved work and start with an empty editor.
+ */
+function gui_discard() {
+	if (!confirm('Are you sure you want to discard this map and start over?')) {return;}
+	//nothing to save on leaving the page
+	window.clearTimeout(savetimer);
+	savetimer = null;
+	gui_eachStorage(function(storage) {
+		storage.removeItem(savekey);
+	});
+	window.location.reload();
 }
 
 
@@ -709,6 +882,11 @@ myimgmap.addEvent(document.getElementById('html_container'), 'focus', gui_htmlFo
 myimgmap.addEvent(document.getElementById('iframe_uploader'), 'load', gui_uploaderLoaded);
 
 $('#color1').colorPicker();
+
+gui_restore();
+myimgmap.addEvent(window, 'pagehide', function() {
+	if (savetimer) {gui_save();}
+});
 
 
 /** OUTPUT FUNCTIONS **********************************************************/

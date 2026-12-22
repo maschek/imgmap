@@ -76,6 +76,14 @@ A.source_accept:hover {
 	color: #333333!important;
 }
 
+#restore_notice {
+	margin: 5px 0;
+	padding: 5px;
+	background-color: #ffc;
+	border: solid 1px #bfc1c5;
+	font-size: 12px;
+}
+
 #img_area_form {
 	margin: 5px 0px;
 	padding: 0;

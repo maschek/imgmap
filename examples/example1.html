@@ -17,6 +17,10 @@ functionally equivalent to the online editor found at
 To use the uploader component ("An image on your computer") you will need to open the example from a php-enabled webserver.
 
 </p>
+<p id="restore_notice" style="display: none">
+Your last map was restored, it is saved automatically in this browser.
+<a href="" onclick="gui_discard(); return false;">Discard it and start over</a>
+</p>
 	<form id="img_area_form">
 		<fieldset>
 			<legend>
@@ -64,7 +68,7 @@ To use the uploader component ("An image on your computer") you will need to ope
 				<img src="example1_files/zoom.gif" id="i_preview" onclick="myimgmap.togglePreview();" alt="Preview image map" title="Preview image map"/>
 				<img src="example1_files/html.gif" onclick="gui_htmlShow()" alt="Get image map HTML" title="Get image map HTML"/>
 				<label for="dd_zoom">Zoom:</label>
-				<select onchange="gui_zoom(this)" id="dd_zoom">
+				<select onchange="gui_zoom(this)" id="dd_zoom" autocomplete="off">
 				<option value='0.25'>25%</option>
 				<option value='0.5'>50%</option>
 				<option value='1' selected="1">100%</option>
@@ -72,7 +76,7 @@ To use the uploader component ("An image on your computer") you will need to ope
 				<option value='3'>300%</option>
 				</select>
 				<label for="dd_output">Output:</label> 
-				<select id="dd_output" onchange="return gui_outputChanged(this)">
+				<select id="dd_output" onchange="return gui_outputChanged(this)" autocomplete="off">
 				<option value='imagemap'>Standard imagemap</option>
 				<option value='css'>CSS imagemap</option>
 				<option value='css_percent'>CSS imagemap (percentages)</option>
