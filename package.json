@@ -1,6 +1,6 @@
 {
   "name": "@maschek/imgmap",
-  "version": "3.0.0-alpha.0",
+  "version": "3.0.0-alpha.1",
   "description": "Image map editor for the browser: draw rectangle, circle and polygon areas on an image and get the HTML",
   "type": "module",
   "exports": {
