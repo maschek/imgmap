@@ -9,8 +9,7 @@ and you can have full control over the generated HTML code as well.
 
 The editor uses the canvas HTML element to draw the shapes on a given image.
 It is tested automatically in current versions of Chromium, Firefox and WebKit (the engine of Safari).
-The code for old versions of Internet Explorer, including the [ExplorerCanvas](http://excanvas.sourceforge.net/) fallback
-for browsers without canvas, is still included but no longer tested.
+Browsers older than Chrome and Edge 111, Firefox 114 or Safari 16.4 are not supported; use version 2.x for those.
 
 ![imgmap](https://github.com/maschek/imgmap/assets/819167/84d3d433-1b3c-42a7-8093-40fd5cc1b383)
 
@@ -26,7 +25,6 @@ Note: The default shape can not be drawn, but it is kept when a map that has it 
 
 **Canvas based graphical engine**
 The drawing engine is based on the canvas element, which is native part of all modern web browsers.
-Note: Internet Explorer 8 and older don't support canvas natively, thus the functionality is emulated there.
 
 **Independent of javascript libraries**
 Imgmap doesn't depend on any of the popular javascript libraries like jQuery, Prototype, etc. You can simply drop it into your project without any collision with other libraries.
@@ -54,39 +52,48 @@ Imgmap is shipped with plugins for TinyMCE 2.x and 3.x, FCKeditor and Xinha. Cur
 You can download the latest release on the project's github page:
 https://github.com/maschek/imgmap/releases/latest
 
+# Usage
+**Version 3 is in development and not on npm yet.** For now use the latest 2.x release from the link above;
+it is maintained on the `2.x` branch.
+
+```
+npm install @maschek/imgmap
+```
+
+```js
+import { imgmap } from '@maschek/imgmap';
+import de from '@maschek/imgmap/lang/de'; // optional, English is built in
+
+const editor = new imgmap({ pic_container: 'pic', strings: de });
+editor.loadImage('photo.jpg');
+editor.addNewArea();
+// draw with the mouse, then
+editor.getMapHTML();
+```
+
+Types are included. The package is an ES module; `require()` works from Node 20.19 and 22.12 on.
+Without a bundler, load the script build, which defines the global `imgmap`:
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/@maschek/imgmap@3"></script>
+```
+
 # Building
-Imgmap has no runtime dependencies; you only need Node.js to build it.
 
 ```
-npm install          # devDependencies: esbuild, archiver, eslint, jsdoc, playwright
-npm run lint         # ESLint over the library, language files and build scripts
-npm test             # browser tests (Playwright)
-npm run build        # minifies imgmap.js -> imgmap_packed.js
-npm run package      # builds the plugin ZIPs and the full release ZIP
-npm run docs         # generates JSDoc API docs into docs/
-npm run release      # stamps version/build/date into imgmap.js, then builds and packages
+npm install
+npm run build           # src/ -> dist/ (ES modules, types, script build)
+npm run lint
+npm test                # browser tests; run `npx playwright install` once
+npm run check:package   # publint and arethetypeswrong
+npm run test:consumers  # installs the packed package and uses it in several ways
 ```
 
-`npm run release` takes the version from `package.json`, increments the build number, and records
-both in `build/build.properties`. `npm run package` accepts plugin names to build a subset, e.g.
-`npm run package -- xinha fck`.
-
-Builds are reproducible: the same source always produces a byte-identical `imgmap_packed.js`, and
-CI checks that the committed copy is up to date. Releases are published as GitHub Releases by
-`.github/workflows/release.yml` when a `v*` tag is pushed.
-
-# Testing
-The tests in `test/` run in real browsers, using a real mouse, through [Playwright](https://playwright.dev/).
-Download the browsers once, then run the suite:
-
-```
-npx playwright install                  # add --with-deps on a bare Linux machine
-npm test                                # Chromium, Firefox and WebKit, plus imgmap_packed.js in Chromium
-npm test -- --project=chromium          # one browser only
-```
-
-Run `npm run build` first if you changed `imgmap.js`, so that the `packed` project tests the current code.
+The examples and the tests use the files in `dist/`, so build first, also after changing something in `src/`.
 Known bugs are marked with `test.fail()`: such a test starts failing once the bug is fixed, and the mark can go.
+
+To release: `npm version <version> && git push --follow-tags`, then approve the staged
+version on npm and publish the drafted GitHub release.
 
 # License
 The imagemap editor is available under dual licensing scheme.

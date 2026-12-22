@@ -17,8 +17,7 @@ export default [
 		// code this project actually owns - the same set the old Ant "jslint"
 		// target checked, plus the language files and the build scripts.
 		ignores: [
-			'imgmap_packed.js',
-			'excanvas.js',
+			'dist/',
 			'docs/',
 			'build/',
 			'test/fixtures/',
@@ -34,8 +33,8 @@ export default [
 	js.configs.recommended,
 
 	{
-		// The library, the language files and the example/plugin glue code.
-		files: ['**/*.js'],
+		// The example/plugin glue code.
+		files: ['examples/**/*.js'],
 		languageOptions: {
 			ecmaVersion: 5,
 			sourceType: 'script',
@@ -58,9 +57,15 @@ export default [
 	},
 
 	{
-		// Language files exist purely to publish imgmapStrings as a global.
-		files: ['lang_*.js', 'examples/**/lang_*.js'],
-		rules: { 'no-unused-vars': 'off' }
+		files: ['src/**/*.js'],
+		languageOptions: {
+			ecmaVersion: 'latest',
+			sourceType: 'module',
+			globals: { ...globals.browser, __IMGMAP_VERSION__: 'readonly' }
+		},
+		rules: {
+			'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none' }]
+		}
 	},
 
 	{

@@ -2,3 +2,5 @@ node_modules/
 build/
 docs/
 *.zip
+dist/
+*.tgz

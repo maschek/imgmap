@@ -3,21 +3,39 @@
  *	interception, so the tests need neither a web server nor network access.
  */
 import { test as base, expect } from '@playwright/test';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, normalize } from 'node:path';
-import { root } from '../scripts/buildinfo.mjs';
+
+const root = join(import.meta.dirname, '..');
 
 export { expect };
 
 export const ORIGIN = 'http://imgmap.test';
 export const IMAGE = '/examples/example_files/sample1.jpg';// 700x396
 
+/**
+ *	Replaces the script tag of the library with the ES modules, published as the
+ *	same globals. The scripts after it become modules too, to run in order.
+ */
+function useModule(html) {
+	const module = `<script type="module">
+		import { imgmap, imgmap_spawnObjects } from '/dist/index.js';
+		import en from '/dist/lang/en.js';
+		Object.assign(window, { imgmap, imgmap_spawnObjects, imgmapStrings: en });
+	</script>`;
+	const tag = /<script[^>]*src="[^"]*\bimgmap\.js\??"[^>]*><\/script>/;
+	const at = html.search(tag);
+	return html.slice(0, at) + module + html.slice(at).replace(tag, '')
+		.replace(/<script(?: type="text\/javascript")? src=/g, '<script defer src=')
+		.replace(/<script>/g, '<script type="module">');
+}
+
 export const test = base.extend({
-	/** Which build to serve as /imgmap.js; set per project. */
-	library: ['imgmap.js', { option: true }],
+	/** Which build to test: 'script' or 'esm'; set per project. */
+	build: ['script', { option: true }],
 
 	/** A page with file serving set up. Fails the test on uncaught page errors. */
-	page: async ({ page, library }, use) => {
+	page: async ({ page, build }, use) => {
 		const errors = [];
 		page.on('pageerror', (err) => errors.push(err.message));
 		await page.route('**/*', (route) => {
@@ -25,9 +43,14 @@ export const test = base.extend({
 			// local files; only WebKit intercepts these
 			if (url.protocol === 'blob:') { return route.continue(); }
 			if (url.origin !== ORIGIN) { return route.abort(); }
-			const name = url.pathname === '/imgmap.js' ? library : normalize(url.pathname);
-			const path = join(root, name);
-			return existsSync(path) ? route.fulfill({ path }) : route.fulfill({ status: 404 });
+			const name = normalize(url.pathname);
+			// the fixtures load the library from the root of the site
+			const path = join(root, /^\/(imgmap|lang_\w+)\.js$/.test(name) ? `dist/script${name}` : name);
+			if (!existsSync(path)) { return route.fulfill({ status: 404 }); }
+			if (build === 'esm' && name.endsWith('.html')) {
+				return route.fulfill({ contentType: 'text/html', body: useModule(readFileSync(path, 'utf8')) });
+			}
+			return route.fulfill({ path });
 		});
 		await use(page);
 		expect(errors, 'uncaught errors in the page').toEqual([]);

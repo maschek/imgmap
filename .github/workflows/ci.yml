@@ -5,56 +5,48 @@ on:
     branches: [master]
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build:
+  package:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
         with:
-          node-version: 22
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
           cache: npm
-
       - run: npm ci
-
-      - name: Lint
-        run: npm run lint
-
-      - name: Build imgmap_packed.js
+      - run: npm run lint
+      - name: Build, including the type check
         run: npm run build
-
-      - name: Check the committed imgmap_packed.js is up to date
-        run: |
-          if ! git diff --exit-code --stat imgmap_packed.js; then
-            echo "::error::imgmap_packed.js is out of date - run 'npm run build' and commit the result."
-            exit 1
-          fi
-
-      - name: Build the distribution ZIPs
-        run: npm run package
-
-      - name: Build the documentation
-        run: npm run docs
+      - run: npm run check:package
+      - run: npx playwright install --with-deps chromium
+      - name: Use the packed package as its users do
+        run: npm run test:consumers
 
   test:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        project: [chromium, firefox, webkit, packed]
+        project: [chromium, firefox, webkit, esm]
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
         with:
-          node-version: 22
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
           cache: npm
-
       - run: npm ci
-
-      - name: Install the browser
-        run: npx playwright install --with-deps ${{ matrix.project == 'packed' && 'chromium' || matrix.project }}
-
-      - name: Test
-        run: npm test -- --project=${{ matrix.project }}
+      - run: npm run build
+      - run: npx playwright install --with-deps ${{ matrix.project == 'esm' && 'chromium' || matrix.project }}
+      - run: npm test -- --project=${{ matrix.project }}

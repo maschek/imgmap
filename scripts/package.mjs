@@ -17,21 +17,18 @@ import { createWriteStream, existsSync, readdirSync, readFileSync, statSync } fr
 import { createHash } from 'node:crypto';
 import { join, posix, relative, sep } from 'node:path';
 import { ZipArchive } from 'archiver';
-import { readBuildInfo, root } from './buildinfo.mjs';
 
-const info = readBuildInfo();
+const root = join(import.meta.dirname, '..');
+const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 
 /** Files every plugin package ships, as [source, destination] pairs. */
 function commonPayload(dest) {
 	const files = [
-		['licenses/excanvas.txt', `${dest}/licenses/excanvas.txt`],
-		['imgmap.js', `${dest}/jscripts/imgmap.js`],
-		['imgmap_packed.js', `${dest}/jscripts/imgmap_packed.js`],
 		['changelog', `${dest}/changelog`],
 		['license_GPL.txt', `${dest}/license_GPL.txt`]
 	];
-	for (const lang of sourceFiles.filter((f) => /^lang_\w+\.js$/.test(f))) {
-		files.push([lang, `${dest}/jscripts/${lang}`]);
+	for (const file of readdirSync(join(root, 'dist/script')).filter((f) => f.endsWith('.js'))) {
+		files.push([`dist/script/${file}`, `${dest}/jscripts/${file}`]);
 	}
 	return files;
 }
@@ -39,39 +36,39 @@ function commonPayload(dest) {
 const PLUGINS = [
 	{
 		name: 'tinymce',
-		zip: `plugin_tinymce_${info.buildNumber}.zip`,
+		zip: `plugin_tinymce_${version}.zip`,
 		src: 'examples/example_tiny_files/tinymce/jscripts/tiny_mce/plugins/imgmap',
 		dest: 'imgmap',
 		rewrites: {
-			'popup.html': [[/\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/imgmap\.js/i, 'jscripts/imgmap_packed.js']]
+			'popup.html': [[/\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/dist\/script\/imgmap\.js/i, 'jscripts/imgmap.js']]
 		}
 	},
 	{
 		name: 'tinymce3',
-		zip: `plugin_tinymce3_${info.buildNumber}.zip`,
+		zip: `plugin_tinymce3_${version}.zip`,
 		src: 'examples/example_tiny3_files/tinymce/jscripts/tiny_mce/plugins/imgmap',
 		dest: 'imgmap',
 		rewrites: {
-			'popup.html': [[/\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/imgmap\.js/i, 'jscripts/imgmap_packed.js']]
+			'popup.html': [[/\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/dist\/script\/imgmap\.js/i, 'jscripts/imgmap.js']]
 		}
 	},
 	{
 		name: 'fck',
-		zip: `plugin_fck_${info.buildNumber}.zip`,
+		zip: `plugin_fck_${version}.zip`,
 		src: 'examples/example_fck_files/imgmap',
 		dest: 'imgmap',
 		rewrites: {
-			'popup.html': [[/\.\.\/\.\.\/\.\.\/imgmap\.js/i, 'jscripts/imgmap_packed.js']]
+			'popup.html': [[/\.\.\/\.\.\/\.\.\/dist\/script\/imgmap\.js/i, 'jscripts/imgmap.js']]
 		}
 	},
 	{
 		name: 'xinha',
-		zip: `plugin_xinha_${info.buildNumber}.zip`,
+		zip: `plugin_xinha_${version}.zip`,
 		src: 'examples/example_xinha_files/ImageMap',
 		dest: 'ImageMap',
 		rewrites: {
 			'popup.html': [
-				[/\.\.\/\.\.\/\.\.\/imgmap\.js/i, 'jscripts/imgmap_packed.js'],
+				[/\.\.\/\.\.\/\.\.\/dist\/script\/imgmap\.js/i, 'jscripts/imgmap.js'],
 				[/\.\.\/xinha\/popups\/popup\.js/i, '../../popups/popup.js']
 			],
 			'ImageMap.js': [[/.\.\.\/\.\.\/\.\.\/.\s+\+\s+plugin_base/i, 'plugin_base']]
@@ -164,13 +161,15 @@ async function buildPlugin(plugin) {
 }
 
 async function buildRelease() {
-	const zipName = `imgmap_${info.version}_${info.buildNumber}.zip`;
+	const zipName = `imgmap_${version}.zip`;
 	const { archive, done } = createArchive(zipName);
 
 	for (const rel of sourceFiles) {
 		if (RELEASE_EXCLUDES.some((re) => re.test(rel))) { continue; }
 		archive.file(join(root, rel), { name: rel });
 	}
+
+	archive.directory(join(root, 'dist'), 'dist');
 
 	await archive.finalize();
 	report(zipName, await done);
@@ -186,11 +185,11 @@ if (only.length && selected.length !== only.length) {
 	throw new Error(`Unknown plugin(s): ${only.filter((n) => !PLUGINS.some((p) => p.name === n))}. Known: ${known}`);
 }
 
-if (!existsSync(join(root, 'imgmap_packed.js'))) {
-	throw new Error('imgmap_packed.js is missing - run `npm run build` first');
+if (!existsSync(join(root, 'dist/script/imgmap.js'))) {
+	throw new Error('dist/ is missing - run `npm run build` first');
 }
 
-console.log(`Packaging imgmap ${info.version} (build ${info.buildNumber})`);
+console.log(`Packaging imgmap ${version}`);
 for (const plugin of selected) {
 	await buildPlugin(plugin);
 }

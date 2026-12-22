@@ -1,4 +1,5 @@
-var imgmapStrings = {
+/** @type {Partial<typeof import('./en.js').default>} */
+export default {
 
 READY                   : 'Hazır',
 PREVIEW_MODE            : 'Önizleme modu. Hazırladığınız haritayı test edin.',

@@ -1,5 +1,12 @@
 # Changelog #
 
+Version 3.0 (unreleased)
+  * Published on npm as `@maschek/imgmap`: ES modules with types, languages as `@maschek/imgmap/lang/*`, and a script build with the global `imgmap` in `dist/script/`.
+  * `imgmap_packed.js` is no longer in the repository; it is now `dist/script/imgmap.js`, with the `lang_*.js` files next to it.
+  * `imgmap` is a class: it must be called with `new`.
+  * Added config option `strings` for translations.
+  * Removed excanvas. The script build needs Chrome/Edge 111, Firefox 114 or Safari 16.4. Build number and date are gone, `version` is what identifies a build.
+
 Version 2.3.2 (unreleased)
   * Fixed the Delete key also removing the area that was selected earlier in another editor on the same page.
 

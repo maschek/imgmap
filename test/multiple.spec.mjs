@@ -106,8 +106,8 @@ test('generated map names differ', async ({ two, page }) => {
 	expect(a).not.toBe(b);
 });
 
-test('an editor created after the page has loaded gets its strings', async ({ two, page }) => {
-	test.fail(true, 'known bug: strings are only set when the load event of the page fires');
+test('an editor created after the page has loaded gets its strings', async ({ two, page, build }) => {
+	test.fail(build === 'script', 'known bug: strings are only set when the load event of the page fires');
 	expect(await two.coords()).toEqual([[], []]);
 	await expect.poll(() => page.evaluate(() => window.second.strings.READY), { timeout: 2000 }).toBeTruthy();
 });

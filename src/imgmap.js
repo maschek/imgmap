@@ -37,40 +37,47 @@
  *	@date	26-02-2007 2:24:50
  *	@author	Adam Maschek (adam.maschek(at)gmail.com)
  *	@copyright Adam Maschek
- *	@version 2.3.1
  *	 
  */
-/*jslint browser: true, newcap: false, white: false, onevar: false, plusplus: false, eqeqeq: false, nomen: false */
-/*global imgmapStrings:true, window:false, G_vmlCanvasManager:false, opera:false */
+/* global imgmapStrings, G_vmlCanvasManager, opera */
+import en from './lang/en.js';
+
+/** @typedef {import('./types.js').ImgmapConfig} ImgmapConfig */
+/** @typedef {import('./types.js').ImgmapArea} ImgmapArea */
+
+export class imgmap {
+
+	/**
+	 *	Whether to look for a lang_*.js next to the script tag that loaded the
+	 *	library. Only the script build (src/script.js) turns this on.
+	 *	@internal
+	 */
+	static autoLoadStrings = false;
+
 /**
- *	@author	Adam Maschek
- *	@constructor
- *	@param config	The config object. 
+ *	@param {ImgmapConfig} [config]	The config object.
  */
-function imgmap(config) {
+constructor(config) {
 
 	/** Version string of imgmap */
-	this.version = "2.3.1";
+	this.version = __IMGMAP_VERSION__;
 	
-	/** Build date of imgmap */
-	this.buildDate = "2026/12/22 21:43";
-	
-	/** Sequential build number of imgmap */
-	this.buildNumber = "115";
-	
-	/** Config object of the imgmap instance */
+	/** Config object of the imgmap instance
+	 *	@type {Record<string, any>} */
 	this.config = {};
 	
 	/** Status flag to indicate current drawing mode */
 	this.is_drawing = 0;
 	
-	/**	Array to hold language strings */
-	this.strings   = [];
+	/**	Language strings by key
+	 *	@type {Record<string, string>} */
+	this.strings   = {};
 	
 	/** Helper array for some drawing operations */
 	this.memory    = [];
 	
-	/**	Array to hold reference to all areas (canvases) */
+	/**	Array to hold reference to all areas (canvases)
+	 *	@type {ImgmapArea[]} */
 	this.areas     = [];
 	
 	/**	Array to hold last log entries */
@@ -268,7 +275,7 @@ function imgmap(config) {
  *	@param	objorid	A DOM object, or id of a DOM object.
  *	@return	The identified DOM object or null on error.
  */
-imgmap.prototype.assignOID = function(objorid) {
+assignOID(objorid) {
 	try {
 		if (typeof objorid == 'undefined') {
 			this.log("Undefined object passed to assignOID.");// Called from: " + arguments.callee.caller, 1);
@@ -285,7 +292,7 @@ imgmap.prototype.assignOID = function(objorid) {
 		this.log("Error in assignOID", 1);
 	}
 	return null;
-};
+}
 
 
 /**
@@ -296,7 +303,7 @@ imgmap.prototype.assignOID = function(objorid) {
  *	@param	config	config object
  *	@return	True if all went ok.
  */
-imgmap.prototype.setup = function(config) {
+setup(config) {
 	//this.log('setup');
 
 	//copy non-default config parameters to this.config
@@ -330,9 +337,9 @@ imgmap.prototype.setup = function(config) {
 		//for the first non-empty
 		var bases = document.getElementsByTagName('base');
 		var base  = '';
-		for (i=0; i<bases.length; i++) {//i declared earlier
-			if (bases[i].href) {
-				base = bases[i].href;
+		for (var b=0; b<bases.length; b++) {
+			if (bases[b].href) {
+				base = bases[b].href;
 				//append slash if missing
 				if (base.charAt(base.length-1) != '/') {
 					base+= '/';
@@ -343,9 +350,9 @@ imgmap.prototype.setup = function(config) {
 		//search for scripts
 		var scripts = document.getElementsByTagName('script');
 		var found = false;
-		for (i=0; i<scripts.length; i++) {//i declared earlier
-			if (scripts[i].src && scripts[i].src.match(/imgmap\w*\.js(\?.*?)?$/)) {
-				var src = scripts[i].src;
+		for (var k=0; k<scripts.length; k++) {
+			if (scripts[k].src && scripts[k].src.match(/imgmap\w*\.js(\?.*?)?$/)) {
+				var src = scripts[k].src;
 				//cut filename part, leave last slash
 				src = src.substring(0, src.lastIndexOf('/') + 1);
 				//set final baseroot path
@@ -378,7 +385,12 @@ imgmap.prototype.setup = function(config) {
 	if (!this.config.lang) {
 		this.config.lang = this.detectLanguage();
 	}
-	if (typeof imgmapStrings == 'undefined') {
+	if (!imgmap.autoLoadStrings || this.config.strings) {
+		//English is built in, others are passed in
+		this.loadStrings(en);
+		this.loadStrings(this.config.strings);
+	}
+	else if (typeof imgmapStrings == 'undefined') {
 		//language file might have already been loaded (ex highlighter mode)
 		this.loadScript(this.config.baseroot + 'lang_' + this.config.lang + '.js');
 	}
@@ -403,14 +415,14 @@ imgmap.prototype.setup = function(config) {
 	//hook onload event - as late as possible
 	this.addEvent(window, 'load', this.onLoad.bind(this));
 	return true;
-};
+}
 
 
 /**
  *	currently unused
  *	@ignore
  */
-imgmap.prototype.retryDelayed = function(fn, delay, tries) {
+retryDelayed(fn, delay, tries) {
 	if (typeof fn.tries == 'undefined') {fn.tries = 0;}
 	//alert(fn.tries+1);
 	if (fn.tries++ < tries) {
@@ -419,7 +431,7 @@ imgmap.prototype.retryDelayed = function(fn, delay, tries) {
 		fn.apply(this);
 		}, delay);
 	}
-};
+}
 
 
 /**
@@ -428,11 +440,12 @@ imgmap.prototype.retryDelayed = function(fn, delay, tries) {
  *	@author	Adam Maschek (adam.maschek(at)gmail.com)
  *	@param	e	The event object.
  */
-imgmap.prototype.onLoad = function(e) {
+onLoad(e) {
 	if (this.isLoaded) {return true;}
 	var _this = this;
 	//this.log('readystate: ' +  document.readyState);
-	if (typeof imgmapStrings == 'undefined') {
+	var ownStrings = !imgmap.autoLoadStrings || this.config.strings;
+	if (!ownStrings && typeof imgmapStrings == 'undefined') {
 		if (this.cntReloads++ < 5) {
 			//this.retryDelayed(_this.onLoad(), 1000, 3);
 			window.setTimeout(function () {_this.onLoad(e);} ,1200);
@@ -458,7 +471,7 @@ imgmap.prototype.onLoad = function(e) {
 	}
 	//else
 	try {
-		this.loadStrings(imgmapStrings);
+		if (!ownStrings) {this.loadStrings(imgmapStrings);}
 	}
 	catch (err) {
 		this.log("Unable to load language strings", 1);
@@ -495,7 +508,7 @@ imgmap.prototype.onLoad = function(e) {
 	}
 	this.isLoaded = true;
 	return true;
-};
+}
 
 
 /**
@@ -505,7 +518,7 @@ imgmap.prototype.onLoad = function(e) {
  *	@param	evt	The name of the event, like mousedown.
  *	@param	callback	The callback function (named if you want it to be removed).
  */
-imgmap.prototype.addEvent = function(obj, evt, callback) {
+addEvent(obj, evt, callback) {
 	if (obj.attachEvent) {
 		//Microsoft style registration model
 		return obj.attachEvent("on" + evt, callback);
@@ -518,7 +531,7 @@ imgmap.prototype.addEvent = function(obj, evt, callback) {
 	else {
 		obj['on' + evt] = callback;
 	}
-};
+}
 
 
 /**
@@ -531,7 +544,7 @@ imgmap.prototype.addEvent = function(obj, evt, callback) {
  *	@param	evt	The name of the event, like mousedown.
  *	@param	callback	The named callback function.
  */
-imgmap.prototype.removeEvent = function(obj, evt, callback) {
+removeEvent(obj, evt, callback) {
 	if (obj.detachEvent) {
 		//Microsoft style detach model
 		return obj.detachEvent("on" + evt, callback);
@@ -545,7 +558,7 @@ imgmap.prototype.removeEvent = function(obj, evt, callback) {
 	else {
 		obj['on' + evt] = null;
 	}
-};
+}
 
 
 /**
@@ -554,7 +567,7 @@ imgmap.prototype.removeEvent = function(obj, evt, callback) {
  *	@author	Adam Maschek (adam.maschek(at)gmail.com)
  *	@date	24-03-2007 11:02:21
  */
-imgmap.prototype.addLoadEvent = function(obj, callback) {
+addLoadEvent(obj, callback) {
 	if (obj.attachEvent) {
 		//Microsoft style registration model
 		return obj.attachEvent("onreadystatechange", callback);
@@ -567,7 +580,7 @@ imgmap.prototype.addLoadEvent = function(obj, callback) {
 	else {
 		obj.onload = callback;
 	}
-};
+}
 
 
 /**
@@ -578,7 +591,7 @@ imgmap.prototype.addLoadEvent = function(obj, callback) {
  *	@see	#script_load
  *	@see	#addLoadEvent
  */
-imgmap.prototype.loadScript = function(url) {
+loadScript(url) {
 	if (url === '') {return false;}
 	if (this.loadedScripts[url] == 1) {return true;}//script already loaded
 	this.log('Loading script: ' + url);
@@ -599,14 +612,14 @@ imgmap.prototype.loadScript = function(url) {
 		this.log('Error loading script: ' + url);
 	}
 	return true;
-};
+}
 
 
 /**
  *	EVENT HANDLER: Event handler of external script loaded.
  *	@param	e	The event object. 
  */
-imgmap.prototype.script_load = function(e) {
+script_load(e) {
 	var obj = (this.isMSIE) ? window.event.srcElement : e.currentTarget;
 	var url = obj.src;
 	var complete = false;
@@ -625,7 +638,7 @@ imgmap.prototype.script_load = function(e) {
 		this.log('Loaded script: ' + url);
 		return true;
 	}
-};
+}
 
 
 /**
@@ -634,13 +647,13 @@ imgmap.prototype.script_load = function(e) {
  *	@date	2007
  *	@param	obj	Javascript object that holds key:value pairs.
  */
-imgmap.prototype.loadStrings = function(obj) {
+loadStrings(obj) {
 	for (var key in obj) {
 		if (Object.prototype.hasOwnProperty.call(obj, key)) {
 			this.strings[key] = obj[key];
 		}
 	}
-};
+}
 
 
 /**
@@ -648,12 +661,12 @@ imgmap.prototype.loadStrings = function(obj) {
  *	
  *	Loading an image will clear all current maps.
  *	@see	#useImage 
- *	@param img The imageurl or object to load (if object, function will get url, and do a recall)
- *	@param imgw The width we want to force on the image	(optional)
- *	@param imgh The height we want to force on the image (optional)
+ *	@param {string | HTMLImageElement} img The imageurl or object to load (if object, function will get url, and do a recall)
+ *	@param {number} [imgw] The width we want to force on the image	(optional)
+ *	@param {number} [imgh] The height we want to force on the image (optional)
  *	@returns True on success 
  */
-imgmap.prototype.loadImage = function(img, imgw, imgh) {
+loadImage(img, imgw, imgh) {
 	//test for container
 	if (typeof this.pic_container == 'undefined') {
 		this.log('You must have pic_container defined to use loadImage!', 2);
@@ -727,7 +740,7 @@ imgmap.prototype.loadImage = function(img, imgw, imgh) {
 		//recurse, this time with the url string
 		return this.loadImage(src, imgw, imgh);
 	}
-};
+}
 
 
 /**
@@ -739,7 +752,7 @@ imgmap.prototype.loadImage = function(img, imgw, imgh) {
  *	@date	2007
  *	@param	img	DOM object or id of image we want to use.
  */
-imgmap.prototype.useImage = function(img) {
+useImage(img) {
 	//wipe all
 	this.removeAllAreas();
 	if (!this._getLastArea()) {
@@ -780,7 +793,7 @@ imgmap.prototype.useImage = function(img) {
 		this.fireEvent('onLoadImage', this.pic);
 		return true;
 	}
-};
+}
 
 
 /**
@@ -790,9 +803,9 @@ imgmap.prototype.useImage = function(img) {
  *	@date	26-07-2008 13:22:54
  *	@param	str	The status string
  */
-imgmap.prototype.statusMessage = function(str) {
+statusMessage(str) {
 	this.fireEvent('onStatusMessage', str);
-};
+}
 
 
 /**
@@ -800,10 +813,10 @@ imgmap.prototype.statusMessage = function(str) {
  *	@date	20-02-2007 17:55:18
  *	@author	Adam Maschek (adam.maschek(at)gmail.com)
  *	@param	obj	The object or string you want to debug/echo.
- *	@level	level	The log level, 0 being the smallest issue.  
+ *	@param {number} [level]	The log level, 0 being the smallest issue.  
  */
-imgmap.prototype.log = function(obj, level) {
-	if (level === '' || typeof level == 'undefined') {level = 0;}
+log(obj, level) {
+	if (!level) {level = 0;}
 	if (this.config.loglevel != -1 && level >= this.config.loglevel) {
 		this.logStore.push({level: level, obj: obj});
 	}
@@ -827,7 +840,7 @@ imgmap.prototype.log = function(obj, level) {
 			window.defaultStatus = (level + ': ' + obj);
 		}
 	}
-};
+}
 
 
 /**
@@ -835,27 +848,27 @@ imgmap.prototype.log = function(obj, level) {
  *	Invokes getMapInnerHTML. 
  *	@author	Adam Maschek (adam.maschek(at)gmail.com)
  *	@date	2006-06-06 15:10:27
- *	@param	flags	'noscale' to prevent scaling of coordinates, 'nohandlers' to leave out event
+ *	@param {string} [flags]	'noscale' to prevent scaling of coordinates, 'nohandlers' to leave out event
  *		handlers and all attributes that can not be edited here. Both are used in preview mode
  *		and can be combined.
  *	@return The generated html code. 
  */
-imgmap.prototype.getMapHTML = function(flags) {
+getMapHTML(flags) {
 	var html = '<map id="'+this.escapeHTML(this.getMapId())+'" name="'+this.escapeHTML(this.getMapName())+'">' + this.getMapInnerHTML(flags) + this.waterMark + '</map>';
 	this.fireEvent('onGetMap', html);
 	//alert(html);
 	return html;
-};
+}
 
 
 /**
  *	Get the map areas part only of the current imagemap.
  *	@see	#getMapHTML 
  *	@author	adam
- *	@param	flags	See getMapHTML.
+ *	@param {string} [flags]	See getMapHTML.
  *	@return	The generated map code without the map wrapper.  
  */
-imgmap.prototype.getMapInnerHTML = function(flags) {
+getMapInnerHTML(flags) {
 	var html, coords, others, name;
 	html = '';
 	//foreach area properties
@@ -897,7 +910,7 @@ imgmap.prototype.getMapInnerHTML = function(flags) {
 	}
 	//alert(html);
 	return html;
-};
+}
 
 
 /**
@@ -911,14 +924,14 @@ imgmap.prototype.getMapInnerHTML = function(flags) {
  *	@see	#getMapId
  *	@return The name of the map.
  */
-imgmap.prototype.getMapName = function() {
+getMapName() {
 	if (this.mapname === '') {
 		if (this.mapid !== '') {return this.mapid;}
 		var now = new Date();
 		this.mapname = 'imgmap' + now.getFullYear() + (now.getMonth()+1) + now.getDate() + now.getHours() + now.getMinutes() + now.getSeconds();
 	}
 	return this.mapname;
-};
+}
 
 
 /**
@@ -928,12 +941,12 @@ imgmap.prototype.getMapName = function() {
  *	@see	#getMapName
  *	@return	The id of the map.    
  */
-imgmap.prototype.getMapId = function() {
+getMapId() {
 	if (this.mapid === '') {
 		this.mapid = this.getMapName();
 	}
 	return this.mapid;
-};
+}
 
 
 /**
@@ -942,7 +955,7 @@ imgmap.prototype.getMapId = function() {
  *	@param	shape	The name of the shape to convert.
  *	@return	The normalized shape name, rect if unknown. (The shape called default is the whole image.)
  */
-imgmap.prototype._normShape = function(shape) {
+_normShape(shape) {
 	if (!shape) {return 'rect';}
 	shape = this.trim(shape).toLowerCase();
 	if (shape.substring(0, 4) == 'rect') {return 'rect';}
@@ -950,7 +963,7 @@ imgmap.prototype._normShape = function(shape) {
 	if (shape.substring(0, 4) == 'poly') {return 'poly';}
 	if (shape == 'default') {return 'default';}
 	return 'rect';
-};
+}
 
 
 /**
@@ -967,7 +980,7 @@ imgmap.prototype._normShape = function(shape) {
  *	@param	flag	Flags that modify the operation. (fromcircle, frompoly, fromrect, preserve)
  *	@returns The normalized coordinates. 
  */
-imgmap.prototype._normCoords = function(coords, shape, flag) {
+_normCoords(coords, shape, flag) {
 	//function level var declarations
 	var i;//generic cycle counter
 	var sx;//smallest x
@@ -1104,7 +1117,7 @@ imgmap.prototype._normCoords = function(coords, shape, flag) {
 		return oldcoords;
 	}
 	return coords;
-};
+}
 
 
 /**
@@ -1116,7 +1129,7 @@ imgmap.prototype._normCoords = function(coords, shape, flag) {
  *	@param	map	DOM object or string of a map you want to apply.
  *	@return	True on success, false if there was no map
  */   
-imgmap.prototype.setMapHTML = function(map) {
+setMapHTML(map) {
 	if (this.viewmode === 1) {return;}//exit if preview mode
 	
 	this.fireEvent('onSetMap', map);
@@ -1154,7 +1167,7 @@ imgmap.prototype.setMapHTML = function(map) {
 	});
 	this.fireEvent('onHtmlChanged', this.getMapHTML());
 	return true;
-};
+}
 
 
 /**
@@ -1162,9 +1175,9 @@ imgmap.prototype.setMapHTML = function(map) {
  *	@param	node	DOM object of the area element.
  *	@see	#setMapHTML
  */
-imgmap.prototype._addMapArea = function(node) {
+_addMapArea(node) {
 	var shape, coords, href, alt, title, target, id, attrs, j;
-	shape = coords = href = alt = title = target = '';
+	coords = '';
 	
 	id = this.addNewArea();//btw id == this.currentid, just this form is a bit clearer
 
@@ -1222,7 +1235,7 @@ imgmap.prototype._addMapArea = function(node) {
 	this.relaxArea(id);
 	
 	this.fireEvent('onAreaChanged', this.areas[id]);
-};
+}
 
 
 /**
@@ -1231,14 +1244,14 @@ imgmap.prototype._addMapArea = function(node) {
  *	@param	name	The name of the attribute.
  *	@return	True if it is to be kept in aattrs.
  */
-imgmap.prototype._isExtraAttribute = function(name) {
+_isExtraAttribute(name) {
 	if (/^(shape|coords|href|alt|title|target|on[a-z]+)$/i.test(name)) {return false;}
 	//rich text editors keep copies of attributes in their own ones while editing, which
 	//would overwrite the changes made here
 	if (/^(_fck|_moz|mce_|data-mce-|data-cke-)/i.test(name)) {return false;}
 	//the parser accepts almost anything as a name
 	return !/[\s"'<>/=]/.test(name);
-};
+}
 
 
 /**
@@ -1248,7 +1261,7 @@ imgmap.prototype._isExtraAttribute = function(name) {
  *	@url	http://www.quirksmode.org/bugreports/archives/2005/03/Usemap_attribute_wrongly_case_sensitive.html
  *	@return	False on error, 0 when switched to edit mode, 1 when switched to preview mode
  */
-imgmap.prototype.togglePreview = function() {
+togglePreview() {
 	var i, le;//generic cycle counter
 	
 	if (!this.pic) {return false;}//exit if pic is undefined
@@ -1295,7 +1308,7 @@ imgmap.prototype.togglePreview = function() {
 	}
 	this.fireEvent('onModeChanged', this.viewmode);
 	return this.viewmode;
-};
+}
 
 
 /**
@@ -1305,14 +1318,14 @@ imgmap.prototype.togglePreview = function() {
  *	@date	2006-06-06 16:49:25
  *	@see	#initArea
  */
-imgmap.prototype.addNewArea = function() {
+addNewArea() {
 		if (this.viewmode === 1) {return;}//exit if preview mode
 		var lastarea = this._getLastArea();
 		var id = (lastarea) ? lastarea.aid + 1 : 0;
 		//alert(id);
 		
 		//insert new possibly? unknown area (will be initialized at mousedown)
-		this.areas[id] = document.createElement('DIV');
+		this.areas[id] = /** @type {any} */ (document.createElement('DIV'));
 		this.areas[id].id        = this.mapname + 'area' + id;
 		this.areas[id].aid       = id;
 		this.areas[id].shape     = "undefined";
@@ -1320,14 +1333,14 @@ imgmap.prototype.addNewArea = function() {
 		this.currentid = id;
 		this.fireEvent('onAddArea', id);
 		return id;
-};
+}
 
 
 /**
  *	Makes the first pending (not yet drawn) area current, or adds one if there is none.
  *	@see	#addNewArea
  */
-imgmap.prototype._selectPendingArea = function() {
+_selectPendingArea() {
 	for (var i=0, le = this.areas.length; i<le; i++) {
 		if (this.areas[i] && this.areas[i].shape == 'undefined') {
 			this.currentid = i;
@@ -1336,7 +1349,7 @@ imgmap.prototype._selectPendingArea = function() {
 		}
 	}
 	this.addNewArea();
-};
+}
 
 
 /**
@@ -1347,7 +1360,7 @@ imgmap.prototype._selectPendingArea = function() {
  *	@param	id	The id of the area (already existing with undefined shape)
  *	@param	shape	The shape the area will have (rect, circle, poly, bezier1)
  */
-imgmap.prototype.initArea = function(id, shape) {
+initArea(id, shape) {
 	if (!this.areas[id]) {return false;}//if all was erased, return
 	var pending = (this.areas[id].shape == 'undefined') ? this.areas[id] : {};
 	//remove preinited dummy div or already placed canvas
@@ -1355,7 +1368,7 @@ imgmap.prototype.initArea = function(id, shape) {
 	if (this.areas[id].label) {this.areas[id].label.parentNode.removeChild(this.areas[id].label);}
 	this.areas[id] = null;
 	//create CANVAS node
-	this.areas[id] = document.createElement('CANVAS');
+	this.areas[id] = /** @type {any} */ (document.createElement('CANVAS'));
 	this.pic_container.appendChild(this.areas[id]);
 	//this.pic_container.style.position = 'relative';
 	//alert('init' + typeof G_vmlCanvasManager);
@@ -1406,7 +1419,7 @@ imgmap.prototype.initArea = function(id, shape) {
 	this.areas[id].label.style.position = 'absolute';
 	//the label covers the top left corner, let the mouse reach what is below
 	this.areas[id].label.style.pointerEvents = 'none';
-};
+}
 
 
 /**
@@ -1416,13 +1429,13 @@ imgmap.prototype.initArea = function(id, shape) {
  *	@param	id	The id of the area. 
  *	@see	#relaxAllAreas
  */
-imgmap.prototype.relaxArea = function(id) {
+relaxArea(id) {
 	if (!this.areas[id]) {return;}
 	this.fireEvent('onRelaxArea', id);
 	this._setBorder(id, 'NORM');
 	this._setopacity(this.areas[id], this.config.CL_NORM_BG, this.config.norm_opacity);
 	this._repaint(this.areas[id], this.config.CL_NORM_SHAPE);
-};
+}
 
 
 /**
@@ -1432,13 +1445,13 @@ imgmap.prototype.relaxArea = function(id) {
  *	@date	23-04-2007 23:31:09
  *	@see	#relaxArea
  */
-imgmap.prototype.relaxAllAreas = function() {
+relaxAllAreas() {
 	for (var i=0, le = this.areas.length; i<le; i++) {
 		if (this.areas[i]) {
 			this.relaxArea(i);
 		}
 	}
-};
+}
 
 
 /**
@@ -1450,7 +1463,7 @@ imgmap.prototype.relaxAllAreas = function() {
  *	@param	style	Coloring style (NORM, HIGHLIGHT, DRAW), see relevant colors in config.
  *	@since	2.1
  */
-imgmap.prototype._setBorder = function(id, style) {
+_setBorder(id, style) {
 	//repaint needs this to select the fill color
 	this.areas[id].drawstyle = style;
 	//the border is the outline of rectangles, wide ones have to grow outwards to keep the inside in place
@@ -1465,7 +1478,7 @@ imgmap.prototype._setBorder = function(id, style) {
 		//clear border
 		this.areas[id].style.border = '';
 	}
-};
+}
 
 
 /**
@@ -1475,33 +1488,32 @@ imgmap.prototype._setBorder = function(id, style) {
  *	@param	bgcolor	New background color
  *	@param	pct		Percentage of the opacity.   
  */
-imgmap.prototype._setopacity = function(area, bgcolor, pct) {
+_setopacity(area, bgcolor, pct) {
 	if (bgcolor) {area.style.backgroundColor = bgcolor;}
 	if (pct && typeof pct == 'string' && pct.match(/^\d*-\d+$/)) {
 		//gradual fade
 		var parts = pct.split('-');
 		if (typeof parts[0] != 'undefined') {
 			//set initial opacity
-			parts[0] = parseInt(parts[0], 10);
-			this._setopacity(area, bgcolor, parts[0]);
+			this._setopacity(area, bgcolor, parseInt(parts[0], 10));
 		}
 		if (typeof parts[1] != 'undefined') {
-			parts[1] = parseInt(parts[1], 10);
+			var end = parseInt(parts[1], 10);
 			var curr = this._getopacity(area);
 			//this.log('curr: '+curr);
 			var _this = this;
-			var diff = Math.round(parts[1] - curr);
+			var diff = Math.round(end - curr);
 			if (diff > 5) {
-				window.setTimeout(function () {_this._setopacity(area, null, '-'+parts[1]);}, 20);
+				window.setTimeout(function () {_this._setopacity(area, null, '-'+end);}, 20);
 				pct = 1*curr + 5;
 			}
 			else if (diff < -3) {
-				window.setTimeout(function () {_this._setopacity(area, null, '-'+parts[1]);}, 20);
+				window.setTimeout(function () {_this._setopacity(area, null, '-'+end);}, 20);
 				pct = 1*curr - 3;
 			}
 			else {
 				//final set
-				pct = parts[1];
+				pct = end;
 			}
 		}
 	}
@@ -1511,7 +1523,7 @@ imgmap.prototype._setopacity = function(area, bgcolor, pct) {
 		area.style.opacity = pct / 100;
 		area.style.filter  = 'alpha(opacity='+pct+')';
 	}
-};
+}
 
 
 /**
@@ -1520,7 +1532,7 @@ imgmap.prototype._setopacity = function(area, bgcolor, pct) {
  *	@param	area	The area (canvas) you want to get opacity info from.
  *	@return	Opacity value in a range of 0-100.   
  */
-imgmap.prototype._getopacity = function(area) {
+_getopacity(area) {
 	if (area.style.opacity <= 1) {
 		return area.style.opacity * 100;
 	}
@@ -1529,7 +1541,7 @@ imgmap.prototype._getopacity = function(area) {
 		return parseInt(area.style.filter.replace(/alpha\(opacity=([^)]*)\)/ig, "$1"), 10);	
 	}
 	return 100;//default opacity
-};
+}
 
 
 /**
@@ -1540,10 +1552,10 @@ imgmap.prototype._getopacity = function(area) {
  *	@author	Adam Maschek (adam.maschek(at)gmail.com)
  *	@date	11-02-2007 20:40:58
  *	@param	id	The id of the area to remove.
- *	@param	mass	Flag to indicate skipping the call of onHtmlChanged callback
+ *	@param {boolean} [mass]	Flag to indicate skipping the call of onHtmlChanged callback
  *	@see	#removeAllAreas
  */
-imgmap.prototype.removeArea = function(id, mass) {
+removeArea(id, mass) {
 	if (this.viewmode === 1) {return;}//exit if preview mode
 	if (id === null || typeof id == "undefined") {return;}//exit if no id given
 
@@ -1572,7 +1584,7 @@ imgmap.prototype.removeArea = function(id, mass) {
 	this.fireEvent('onRemoveArea', id);
 	//update grand html
 	if (!mass) {this.fireEvent('onHtmlChanged', this.getMapHTML());}
-};
+}
 
 
 /**
@@ -1582,7 +1594,7 @@ imgmap.prototype.removeArea = function(id, mass) {
  *	@date	2006-06-07 11:55:34
  *	@see	#removeArea
  */
-imgmap.prototype.removeAllAreas = function() {
+removeAllAreas() {
 	for (var i = 0, le = this.areas.length; i < le; i++) {
 		if (this.areas[i]) {
 			this.removeArea(i, true);
@@ -1590,7 +1602,7 @@ imgmap.prototype.removeAllAreas = function() {
 	}
 	//only call this at the end, use mass param above to avoid calling it in process
 	this.fireEvent('onHtmlChanged', this.getMapHTML());
-};
+}
 
 
 /**
@@ -1601,7 +1613,7 @@ imgmap.prototype.removeAllAreas = function() {
  *	@date	02-11-2008 14:13:14
  *	@param scale	Scale factor (1-original, 0.5-half, 2-double, etc.)
  */
-imgmap.prototype.scaleAllAreas = function(scale) {
+scaleAllAreas(scale) {
 	scale = Number(scale);//might come from an input field
 	if (!(scale > 0 && isFinite(scale))) {
 		this.log("Invalid (global)scale", 1);
@@ -1626,7 +1638,7 @@ imgmap.prototype.scaleAllAreas = function(scale) {
 			}
 		}
 	});
-};
+}
 
 
 /**
@@ -1638,12 +1650,12 @@ imgmap.prototype.scaleAllAreas = function(scale) {
  *	@see	#scaleAllAreas
  *	@param id	The id of the area. (The former second parameter, a relative scale, is ignored.)
  */
-imgmap.prototype.scaleArea = function(id) {
+scaleArea(id) {
 	if (!this.areas[id].lastInput) {return;}//nothing to draw
 	this._recalculate(id);//contains repaint
 	this.fireEvent('onAreaChanged', this.areas[id]);
 	this.fireEvent('onHtmlChanged', this.getMapHTML());
-};
+}
 
 
 /**
@@ -1651,7 +1663,7 @@ imgmap.prototype.scaleArea = function(id) {
  *	By default it will contain the number of the area (area.aid) 
  *	@param	id	The id of the area to add label to.
  */
-imgmap.prototype._putlabel = function(id) {
+_putlabel(id) {
 	if (this.viewmode === 1) {return;}//exit if preview mode
 	if (!this.areas[id].label) {return;}//not yet inited
 	try {
@@ -1678,7 +1690,7 @@ imgmap.prototype._putlabel = function(id) {
 	catch (err) {
 		this.log("Error putting label", 1);
 	}
-};
+}
 
 
 /**
@@ -1686,7 +1698,7 @@ imgmap.prototype._putlabel = function(id) {
  *	This will show up in the usual yellow box when you hover over with the mouse.
  *	@param	id	The id of the area to set hint at.
  */
-imgmap.prototype._puthint = function(id) {
+_puthint(id) {
 	try {
 		if (!this.config.hint) {
 			this.areas[id].title = '';
@@ -1708,7 +1720,7 @@ imgmap.prototype._puthint = function(id) {
 	catch (err) {
 		this.log("Error putting hint", 1);
 	}
-};
+}
 
 
 /**
@@ -1716,13 +1728,13 @@ imgmap.prototype._puthint = function(id) {
  *	Useful when you change labeling or hint config on the GUI.
  *	@see #_repaint
  */
-imgmap.prototype._repaintAll = function() {
+_repaintAll() {
 	for (var i=0, le = this.areas.length; i<le; i++) {
 		if (this.areas[i]) {
 			this._repaint(this.areas[i], this.config.CL_NORM_SHAPE);
 		}
 	}
-};
+}
 
 
 /**
@@ -1730,9 +1742,9 @@ imgmap.prototype._repaintAll = function() {
  *	@param	area	The area object.
  *	@return	The color, empty for no fill.
  */
-imgmap.prototype._getFill = function(area) {
+_getFill(area) {
 	return this.config['CL_' + (area.drawstyle || 'NORM') + '_FILL'];
-};
+}
 
 
 /**
@@ -1741,7 +1753,7 @@ imgmap.prototype._getFill = function(area) {
  *	@param	area	The area object.
  *	@param	color	Color of the outline.
  */
-imgmap.prototype._paintPath = function(ctx, area, color) {
+_paintPath(ctx, area, color) {
 	var fill = this._getFill(area);
 	if (fill) {
 		ctx.fillStyle = fill;
@@ -1752,7 +1764,7 @@ imgmap.prototype._paintPath = function(ctx, area, color) {
 		ctx.strokeStyle = color;
 		ctx.stroke();
 	}
-};
+}
 
 
 /**
@@ -1765,7 +1777,7 @@ imgmap.prototype._paintPath = function(ctx, area, color) {
  *	@param	x	Only used for polygons/beziers as the newest control point x.
  *	@param	y	Only used for polygons/beziers as the newest control point y.
  */  
-imgmap.prototype._repaint = function(area, color, x, y) {
+_repaint(area, color, x, y) {
 	var ctx;//canvas context
 	var width, height, left, top;//canvas properties
 	var i, le;//loop counter
@@ -1867,7 +1879,7 @@ imgmap.prototype._repaint = function(area, color, x, y) {
 		this._putlabel(area.aid);
 		this._puthint(area.aid);
 	}
-};
+}
 
 
 /**
@@ -1882,7 +1894,7 @@ imgmap.prototype._repaint = function(area, color, x, y) {
  *	@param	id	The id of the area. 
  *	@param	offset	Position of the image when the area was drawn, the current one by default.
  */
-imgmap.prototype._updatecoords = function(id, offset) {
+_updatecoords(id, offset) {
 
 	var off    = this.areas[id].picoffset = offset || this._getPicOffset();
 	var left   = Math.round((parseFloat(this.areas[id].style.left) - off.x) / this.globalscale);
@@ -1914,7 +1926,7 @@ imgmap.prototype._updatecoords = function(id, offset) {
 
 	this.fireEvent('onAreaChanged', this.areas[id]);
 	this.fireEvent('onHtmlChanged', this.getMapHTML());
-};
+}
 
 
 /**
@@ -1926,7 +1938,7 @@ imgmap.prototype._updatecoords = function(id, offset) {
  *	@param	id	The id of the area.
  *	@param	coords	The new coords, they will be normalized.
  */
-imgmap.prototype._recalculate = function(id, coords) {
+_recalculate(id, coords) {
 	if (this.areas[id].shape == 'default' || (!coords && !this.areas[id].lastInput)) {
 		this._hideArea(id);
 		return;
@@ -1985,7 +1997,7 @@ imgmap.prototype._recalculate = function(id, coords) {
 	//on success update lastInput
 	this.areas[id].lastInput = coords;
 	this._showArea(id);
-};
+}
 
 
 /**
@@ -1995,13 +2007,13 @@ imgmap.prototype._recalculate = function(id, coords) {
  *	@param	id	The id of the area.
  *	@see	#_showArea
  */
-imgmap.prototype._hideArea = function(id) {
+_hideArea(id) {
 	this.areas[id].lastInput = '';
 	this.setAreaSize(id, 0, 0);
 	//not using display, as that is changed by the preview and the labels
 	this.areas[id].style.visibility = 'hidden';
 	if (this.areas[id].label) {this.areas[id].label.style.visibility = 'hidden';}
-};
+}
 
 
 /**
@@ -2009,10 +2021,10 @@ imgmap.prototype._hideArea = function(id) {
  *	@param	id	The id of the area.
  *	@see	#_hideArea
  */
-imgmap.prototype._showArea = function(id) {
+_showArea(id) {
 	this.areas[id].style.visibility = '';
 	if (this.areas[id].label) {this.areas[id].label.style.visibility = '';}
-};
+}
 
 
 /**
@@ -2023,7 +2035,7 @@ imgmap.prototype._showArea = function(id) {
  *	@param	newy	The new coordinate y.	 
  *	@see	#_polygonshrink 
  */
-imgmap.prototype._polygongrow = function(area, newx, newy) {
+_polygongrow(area, newx, newy) {
 	//this.log('pgrow');
 	var xdiff = newx - parseFloat(area.style.left);
 	var ydiff = newy - parseFloat(area.style.top);
@@ -2044,7 +2056,7 @@ imgmap.prototype._polygongrow = function(area, newx, newy) {
 	else if (newy > parseFloat(area.style.top) + parseFloat(area.style.height)) {
 		this.setAreaSize(area.aid, null, newy - parseFloat(area.style.top) + pad2);
 	}
-};
+}
 
 
 /**
@@ -2056,7 +2068,7 @@ imgmap.prototype._polygongrow = function(area, newx, newy) {
  *	@param	area	The area to shrink.
  *	@see	#_polygongrow 
  */
-imgmap.prototype._polygonshrink = function(area) {
+_polygonshrink(area) {
 	//this.log('pshrink');
 	var left  = area.xpoints[0];
 	var top   = area.ypoints[0];
@@ -2073,7 +2085,7 @@ imgmap.prototype._polygonshrink = function(area) {
 	//only once, as every call clears the canvas - the size is NaN if the first point is unusable
 	this.setAreaSize(area.aid, (right - left) || 0, (bottom - top) || 0);
 	this._repaint(area, this.config.CL_NORM_SHAPE);
-};
+}
 
 
 /**
@@ -2082,7 +2094,7 @@ imgmap.prototype._polygonshrink = function(area) {
  *	Depending on the current shape, will draw the rect/circle/poly to the new position. 
  *	@param	e	The event object.
  */
-imgmap.prototype.img_mousemove = function(e) {
+img_mousemove(e) {
 	//function level var declarations
 	var x;
 	var y;
@@ -2355,7 +2367,7 @@ imgmap.prototype.img_mousemove = function(e) {
 		this._updatecoords(this.currentid);
 	}
 
-};
+}
 
 
 /**
@@ -2363,7 +2375,7 @@ imgmap.prototype.img_mousemove = function(e) {
  *	Handles dragging and resizing.
  *	@param	e	The event object.
  */
-imgmap.prototype.img_mouseup = function(e) {
+img_mouseup(e) {
 	if (this.viewmode === 1) {return;}//exit if preview mode
 	//console.log('img_mouseup');
 	//if (!this.props[this.currentid]) return;
@@ -2398,13 +2410,13 @@ imgmap.prototype.img_mouseup = function(e) {
 			this._finishDrawing();
 		}
 	}
-};
+}
 
 
 /**
  *	Finishes drawing the current area, and prepares for the next one.
  */
-imgmap.prototype._finishDrawing = function() {
+_finishDrawing() {
 	this.is_drawing = 0;
 	this.statusMessage(this.strings.READY);
 	this.relaxArea(this.currentid);
@@ -2412,7 +2424,7 @@ imgmap.prototype._finishDrawing = function() {
 		//editor mode adds next area automatically
 		if (this.config.mode != "editor2") {this.addNewArea();}
 	}
-};
+}
 
 
 /**
@@ -2420,7 +2432,7 @@ imgmap.prototype._finishDrawing = function() {
  *	Handles beggining or end of draw, or polygon/bezier point set.
  *	@param	e	The event object.
  */
-imgmap.prototype.img_mousedown = function(e) {
+img_mousedown(e) {
 	if (this.viewmode === 1) {return;}//exit if preview mode
 	if (!this.areas[this.currentid] && this.config.mode != "editor2") {return;}
 	//console.log('img_mousedown');
@@ -2509,8 +2521,8 @@ imgmap.prototype.img_mousedown = function(e) {
 		
 		this.areas[this.currentid].style.left = x + 'px';
 		this.areas[this.currentid].style.top  = y + 'px';
-		this.areas[this.currentid].style.width  = 0;
-		this.areas[this.currentid].style.height = 0;
+		this.areas[this.currentid].style.width  = '0';
+		this.areas[this.currentid].style.height = '0';
 		this.areas[this.currentid].xpoints = [];
 		this.areas[this.currentid].ypoints = [];
 		this.areas[this.currentid].xpoints[0] = x;
@@ -2522,8 +2534,8 @@ imgmap.prototype.img_mousedown = function(e) {
 		
 		this.areas[this.currentid].style.left = x + 'px';
 		this.areas[this.currentid].style.top  = y + 'px';
-		this.areas[this.currentid].style.width  = 0;
-		this.areas[this.currentid].style.height = 0;
+		this.areas[this.currentid].style.width  = '0';
+		this.areas[this.currentid].style.height = '0';
 		this.areas[this.currentid].xpoints = [];
 		this.areas[this.currentid].ypoints = [];
 		this.areas[this.currentid].xpoints[0] = x;
@@ -2535,8 +2547,8 @@ imgmap.prototype.img_mousedown = function(e) {
 		
 		this.areas[this.currentid].style.left = x + 'px';
 		this.areas[this.currentid].style.top  = y + 'px';
-		this.areas[this.currentid].style.width  = 0;
-		this.areas[this.currentid].style.height = 0;
+		this.areas[this.currentid].style.width  = '0';
+		this.areas[this.currentid].style.height = '0';
 	}
 	else if (this.areas[this.currentid].shape == 'circle') {
 		this.is_drawing = this.DM_SQUARE_DRAW;
@@ -2544,14 +2556,14 @@ imgmap.prototype.img_mousedown = function(e) {
 				
 		this.areas[this.currentid].style.left = x + 'px';
 		this.areas[this.currentid].style.top  = y + 'px';
-		this.areas[this.currentid].style.width  = 0;
-		this.areas[this.currentid].style.height = 0;
+		this.areas[this.currentid].style.width  = '0';
+		this.areas[this.currentid].style.height = '0';
 	}
 
 	this._setBorder(this.currentid, 'DRAW');
 	this.memory[this.currentid].downx  = x;
 	this.memory[this.currentid].downy  = y;
-};
+}
 
 
 /**
@@ -2560,7 +2572,7 @@ imgmap.prototype.img_mousedown = function(e) {
  *	mouse events, and lose all areas if the page loads images dropped on it.
  *	@param	e	The event object.
  */
-imgmap.prototype.img_dragstart = function(e) {
+img_dragstart(e) {
 	if (this.config.mode == 'highlighter_spawn') {return;}//just a normal image there
 	e = e || window.event;
 	if (e.preventDefault) {
@@ -2569,7 +2581,7 @@ imgmap.prototype.img_dragstart = function(e) {
 	else {
 		e.returnValue = false;
 	}
-};
+}
 
 
 /**
@@ -2579,7 +2591,7 @@ imgmap.prototype.img_dragstart = function(e) {
  *	@param	id	The id of the area to blur.
  *	@param	flag	Modifier, possible values: grad - for gradual fade in
  */
-imgmap.prototype.highlightArea = function(id, flag) {
+highlightArea(id, flag) {
 	if (this.is_drawing) {return;}//exit if in drawing state
 	if (this.areas[id] && this.areas[id].shape != 'undefined') {
 		//area exists - highlight it
@@ -2593,7 +2605,7 @@ imgmap.prototype.highlightArea = function(id, flag) {
 		this._setopacity(this.areas[id], this.config.CL_HIGHLIGHT_BG, opacity);
 		this._repaint(this.areas[id], this.config.CL_HIGHLIGHT_SHAPE);
 	}
-};
+}
 
 
 /**
@@ -2601,9 +2613,9 @@ imgmap.prototype.highlightArea = function(id, flag) {
  *	Sets opacity and repaints. 
  *	@date	2007.12.28. 18:23:26
  *	@param	id	The id of the area to blur.
- *	@param	flag	Modifier, possible values: grad - for gradual fade out
+ *	@param {string} [flag]	Modifier, possible values: grad - for gradual fade out
  */
-imgmap.prototype.blurArea = function(id, flag) {
+blurArea(id, flag) {
 	if (this.is_drawing) {return;}//exit if in drawing state
 	if (this.areas[id] && this.areas[id].shape != 'undefined') {
 		//area exists - fade it back
@@ -2617,7 +2629,7 @@ imgmap.prototype.blurArea = function(id, flag) {
 		this._setopacity(this.areas[id], this.config.CL_NORM_BG, opacity);
 		this._repaint(this.areas[id], this.config.CL_NORM_SHAPE);
 	}
-};
+}
 
 
 /**
@@ -2627,7 +2639,7 @@ imgmap.prototype.blurArea = function(id, flag) {
  *	@param	area	The area to get the position in, as areas may cover each other.
  *	@return	An object with x and y members.
  */
-imgmap.prototype._getAreaPoint = function(e, target, area) {
+_getAreaPoint(e, target, area) {
 	//opera fix - adam - 04-12-2007 23:14:05
 	if (this.isOpera) {
 		e.layerX = e.offsetX;
@@ -2636,10 +2648,10 @@ imgmap.prototype._getAreaPoint = function(e, target, area) {
 	//leave out the part of the border that is over 1px, see _setBorder
 	var wide = Math.max(area.clientLeft - 1, 0);
 	return {
-		x: ((this.isMSIE) ? (window.event.offsetX) : (e.layerX)) + target.offsetLeft - area.offsetLeft - wide,
-		y: ((this.isMSIE) ? (window.event.offsetY) : (e.layerY)) + target.offsetTop  - area.offsetTop  - wide
+		x: ((this.isMSIE) ? (/** @type {any} */ (window.event).offsetX) : (e.layerX)) + target.offsetLeft - area.offsetLeft - wide,
+		y: ((this.isMSIE) ? (/** @type {any} */ (window.event).offsetY) : (e.layerY)) + target.offsetTop  - area.offsetTop  - wide
 	};
-};
+}
 
 
 /**
@@ -2651,7 +2663,7 @@ imgmap.prototype._getAreaPoint = function(e, target, area) {
  *	@param	tolerance	Accept positions outside, but at most this far from the outline.
  *	@return	True if the position is within the shape.
  */
-imgmap.prototype._isInShape = function(area, x, y, tolerance) {
+_isInShape(area, x, y, tolerance) {
 	var width  = parseInt(area.style.width, 10);
 	var height = parseInt(area.style.height, 10);
 	if (area.shape == 'circle') {
@@ -2691,7 +2703,7 @@ imgmap.prototype._isInShape = function(area, x, y, tolerance) {
 		if ((ys[i] > y) != (ys[j] > y) && x < xs[i] + (y - ys[i]) * dx / dy) {inside = !inside;}
 	}
 	return inside;
-};
+}
 
 
 /**
@@ -2702,7 +2714,7 @@ imgmap.prototype._isInShape = function(area, x, y, tolerance) {
  *	@param	target	The area that received the event.
  *	@return	The area object, or null if the event is meant for the image.
  */
-imgmap.prototype._getAreaAt = function(e, target) {
+_getAreaAt(e, target) {
 	var highlighter = (this.config.mode === 'highlighter_spawn');
 	var nodes = this.pic_container.childNodes;
 	for (var i = nodes.length - 1; i >= 0; i--) {
@@ -2715,7 +2727,7 @@ imgmap.prototype._getAreaAt = function(e, target) {
 	if (highlighter) {return null;}
 	//leave it to the image if that would start a new area
 	return (this.config.mode == 'editor2' && !this.nextShape) ? target : null;
-};
+}
 
 
 /**
@@ -2723,7 +2735,7 @@ imgmap.prototype._getAreaAt = function(e, target) {
  *	@param	area	The area object, or null if there is none.
  *	@param	target	The area that received the event, this one shows the hint.
  */
-imgmap.prototype._setHovered = function(area, target) {
+_setHovered(area, target) {
 	var id = area ? area.aid : null;
 	if (id !== this.hoveredId) {
 		if (this.hoveredId !== null) {this.blurArea(this.hoveredId, 'grad');}
@@ -2732,7 +2744,7 @@ imgmap.prototype._setHovered = function(area, target) {
 	}
 	//set it last, as the above might have repainted the target
 	target.title = area ? area.hint : '';
-};
+}
 
 
 /**
@@ -2743,7 +2755,7 @@ imgmap.prototype._setHovered = function(area, target) {
  *	@return	Array of point indexes, empty if there is no vertex nearby. Has two elements
  *		for the common point of a polygon that repeats its first point at the end.
  */
-imgmap.prototype._getVertices = function(area, x, y) {
+_getVertices(area, x, y) {
 	if (area.shape != 'poly' || !area.xpoints) {return [];}
 	x+= parseInt(area.style.left, 10);
 	y+= parseInt(area.style.top, 10);
@@ -2762,7 +2774,7 @@ imgmap.prototype._getVertices = function(area, x, y) {
 		return [0, last];
 	}
 	return [found];
-};
+}
 
 
 /**
@@ -2772,26 +2784,26 @@ imgmap.prototype._getVertices = function(area, x, y) {
  *	@param	y	Position relative to the area.
  *	@return	True if there was a vertex to grab.
  */
-imgmap.prototype._grabVertices = function(area, x, y) {
+_grabVertices(area, x, y) {
 	var vertices = this._getVertices(area, x, y);
 	this.memory[area.aid].vertices = vertices;
 	if (!vertices.length) {return false;}
 	this.memory[area.aid].rdownx = x + parseInt(area.style.left, 10) - area.xpoints[vertices[0]];
 	this.memory[area.aid].rdowny = y + parseInt(area.style.top, 10)  - area.ypoints[vertices[0]];
 	return true;
-};
+}
 
 
 /**
  *	Start moving the grabbed vertex of the current area.
  */
-imgmap.prototype._startVertexMove = function() {
+_startVertexMove() {
 	this.is_drawing = this.DM_POLYGON_RESIZE;
 	//language files of integrators might not have this string yet
 	this.statusMessage(this.strings.POLYGON_RESIZE || this.strings.POLYGON_MOVE);
 	this._setBorder(this.currentid, 'DRAW');
 	this._setopacity(this.areas[this.currentid], this.config.CL_DRAW_BG, this.config.draw_opacity);
-};
+}
 
 
 /**
@@ -2801,7 +2813,7 @@ imgmap.prototype._startVertexMove = function() {
  *	@param	y	Position on the image.
  *	@return	The area object or null.
  */
-imgmap.prototype._getVertexArea = function(x, y) {
+_getVertexArea(x, y) {
 	for (var i = this.areas.length - 1; i >= 0; i--) {
 		var area = this.areas[i];
 		if (area && this._getVertices(area, x - parseInt(area.style.left, 10), y - parseInt(area.style.top, 10)).length) {
@@ -2809,7 +2821,7 @@ imgmap.prototype._getVertexArea = function(x, y) {
 		}
 	}
 	return null;
-};
+}
 
 
 /**
@@ -2822,7 +2834,7 @@ imgmap.prototype._getVertexArea = function(x, y) {
  *	@author	adam 
  *	@param	e	The event object.
  */
-imgmap.prototype.area_mousemove = function(e) {
+area_mousemove(e) {
 	if (this.viewmode === 1 && this.config.mode !== 'highlighter_spawn') {return;}//exit if preview mode
 	if (!this.is_drawing) {
 		var obj = (this.isMSIE) ? window.event.srcElement : e.currentTarget;
@@ -2986,7 +2998,7 @@ imgmap.prototype.area_mousemove = function(e) {
 		//if drawing and not ie, have to propagate to image event
 		this.img_mousemove(e);
 	}
-};
+}
 
 
 /**
@@ -2995,7 +3007,7 @@ imgmap.prototype.area_mousemove = function(e) {
  *	@author	adam
  *	@param	e	The event object
  */
-imgmap.prototype.area_mouseup = function(e) {
+area_mouseup(e) {
 	if (this.viewmode === 1) {return;}//exit if preview mode
 	//console.log('area_mouseup');
 	if (!this.is_drawing) {
@@ -3025,7 +3037,7 @@ imgmap.prototype.area_mouseup = function(e) {
 		//console.log('propup');
 		this.img_mouseup(e);
 	}
-};
+}
 
 
 /**
@@ -3034,7 +3046,7 @@ imgmap.prototype.area_mouseup = function(e) {
  *	@author	adam
  *	@param	e	The event object
  */
-imgmap.prototype.area_mouseover = function(e) {
+area_mouseover(e) {
 	if (this.viewmode === 1 && this.config.mode !== 'highlighter_spawn') {return;}//exit if preview mode
 	if (!this.is_drawing) {
 		//this.log('area_mouseover');
@@ -3063,7 +3075,7 @@ imgmap.prototype.area_mouseover = function(e) {
 		*/
 		this._setHovered(this._getAreaAt(e, obj), obj);
 	}
-};
+}
 
 
 /**
@@ -3072,7 +3084,7 @@ imgmap.prototype.area_mouseover = function(e) {
  *	@author	adam
  *	@param	e	The event object 
  */
-imgmap.prototype.area_mouseout = function(e) {
+area_mouseout(e) {
 	if (this.viewmode === 1 && this.config.mode !== 'highlighter_spawn') {return;}//exit if preview mode
 	if (!this.is_drawing) {
 		//this.log('area_mouseout');
@@ -3094,7 +3106,7 @@ imgmap.prototype.area_mouseout = function(e) {
 		//blur is skipped while drawing, but the area can be highlighted again after
 		this.hoveredId = null;
 	}
-};
+}
 
 
 /**
@@ -3103,7 +3115,7 @@ imgmap.prototype.area_mouseout = function(e) {
  *	@author	Colin Bell
  *	@param	e	The event object
  */
-imgmap.prototype.area_dblclick = function(e) {
+area_dblclick(e) {
 	if (this.viewmode === 1) {return;}//exit if preview mode
 	//console.log('area_dblclick');
 	if (!this.is_drawing) {
@@ -3136,7 +3148,7 @@ imgmap.prototype.area_dblclick = function(e) {
 			e.stopPropagation();
 		}
 	}
-};
+}
 
 
 /**
@@ -3145,7 +3157,7 @@ imgmap.prototype.area_dblclick = function(e) {
  *	@author	adam
  *	@param	e	The event object 
  */
-imgmap.prototype.area_mousedown = function(e) {
+area_mousedown(e) {
 	if (this.viewmode === 1 && this.config.mode !== 'highlighter_spawn') {return;}//exit if preview mode
 	//console.log('area_mousedown');
 	if (!this.is_drawing) {
@@ -3194,7 +3206,7 @@ imgmap.prototype.area_mousedown = function(e) {
 		//console.log('propdown');
 		this.img_mousedown(e);
 	}
-};
+}
 
 
 /**
@@ -3205,9 +3217,9 @@ imgmap.prototype.area_mousedown = function(e) {
  *	@author	adam
  *	@param	e	The event object 
  */
-imgmap.prototype.doc_keydown = function(e) {
+doc_keydown(e) {
 	if (this.viewmode === 1) {return;}//exit if preview mode
-	var key = (this.isMSIE) ? event.keyCode : e.keyCode;
+	var key = (this.isMSIE) ? /** @type {any} */ (event).keyCode : e.keyCode;
 	//console.log(key);
 	if (key == 46) {
 		//delete key pressed
@@ -3221,7 +3233,7 @@ imgmap.prototype.doc_keydown = function(e) {
 			this.statusMessage(this.strings.SQUARE2_DRAW);
 		}
 	}
-};
+}
 
 
 /**
@@ -3229,7 +3241,7 @@ imgmap.prototype.doc_keydown = function(e) {
  *	@param	e	The event object
  *	@return	True for text fields and editable content, but not for checkboxes, buttons, etc.
  */
-imgmap.prototype._isTextField = function(e) {
+_isTextField(e) {
 	e = e || window.event;
 	//within a web component the event target is only the component itself
 	var node = (e.composedPath && e.composedPath()[0]) || e.target || e.srcElement;
@@ -3239,7 +3251,7 @@ imgmap.prototype._isTextField = function(e) {
 		return !/^(button|checkbox|color|file|image|radio|range|reset|submit)$/.test(node.type);
 	}
 	return name == 'textarea' || node.isContentEditable === true;
-};
+}
 
 
 /**
@@ -3248,8 +3260,8 @@ imgmap.prototype._isTextField = function(e) {
  *	@author	adam
  *	@param	e	The event object
  */
-imgmap.prototype.doc_keyup = function(e) {
-	var key = (this.isMSIE) ? event.keyCode : e.keyCode;
+doc_keyup(e) {
+	var key = (this.isMSIE) ? /** @type {any} */ (event).keyCode : e.keyCode;
 	//alert(key);
 	if (key == 16) {
 		//shift key released
@@ -3259,7 +3271,7 @@ imgmap.prototype.doc_keyup = function(e) {
 			this.statusMessage(this.strings.RECTANGLE_DRAW);
 		}
 	}
-};
+}
 
 
 /**
@@ -3269,12 +3281,12 @@ imgmap.prototype.doc_keyup = function(e) {
  *	@author	adam
  *	@param	e	The event object 
  */
-imgmap.prototype.doc_mousedown = function(e) {
+doc_mousedown(e) {
 	if (this.viewmode === 1) {return;}//exit if preview mode
 	if (!this.is_drawing) {
 		this.selectedId = null;
 	}
-};
+}
 
 
 /**
@@ -3284,7 +3296,7 @@ imgmap.prototype.doc_mousedown = function(e) {
  *	@param	element	The element you want the position of.
  *	@return	An object with x and y members.
  */
-imgmap.prototype._getPos = function(element) {
+_getPos(element) {
 	var xpos = 0;
 	var ypos = 0;
 	if (element) {
@@ -3305,7 +3317,7 @@ imgmap.prototype._getPos = function(element) {
 		}
 	}
 	return {x: xpos, y: ypos};
-};
+}
 
 
 /**
@@ -3313,7 +3325,7 @@ imgmap.prototype._getPos = function(element) {
  *	what to add to image coordinates to get the style.left/top of an area.
  *	@return	An object with x and y members, and left and top for the outside of the border.
  */
-imgmap.prototype._getPicOffset = function() {
+_getPicOffset() {
 	if (this.batchOffset) {return this.batchOffset;}
 	//the map is relative to the inside of the image border
 	var off = {left: this.pic.offsetLeft, top: this.pic.offsetTop};
@@ -3321,7 +3333,7 @@ imgmap.prototype._getPicOffset = function() {
 	off.y = off.top  + this.pic.clientTop;
 	if (this.isBatch) {this.batchOffset = off;}
 	return off;
-};
+}
 
 
 /**
@@ -3332,7 +3344,7 @@ imgmap.prototype._getPicOffset = function() {
  *	@param	fn	The function to run, with this instance as this.
  *	@see	#_getPicOffset
  */
-imgmap.prototype._batch = function(fn) {
+_batch(fn) {
 	if (this.isBatch) {fn.call(this); return;}//called from a callback of a batch
 	this.isBatch = true;
 	try {
@@ -3350,7 +3362,7 @@ imgmap.prototype._batch = function(fn) {
 			this._recalculate(i);
 		}
 	}
-};
+}
 
 
 /**
@@ -3361,7 +3373,7 @@ imgmap.prototype._batch = function(fn) {
  *	@return	An object with x and y members.
  *	@see	#_getPicOffset
  */
-imgmap.prototype._getMousePos = function(e) {
+_getMousePos(e) {
 	e = e || window.event;
 	var off  = this._getPicOffset();
 	var rect = this.pic.getBoundingClientRect();
@@ -3369,7 +3381,7 @@ imgmap.prototype._getMousePos = function(e) {
 		x: Math.round(e.clientX - rect.left) - this.pic.clientLeft + off.x,
 		y: Math.round(e.clientY - rect.top)  - this.pic.clientTop  + off.y
 	};
-};
+}
 
 
 /**
@@ -3378,7 +3390,7 @@ imgmap.prototype._getMousePos = function(e) {
  *	a static container, nor share the offset parent of an image in a table cell.
  *	@param	id	The id of an area that is already in the container.
  */
-imgmap.prototype._positionContainer = function(id) {
+_positionContainer(id) {
 	if (this.batchOffset) {return;}//done for a previous area
 	var css = function(node) {
 		return window.getComputedStyle ? window.getComputedStyle(node, null) : node.currentStyle;
@@ -3391,7 +3403,7 @@ imgmap.prototype._positionContainer = function(id) {
 		node   = node.parentNode;
 	}
 	if (needed) {this.pic_container.style.position = 'relative';}
-};
+}
 
 
 /**
@@ -3400,14 +3412,14 @@ imgmap.prototype._positionContainer = function(id) {
  *	@date	2006-06-15 16:34:51
  *	@returns	The last area object or null. 
  */
-imgmap.prototype._getLastArea = function() {
+_getLastArea() {
 	for (var i = this.areas.length-1; i>=0; i--) {
 		if (this.areas[i]) {
 			return this.areas[i];
 		}
 	}
 	return null;
-};
+}
 
 
 /**
@@ -3417,7 +3429,7 @@ imgmap.prototype._getLastArea = function() {
  *	@param obj	The DOM object to apply styles on.
  *	@param cssText	The css declarations to apply.
  */
-imgmap.prototype.assignCSS = function(obj, cssText) {
+assignCSS(obj, cssText) {
 	var parts = cssText.split(';');
 	for (var i = 0; i < parts.length; i++) {
 		var p = parts[i].split(':');
@@ -3430,7 +3442,7 @@ imgmap.prototype.assignCSS = function(obj, cssText) {
 		}
 		obj.style[this.trim(prop)] = this.trim(p[1]);
 	}
-};
+}
 
 
 /**
@@ -3440,12 +3452,12 @@ imgmap.prototype.assignCSS = function(obj, cssText) {
  *	@param evt	The type of event
  *	@param obj	The object of the event. (can be an id, a string, an object, whatever is most relevant)  
  */   
-imgmap.prototype.fireEvent = function(evt, obj) {
+fireEvent(evt, obj) {
 	//this.log("Firing event: " + evt);
 	if (typeof this.config.custom_callbacks[evt] == 'function') {
 		return this.config.custom_callbacks[evt](obj);
 	}
-};
+}
 
 
 /**
@@ -3457,7 +3469,7 @@ imgmap.prototype.fireEvent = function(evt, obj) {
  *	@param	w	The desired width in pixels.
  *	@param	h	The desired height in pixels.
  */
-imgmap.prototype.setAreaSize = function(id, w, h) {
+setAreaSize(id, w, h) {
 	if (id === null) {id = this.currentid;}
 	if (w !== null) {
 		this.areas[id].width  = w;
@@ -3469,7 +3481,7 @@ imgmap.prototype.setAreaSize = function(id, w, h) {
 		this.areas[id].style.height = (h) + 'px';
 		this.areas[id].setAttribute('height', h);
 	}
-};
+}
 
 
 /**
@@ -3477,7 +3489,7 @@ imgmap.prototype.setAreaSize = function(id, w, h) {
  *	@date	2007.12.28. 15:43:46
  *	@return The two byte language code. (We dont care now for pt-br, etc.)
  */
-imgmap.prototype.detectLanguage = function() {
+detectLanguage() {
 	var lang;
 	if (navigator.userLanguage) {
 		lang = navigator.userLanguage.toLowerCase();
@@ -3494,7 +3506,7 @@ imgmap.prototype.detectLanguage = function() {
 		return lang;
 	}
 	return this.config.defaultLang;
-};
+}
 
 
 /**
@@ -3506,7 +3518,7 @@ imgmap.prototype.detectLanguage = function() {
  *	@date	27-07-2008 1:57:45
  *	@param	element	The DOM element on which you want to disable selection.
  */       
-imgmap.prototype.disableSelection = function(element) {
+disableSelection(element) {
 	if (typeof element == 'undefined' || !element) {return false;}
 	if (typeof element.onselectstart != "undefined") {
 	    element.onselectstart = function() {
@@ -3519,7 +3531,7 @@ imgmap.prototype.disableSelection = function(element) {
     if (typeof element.style.MozUserSelect != "undefined") {
     	element.style.MozUserSelect = "none";
     }
-};
+}
 
 
 /**
@@ -3527,9 +3539,9 @@ imgmap.prototype.disableSelection = function(element) {
  *	Changed not to extend String but use own function for better compatibility. 
  *	@param str The string to trim. 
  */
-imgmap.prototype.trim = function(str) {
+trim(str) {
 	return str.replace(/^\s+|\s+$/g, '');
-};
+}
 
 
 /**
@@ -3537,17 +3549,20 @@ imgmap.prototype.trim = function(str) {
  *	@param str The string to escape.
  *	@return	The escaped string.
  */
-imgmap.prototype.escapeHTML = function(str) {
+escapeHTML(str) {
 	return String(str).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-};
+}
+
+
+}
 
 
 /**
  *	Spawn an imgmap object for each imagemap found in the document.
  *	This is used for highlighter mode only.
- *	@param config	An imgmap config object  
+ *	@param {ImgmapConfig} config	An imgmap config object  
  */
-function imgmap_spawnObjects(config) {
+export function imgmap_spawnObjects(config) {
 	//console.log('spawnobjects');
 	var maps = document.getElementsByTagName('map');
 	var imgs = document.getElementsByTagName('img');

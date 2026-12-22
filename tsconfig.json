@@ -1,0 +1,17 @@
+{
+	"compilerOptions": {
+		"allowJs": true,
+		"checkJs": true,
+		"strict": false,
+		"target": "es2022",
+		"module": "nodenext",
+		"lib": ["es2022", "dom", "dom.iterable"],
+		"types": [],
+		"rootDir": "src",
+		"outDir": "dist",
+		"declaration": true,
+		"emitDeclarationOnly": true,
+		"stripInternal": true
+	},
+	"include": ["src/index.js", "src/lang", "src/globals.d.ts"]
+}

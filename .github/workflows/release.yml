@@ -1,38 +1,100 @@
 name: Release
 
-# Replaces the old Ant "upload_google" target - releases are published as
-# GitHub Releases now that Google Code is gone.
+# npm version 3.0.0 && git push --follow-tags
+#
+# Stages the package on npm and drafts a GitHub release. Nothing is public until
+# a maintainer approves the staged version (npmjs.com or `npm stage approve`,
+# with 2FA) and publishes the draft.
 on:
   push:
     tags: ['v*']
-  workflow_dispatch:
 
-permissions:
-  contents: write
+permissions: {}
 
 jobs:
-  release:
+  build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      dist-tag: ${{ steps.version.outputs.dist-tag }}
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 22
-          cache: npm
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false # a poisoned cache must not reach a release
+
+      - name: Check the tag and pick the dist-tag
+        id: version
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match version $version in package.json"
+            exit 1
+          fi
+          case "$version" in
+            *-*) tag=next ;;      # 3.0.0-beta.1
+            *)   tag=latest ;;
+          esac
+          echo "dist-tag=$tag" >> "$GITHUB_OUTPUT"
 
       - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npm run check:package
+      - run: npx playwright install --with-deps chromium
+      - run: npm test -- --project=chromium --project=esm
+      - run: npm run test:consumers
+      - run: npm run package
+      - run: npm pack
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: |
+            *.tgz
+            *.zip
+          if-no-files-found: error
 
-      - name: Build and package
-        run: |
-          npm run build
-          npm run package
+  # Only this job can get an npm token, and it runs no code of the dependencies.
+  npm:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: Stage on npm
+        env:
+          DIST_TAG: ${{ needs.build.outputs.dist-tag }}
+        run: npm stage publish ./*.tgz --access public --tag "$DIST_TAG"
 
-      - name: Publish GitHub Release
+  github:
+    needs: [build, npm]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+      - name: Draft the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PRERELEASE: ${{ needs.build.outputs.dist-tag == 'next' }}
+          LATEST: ${{ needs.build.outputs.dist-tag == 'latest' }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" \
-            --title "${GITHUB_REF_NAME}" \
-            --generate-notes \
-            imgmap_*.zip plugin_*.zip
+          gh release create "$GITHUB_REF_NAME" --verify-tag --draft \
+            --title "$GITHUB_REF_NAME" --generate-notes \
+            --prerelease="$PRERELEASE" --latest="$LATEST" ./*.tgz ./*.zip

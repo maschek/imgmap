@@ -1,22 +1,34 @@
 {
-  "name": "imgmap",
-  "version": "2.3.1",
-  "description": "Javascript based imagemap editor",
-  "main": "imgmap.js",
+  "name": "@maschek/imgmap",
+  "version": "3.0.0-alpha.0",
+  "description": "Image map editor for the browser: draw rectangle, circle and polygon areas on an image and get the HTML",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./lang/*": {
+      "types": "./dist/lang/*.d.ts",
+      "default": "./dist/lang/*.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "unpkg": "./dist/script/imgmap.js",
+  "jsdelivr": "./dist/script/imgmap.js",
+  "sideEffects": false,
   "files": [
-    "imgmap.js",
-    "imgmap_packed.js",
-    "excanvas.js",
-    "lang_*.js",
+    "dist",
     "license_GPL.txt"
   ],
   "scripts": {
     "build": "node scripts/build.mjs",
-    "docs": "jsdoc -c jsdoc.json",
     "lint": "eslint .",
     "package": "node scripts/package.mjs",
-    "release": "node scripts/release.mjs && npm run build && npm run package",
-    "test": "playwright test"
+    "prepack": "npm run build",
+    "check:package": "publint --strict && attw --pack . --profile esm-only",
+    "test": "playwright test",
+    "test:consumers": "node test/consumers.mjs"
   },
   "repository": {
     "type": "git",
@@ -25,6 +37,8 @@
   "keywords": [
     "imagemap",
     "image-map",
+    "image map",
+    "area",
     "editor",
     "canvas"
   ],
@@ -33,13 +47,19 @@
   "bugs": {
     "url": "https://github.com/maschek/imgmap/issues"
   },
-  "homepage": "http://www.maschek.hu/imagemap/",
+  "homepage": "https://github.com/maschek/imgmap#readme",
+  "publishConfig": {
+    "access": "public"
+  },
   "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.6",
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.1",
     "archiver": "^8.0.0",
-    "esbuild": "^0.28.1",
-    "eslint": "^9.39.5",
-    "globals": "^17.7.0",
-    "jsdoc": "^4.0.5"
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "publint": "^0.3.25",
+    "typescript": "^7.1.2"
   }
 }

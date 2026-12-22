@@ -1,8 +1,8 @@
 /**
  *	Test configuration - run with `npm test`.
  *
- *	The source is tested in all three browser engines. imgmap_packed.js, which is
- *	what users actually ship, gets the same tests in Chromium.
+ *	The script build is tested in all three browser engines, the ES modules in
+ *	Chromium. Run `npm run build` first.
  */
 import { defineConfig, devices } from '@playwright/test';
 
@@ -19,6 +19,11 @@ export default defineConfig({
 		{ name: 'chromium', use: { ...devices['Desktop Chrome'] } },
 		{ name: 'firefox', use: { ...devices['Desktop Firefox'] } },
 		{ name: 'webkit', use: { ...devices['Desktop Safari'] } },
-		{ name: 'packed', use: { ...devices['Desktop Chrome'], library: 'imgmap_packed.js' } }
+		{
+			name: 'esm',
+			use: { ...devices['Desktop Chrome'], build: 'esm' },
+			// these two are about finding files next to the script tag
+			grepInvert: /has sensible defaults|falls back to English when the language file is missing/
+		}
 	]
 });

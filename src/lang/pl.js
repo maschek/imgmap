@@ -1,6 +1,7 @@
 //polish string resources - Rafał P. Kowalski
 
-var imgmapStrings = {
+/** @type {Partial<typeof import('./en.js').default>} */
+export default {
 
 READY                   : 'Gotowe',
 PREVIEW_MODE            : 'Tryb podglądu. Przetestuj swój image map.',
@@ -35,4 +36,3 @@ ERR_EXCANVAS_LOAD       : 'Biblioteka Excanvas nie została poprawnie załadowan
 ERR_INVALID_COORDS      : 'Nieprawidłowe współrzędne.'
 
 };
-//alert('lang loaded');

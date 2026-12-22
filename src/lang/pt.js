@@ -1,6 +1,7 @@
 //portuguese string resources - Joao Felipe Ferreira
 
-var imgmapStrings = {
+/** @type {Partial<typeof import('./en.js').default>} */
+export default {
 
 READY                   : 'Pronto',
 PREVIEW_MODE            : 'Modo previsão. Teste a sua imagem.',
@@ -35,4 +36,3 @@ ERR_EXCANVAS_LOAD       : 'Excanvas não carregada correctamente. Tente refresca
 ERR_INVALID_COORDS      : 'Coordenadas inválidas.'
 
 };
-//alert('lang loaded');

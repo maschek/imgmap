@@ -258,7 +258,7 @@ function gui_input_change(e) {
 	if (obj.name == 'img_shape') {
 		if (myimgmap.areas[id].shape != obj.value && myimgmap.areas[id].shape != 'undefined') {
 			//shape changed, adjust coords intelligently inside _normCoords
-			var coords = '';
+			var coords;
 			if (props[id]) {
 				coords  =  props[id].getElementsByTagName('input')[2].value;
 			}
@@ -647,7 +647,6 @@ function gui_outputChanged() {
 		}
 		if (others) {
 			if (!confirm('CSS maps only support rectangles. Are you sure you want to transform all your areas to rectangles?')) {
-				output = outputmode;
 				return false;
 			}
 			else {
@@ -665,7 +664,6 @@ function gui_outputChanged() {
 			}
 		}
 		else if (myimgmap.areas.length > 0 && !confirm('CSS maps only support rectangles. Are you sure you want to use this output mode?')) {
-			output = outputmode;
 			return false;
 		}
 		temp = 'This is the generated image map HTML + CSS code. ';
