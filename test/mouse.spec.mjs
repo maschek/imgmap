@@ -98,7 +98,7 @@ test.describe('editing', () => {
 	test('does not move an area out of the image', async ({ editor }) => {
 		await editor.setMap(RECT);
 		await editor.drag([150, 140], [10, 140]);
-		await expectNear(editor, [100, 100, 200, 180]);
+		await expectNear(editor, [0, 100, 100, 180]);
 	});
 
 	test('fires move and resize callbacks', async ({ editor }) => {

@@ -1938,6 +1938,10 @@ imgmap.prototype.img_mousemove = function(e) {
 	var xdiff;
 	var ydiff;
 	var diff;
+	//keep a moved area inside the image, but let it stay outside if it started there
+	var limit = function(value, start, min, max) {
+		return Math.max(Math.min(start, min), Math.min(Math.max(start, max), value));
+	};
 
 	if (this.viewmode === 1) {return;}//exit if preview mode
 	var off = this._getPicOffset();
@@ -2018,20 +2022,16 @@ imgmap.prototype.img_mousemove = function(e) {
 	}
 	else if (this.is_drawing == this.DM_RECTANGLE_MOVE || this.is_drawing == this.DM_SQUARE_MOVE) {
 		this.fireEvent('onMoveArea', this.currentid);
-		x = x - this.memory[this.currentid].rdownx;
-		y = y - this.memory[this.currentid].rdowny;
-		if (x + width > off.x + this.pic.width || y + height > off.y + this.pic.height) {return;}
-		if (x < off.x || y < off.y) {return;}
+		x = limit(x - this.memory[this.currentid].rdownx, left, off.x, off.x + this.pic.width - width);
+		y = limit(y - this.memory[this.currentid].rdowny, top, off.y, off.y + this.pic.height - height);
 		//this.log(x + ' - '+width+ '+'+this.memory[this.currentid].rdownx +'='+xdiff );
-		this.areas[this.currentid].style.left = x + 1 + 'px';
-		this.areas[this.currentid].style.top  = y + 1 + 'px';
+		this.areas[this.currentid].style.left = x + 'px';
+		this.areas[this.currentid].style.top  = y + 'px';
 	}
 	else if (this.is_drawing == this.DM_POLYGON_MOVE || this.is_drawing == this.DM_BEZIER_MOVE) {
 		this.fireEvent('onMoveArea', this.currentid);
-		x = x - this.memory[this.currentid].rdownx;
-		y = y - this.memory[this.currentid].rdowny;
-		if (x + width > off.x + this.pic.width || y + height > off.y + this.pic.height) {return;}
-		if (x < off.x || y < off.y) {return;}
+		x = limit(x - this.memory[this.currentid].rdownx, left, off.x, off.x + this.pic.width - width);
+		y = limit(y - this.memory[this.currentid].rdowny, top, off.y, off.y + this.pic.height - height);
 		xdiff = x - left;
 		ydiff = y - top;
 		if (this.areas[this.currentid].xpoints) {
@@ -2448,7 +2448,7 @@ imgmap.prototype.area_mousemove = function(e) {
 			return;
 		}
 		//moved here from mousedown
-		if (xdiff < 6 && ydiff > 6) {
+		if (resizable && xdiff < 6 && ydiff > 6) {
 			//move left
 			if (this.areas[this.currentid].shape == 'circle') {
 				this.is_drawing = this.DM_SQUARE_RESIZE_LEFT;
@@ -2459,7 +2459,7 @@ imgmap.prototype.area_mousemove = function(e) {
 				this.statusMessage(this.strings.RECTANGLE_RESIZE_LEFT);
 			}
 		}
-		else if (xdiff > parseInt(this.areas[this.currentid].style.width, 10) - 6  && ydiff > 6) {
+		else if (resizable && xdiff > parseInt(this.areas[this.currentid].style.width, 10) - 6  && ydiff > 6) {
 			//move right
 			if (this.areas[this.currentid].shape == 'circle') {
 				this.is_drawing = this.DM_SQUARE_RESIZE_RIGHT;
@@ -2470,7 +2470,7 @@ imgmap.prototype.area_mousemove = function(e) {
 				this.statusMessage(this.strings.RECTANGLE_RESIZE_RIGHT);
 			}
 		}
-		else if (xdiff > 6 && ydiff < 6) {
+		else if (resizable && xdiff > 6 && ydiff < 6) {
 			//move top
 			if (this.areas[this.currentid].shape == 'circle') {
 				this.is_drawing = this.DM_SQUARE_RESIZE_TOP;
@@ -2481,7 +2481,7 @@ imgmap.prototype.area_mousemove = function(e) {
 				this.statusMessage(this.strings.RECTANGLE_RESIZE_TOP);
 			}
 		}
-		else if (ydiff > parseInt(this.areas[this.currentid].style.height, 10) - 6  && xdiff > 6) {
+		else if (resizable && ydiff > parseInt(this.areas[this.currentid].style.height, 10) - 6  && xdiff > 6) {
 			//move bottom
 			if (this.areas[this.currentid].shape == 'circle') {
 				this.is_drawing = this.DM_SQUARE_RESIZE_BOTTOM;

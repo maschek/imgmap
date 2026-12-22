@@ -1,0 +1,104 @@
+/**
+ *	Moving areas by dragging them.
+ */
+import { test, expect } from './helpers.mjs';
+
+/** Draws a polygon by hand and returns its coordinates. */
+async function drawPoly(editor, points) {
+	await editor.set('nextShape', 'poly');
+	for (const point of points.slice(0, -1)) { await editor.click(...point); }
+	await editor.page.keyboard.down('Shift');
+	await editor.click(...points[points.length - 1]);
+	await editor.page.keyboard.up('Shift');
+	return (await editor.coords())[0];
+}
+
+/** Drags in small steps, like a real mouse does. */
+async function dragSlowly(editor, [x1, y1], [x2, y2], steps = 20) {
+	await editor.move(x1, y1);
+	await editor.page.mouse.down();
+	for (let i = 1; i <= steps; i++) {
+		await editor.move(x1 + Math.round((x2 - x1) * i / steps), y1 + Math.round((y2 - y1) * i / steps));
+	}
+	await editor.page.mouse.up();
+}
+
+/** The distance of every point from the original, which has to be the same. */
+function shift(before, after) {
+	const [a, b] = [before, after].map((c) => c.split(',').map(Number));
+	expect(b).toHaveLength(a.length);
+	const d = b.map((v, i) => v - a[i]);
+	d.forEach((v, i) => expect(v, `${before} -> ${after}`).toBe(d[i % 2]));
+	return d.slice(0, 2);
+}
+
+/** Dragging starts with the first mousemove, so its distance may be missing. */
+function expectShift(before, after, [x, y], tolerance = 3) {
+	const [dx, dy] = shift(before, after);
+	expect(Math.abs(dx - x), `${before} -> ${after}`).toBeLessThanOrEqual(tolerance);
+	expect(Math.abs(dy - y), `${before} -> ${after}`).toBeLessThanOrEqual(tolerance);
+}
+
+test.describe('moving', () => {
+	test('a polygon drawn by hand, repeatedly', async ({ editor }) => {
+		let before = await drawPoly(editor, [[100, 100], [200, 110], [190, 200], [110, 190]]);
+		let at = [150, 150];
+		for (const [dx, dy] of [[40, 20], [-30, 40], [60, -50], [-40, -30]]) {
+			const to = [at[0] + dx, at[1] + dy];
+			await dragSlowly(editor, at, to);
+			const after = (await editor.coords())[0];
+			expectShift(before, after, [dx, dy]);
+			before = after;
+			at = to;
+		}
+	});
+
+	test('a polygon that is zoomed', async ({ editor, page }) => {
+		const before = await drawPoly(editor, [[60, 60], [120, 60], [120, 120], [60, 120]]);
+		await page.evaluate(() => {
+			window.editor.pic.width *= 2;
+			window.editor.pic.height *= 2;
+			window.editor.scaleAllAreas(2);
+		});
+		await dragSlowly(editor, [180, 180], [260, 240]);
+		expectShift(before, (await editor.coords())[0], [40, 30]);
+	});
+
+	// the image is 700x396
+	for (const [name, points, from, to, expected] of [
+		['along the top edge', [[100, 0], [200, 0], [150, 90]], [150, 30], [190, 26], [40, 0]],
+		['along the left edge', [[0, 100], [90, 150], [0, 200]], [30, 150], [26, 190], [0, 40]],
+		['along the bottom edge', [[100, 395], [200, 395], [150, 300]], [150, 370], [190, 376], [40, 1]],
+		['as high as the image', [[100, 0], [200, 0], [200, 395], [100, 395]], [150, 200], [190, 206], [40, 1]],
+		['beyond the edge', [[100, 100], [200, 100], [150, 180]], [150, 130], [30, 130], [-100, 0]]
+	]) {
+		test(`a polygon ${name}`, async ({ editor }) => {
+			const before = await drawPoly(editor, points);
+			await dragSlowly(editor, from, to);
+			expectShift(before, (await editor.coords())[0], expected);
+		});
+	}
+
+	test('a polygon that reaches out of the image', async ({ editor }) => {
+		const before = '630,100,730,100,680,180';
+		await editor.setMap(`<area shape="poly" coords="${before}">`);
+		await dragSlowly(editor, [670, 130], [660, 150]);
+		expectShift(before, (await editor.coords())[0], [-10, 20]);
+	});
+
+	test('a thin polygon', async ({ editor }) => {
+		const before = '100,100,110,100,105,200';
+		await editor.setMap(`<area shape="poly" coords="${before}">`);
+		await dragSlowly(editor, [105, 130], [105, 170], 40);
+		expectShift(before, (await editor.coords())[0], [0, 40]);
+	});
+
+	test('a rect back and forth does not make it drift', async ({ editor }) => {
+		await editor.setMap('<area shape="rect" coords="100,100,200,180">');
+		for (let i = 0; i < 4; i++) {
+			await editor.drag([150, 140], [170, 160]);
+			await editor.drag([170, 160], [151, 140]);
+		}
+		expectShift('100,100,200,180', (await editor.coords())[0], [0, 0], 4);
+	});
+});
