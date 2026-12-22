@@ -144,3 +144,18 @@ test.describe('position', () => {
 		expect(await seenAt(page, 1)).toEqual([50, 50]);
 	});
 });
+
+test('polygon and bezier points are recorded where they are clicked', async ({ editor, page }) => {
+	for (const shape of ['poly', 'bezier1']) {
+		await editor.set('nextShape', shape);
+		await editor.click(3, 2);
+		await editor.click(90, 2);
+		await editor.click(90, 80);
+		await page.keyboard.down('Shift');
+		await editor.click(3, 80);
+		await page.keyboard.up('Shift');
+		expect((await editor.coords())[0]).toBe('3,2,90,2,90,80,3,80');
+		await editor.call('removeAllAreas');
+		await editor.call('addNewArea');
+	}
+});

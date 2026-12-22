@@ -1705,7 +1705,7 @@ imgmap.prototype._repaint = function(area, color, x, y) {
 			}
 			if (this.is_drawing == this.DM_POLYGON_DRAW || this.is_drawing == this.DM_POLYGON_LASTDRAW) {
 				//only draw to the current position if not moving
-				ctx.lineTo(x - left - 5 , y - top - 5);
+				ctx.lineTo(x - left, y - top);
 			}
 			ctx.lineTo(area.xpoints[0] - left , area.ypoints[0] - top);
 			ctx.stroke();
@@ -1738,11 +1738,11 @@ imgmap.prototype._repaint = function(area, color, x, y) {
 				//only draw to the current position if not moving
 				if (area.xpoints.length % 2 === 0 && area.xpoints.length > 1) {
 					//drawing point - draw a curve to it using the previous control point
-					ctx.quadraticCurveTo(area.xpoints[area.xpoints.length - 1] - left - 5 , area.ypoints[area.ypoints.length - 1] - top - 5, x - left - 5 , y - top - 5);
+					ctx.quadraticCurveTo(area.xpoints[area.xpoints.length - 1] - left, area.ypoints[area.ypoints.length - 1] - top, x - left, y - top);
 				}
 				else {
 					//control point - simply draw a line to it
-					ctx.lineTo(x - left - 5 , y - top - 5);
+					ctx.lineTo(x - left, y - top);
 				}
 			}
 			//close area by drawing a line to the first point
@@ -2247,8 +2247,8 @@ imgmap.prototype.img_mousedown = function(e) {
 	//this.statusMessage(x + ' - ' + y + ': ' + this.props[this.currentid].getElementsByTagName('select')[0].value);
 	if (this.is_drawing == this.DM_POLYGON_DRAW || this.is_drawing == this.DM_BEZIER_DRAW) {
 		//its not finish state yet
-		this.areas[this.currentid].xpoints[this.areas[this.currentid].xpoints.length] = x - 5;
-		this.areas[this.currentid].ypoints[this.areas[this.currentid].ypoints.length] = y - 5;
+		this.areas[this.currentid].xpoints[this.areas[this.currentid].xpoints.length] = x;
+		this.areas[this.currentid].ypoints[this.areas[this.currentid].ypoints.length] = y;
 		this.memory[this.currentid].downx  = x;
 		this.memory[this.currentid].downy  = y;
 		return;
@@ -2257,8 +2257,8 @@ imgmap.prototype.img_mousedown = function(e) {
 		//finish any other state
 		if (this.is_drawing == this.DM_POLYGON_LASTDRAW || this.is_drawing == this.DM_BEZIER_LASTDRAW) {
 			//add last controlpoint and update coords
-			this.areas[this.currentid].xpoints[this.areas[this.currentid].xpoints.length] = x - 5;
-			this.areas[this.currentid].ypoints[this.areas[this.currentid].ypoints.length] = y - 5;
+			this.areas[this.currentid].xpoints[this.areas[this.currentid].xpoints.length] = x;
+			this.areas[this.currentid].ypoints[this.areas[this.currentid].ypoints.length] = y;
 			this._updatecoords(this.currentid);
 			this.is_drawing = 0;
 			this._polygonshrink(this.areas[this.currentid]);

@@ -207,7 +207,7 @@ test.describe('example1 GUI', () => {
 		await gui.polygon(200, 50);
 		expect(await gui.areas()).toMatchObject([
 			{ shape: 'poly', coords: '50,50,50,100,100,100,100,50' },
-			{ shape: 'poly', coords: '200,50,225,45,225,75' }
+			{ shape: 'poly', coords: '200,50,230,50,230,80' }
 		]);
 	});
 
@@ -218,7 +218,7 @@ test.describe('example1 GUI', () => {
 		await gui.polygon(200, 50);
 		expect(await gui.areas()).toMatchObject([
 			{ shape: 'rect', coords: '50,50,100,100' },
-			{ shape: 'poly', coords: '200,50,225,45,225,75' }
+			{ shape: 'poly', coords: '200,50,230,50,230,80' }
 		]);
 	});
 

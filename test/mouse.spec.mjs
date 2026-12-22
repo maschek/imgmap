@@ -49,8 +49,7 @@ test.describe('drawing', () => {
 		await editor.click(60, 150);
 		await page.keyboard.up('Shift');
 		expect(await editor.get('is_drawing')).toBe(0);
-		// every point but the first is recorded 5px up and left of the click
-		expect(await editor.coords()).toEqual(['50,50,145,45,145,145,55,145']);
+		expect(await editor.coords()).toEqual(['50,50,150,50,150,150,60,150']);
 	});
 
 	test('a new pending area follows each finished one', async ({ editor }) => {

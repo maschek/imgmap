@@ -248,11 +248,11 @@ test.describe('zooming with an unfinished area', () => {
 		await editor.click(51, 50);
 		await editor.click(156, 50);
 		await zoom(editor, 2);
-		expect(await editor.coords()).toEqual(['51,50,151,45']);
+		expect(await editor.coords()).toEqual(['51,50,156,50']);
 		await page.keyboard.down('Shift');
 		await editor.click(305, 305);
 		await page.keyboard.up('Shift');
-		expect(await editor.coords()).toEqual(['51,50,151,45,150,150']);
+		expect(await editor.coords()).toEqual(['51,50,156,50,153,153']);
 	});
 
 	test('a rect that was only just started has no size', async ({ editor }) => {
