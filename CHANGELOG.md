@@ -38,6 +38,7 @@ Unreleased
   * Added config option `drag_draw` (default `false`, on in example 1): rects and circles can also be drawn by press - drag - release (#12).
   * Polygons can be reshaped by dragging their vertices (#75).
   * Areas react to the mouse by their true shape instead of their bounding rectangle, so new areas can be started in the empty corners of others (#22).
+  * New config options `line_width`, `draw_border_style`, `norm_border_style`, `highlight_border_style`, `CL_DRAW_FILL`, `CL_NORM_FILL` and `CL_HIGHLIGHT_FILL` to customize outlines and fills (#24).
 
 Version 2.2
   * Updated excanvas to [r3](https://code.google.com/p/imgmap/source/detail?r=3) - should solve IE8 problems

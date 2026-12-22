@@ -200,6 +200,21 @@ function imgmap(config) {
 	this.config.CL_HIGHLIGHT_BG    = '#fff';
 	this.config.CL_KNOB            = '#555';
 
+	//fill color of the shapes themselves, empty for no fill
+	//(the CL_*_BG colors above fill the whole bounding box, set those to transparent to see only the shape)
+	this.config.CL_DRAW_FILL       = '';
+	this.config.CL_NORM_FILL       = '';
+	this.config.CL_HIGHLIGHT_FILL  = '';
+
+	this.config.line_width         = 1;
+	//width of the shape outlines in pixels, 0 for no outline
+	this.config.draw_border_style      = 'dotted';
+	//the css border style of rectangles and bounding boxes while drawing, moving or resizing
+	this.config.norm_border_style      = 'solid';
+	//the css border style of rectangles and bounding boxes while relaxed
+	this.config.highlight_border_style = 'solid';
+	//the css border style of rectangles and bounding boxes while highlighted
+
 	this.config.bounding_box       = true;
 	this.config.label              = '%n';
 	//the format string of the area labels - possible values: %n - number, %c - coords, %h - href, %a - alt, %t - title
@@ -1363,6 +1378,7 @@ imgmap.prototype.relaxArea = function(id) {
 	this.fireEvent('onRelaxArea', id);
 	this._setBorder(id, 'NORM');
 	this._setopacity(this.areas[id], this.config.CL_NORM_BG, this.config.norm_opacity);
+	this._repaint(this.areas[id], this.config.CL_NORM_SHAPE);
 };
 
 
@@ -1392,9 +1408,14 @@ imgmap.prototype.relaxAllAreas = function() {
  *	@since	2.1
  */
 imgmap.prototype._setBorder = function(id, style) {
+	//repaint needs this to select the fill color
+	this.areas[id].drawstyle = style;
+	//the border is the outline of rectangles, wide ones have to grow outwards to keep the inside in place
+	var width = (this.areas[id].shape == 'rect') ? this.config.line_width : 1;
+	this.areas[id].style.margin = (width > 1) ? (1 - width) + 'px' : '';
 	if (this.areas[id].shape == 'rect' || this.config.bounding_box) {
-		this.areas[id].style.borderWidth = '1px';
-		this.areas[id].style.borderStyle = (style == 'DRAW' ? 'dotted' : 'solid');
+		this.areas[id].style.borderWidth = width + 'px';
+		this.areas[id].style.borderStyle = this.config[style.toLowerCase() + '_border_style'];
 		this.areas[id].style.borderColor = this.config['CL_' + style + '_' + (this.areas[id].shape == 'rect' ? 'SHAPE' : 'BOX')];
 	}
 	else {
@@ -1659,6 +1680,36 @@ imgmap.prototype._repaintAll = function() {
 
 
 /**
+ *	Get the fill color of an area, according to its current style.
+ *	@param	area	The area object.
+ *	@return	The color, empty for no fill.
+ */
+imgmap.prototype._getFill = function(area) {
+	return this.config['CL_' + (area.drawstyle || 'NORM') + '_FILL'];
+};
+
+
+/**
+ *	Fills and outlines the current path of a canvas according to config.
+ *	@param	ctx	The canvas context.
+ *	@param	area	The area object.
+ *	@param	color	Color of the outline.
+ */
+imgmap.prototype._paintPath = function(ctx, area, color) {
+	var fill = this._getFill(area);
+	if (fill) {
+		ctx.fillStyle = fill;
+		ctx.fill();
+	}
+	if (this.config.line_width > 0) {
+		ctx.lineWidth   = this.config.line_width;
+		ctx.strokeStyle = color;
+		ctx.stroke();
+	}
+};
+
+
+/**
  *	Repaints the actual canvas content.
  *	This is the only canvas drawing magic that is happening.
  *	In fact rectangles will not have any canvas content, just a normal css border.
@@ -1686,11 +1737,12 @@ imgmap.prototype._repaint = function(area, color, x, y) {
 		ctx.clearRect(0, 0, width, width);
 		//draw circle
 		ctx.beginPath();
-		ctx.strokeStyle = color;
-		ctx.arc(radius, radius, radius, 0, Math.PI*2, 0);
-		ctx.stroke();
+		//wide lines need a smaller radius to fit in the canvas
+		ctx.arc(radius, radius, Math.max(radius - Math.max(this.config.line_width - 1, 0)/2, 0), 0, Math.PI*2, 0);
+		this._paintPath(ctx, area, color);
 		ctx.closePath();
 		//draw center
+		ctx.lineWidth   = 1;
 		ctx.strokeStyle = this.config.CL_KNOB;
 		ctx.strokeRect(radius, radius, 1, 1);
 		//put label
@@ -1698,6 +1750,7 @@ imgmap.prototype._repaint = function(area, color, x, y) {
 		this._puthint(area.aid);
 	}
 	else if (area.shape == 'rect') {
+		if (this._getFill(area)) {area.style.backgroundColor = this._getFill(area);}
 		//put label
 		this._putlabel(area.aid);
 		this._puthint(area.aid);
@@ -1714,7 +1767,6 @@ imgmap.prototype._repaint = function(area, color, x, y) {
 			ctx.clearRect(0, 0, width, height);
 			//draw polygon
 			ctx.beginPath();
-			ctx.strokeStyle = color;
 			ctx.moveTo(area.xpoints[0] - left, area.ypoints[0] - top);
 			for (i = 1, le = area.xpoints.length; i < le; i++) {
 				ctx.lineTo(area.xpoints[i] - left , area.ypoints[i] - top);
@@ -1724,7 +1776,7 @@ imgmap.prototype._repaint = function(area, color, x, y) {
 				ctx.lineTo(x - left, y - top);
 			}
 			ctx.lineTo(area.xpoints[0] - left , area.ypoints[0] - top);
-			ctx.stroke();
+			this._paintPath(ctx, area, color);
 			ctx.closePath();
 		}
 		//put label
@@ -1743,7 +1795,6 @@ imgmap.prototype._repaint = function(area, color, x, y) {
 			ctx.clearRect(0, 0, width, height);
 			//draw bezier1 (every second point is control point)
 			ctx.beginPath();
-			ctx.strokeStyle = color;
 			//move to the beginning position
 			ctx.moveTo(area.xpoints[0] - left, area.ypoints[0] - top);
 			//draw previous points - use every second point only
@@ -1763,7 +1814,7 @@ imgmap.prototype._repaint = function(area, color, x, y) {
 			}
 			//close area by drawing a line to the first point
 			ctx.lineTo(area.xpoints[0] - left , area.ypoints[0] - top);
-			ctx.stroke();
+			this._paintPath(ctx, area, color);
 			ctx.closePath();
 		}
 		//put label
@@ -2496,9 +2547,11 @@ imgmap.prototype._getAreaPoint = function(e, target, area) {
 		e.layerX = e.offsetX;
 		e.layerY = e.offsetY;
 	}
+	//leave out the part of the border that is over 1px, see _setBorder
+	var wide = Math.max(area.clientLeft - 1, 0);
 	return {
-		x: ((this.isMSIE) ? (window.event.offsetX) : (e.layerX)) + target.offsetLeft - area.offsetLeft,
-		y: ((this.isMSIE) ? (window.event.offsetY) : (e.layerY)) + target.offsetTop  - area.offsetTop
+		x: ((this.isMSIE) ? (window.event.offsetX) : (e.layerX)) + target.offsetLeft - area.offsetLeft - wide,
+		y: ((this.isMSIE) ? (window.event.offsetY) : (e.layerY)) + target.offsetTop  - area.offsetTop  - wide
 	};
 };
 
@@ -2519,8 +2572,9 @@ imgmap.prototype._isInShape = function(area, x, y, tolerance) {
 		return Math.sqrt(Math.pow(x - width/2, 2) + Math.pow(y - height/2, 2)) <= width/2 + tolerance;
 	}
 	if ((area.shape != 'poly' && area.shape != 'bezier1') || !area.xpoints) {
-		//rectangle - 2px is the border
-		return x >= 0 && y >= 0 && x <= width + 2 && y <= height + 2;
+		//rectangle - 2px is the border, which might be wider
+		var wide = Math.max(area.clientLeft - 1, 0);
+		return x >= -wide && y >= -wide && x <= width + 2 + wide && y <= height + 2 + wide;
 	}
 	x+= parseInt(area.style.left, 10);
 	y+= parseInt(area.style.top, 10);
@@ -2701,8 +2755,9 @@ imgmap.prototype.area_mousemove = function(e) {
 		if (dragged && this.viewmode !== 1) {
 			//about to drag - might be covered by the target, or grabbed slightly outside
 			point = this._getAreaPoint(e, target, dragged);
-			if (point.x < -6 || point.x > dragged.offsetWidth  + 6 ||
-				point.y < -6 || point.y > dragged.offsetHeight + 6) {return;}
+			var reach = 6 + dragged.clientLeft;
+			if (point.x < -reach || point.x > dragged.offsetWidth  + reach ||
+				point.y < -reach || point.y > dragged.offsetHeight + reach) {return;}
 			obj = dragged;
 		}
 		else {

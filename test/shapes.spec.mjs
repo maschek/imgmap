@@ -199,3 +199,99 @@ test.describe('hit testing', () => {
 		await expect(area).toHaveCSS('opacity', '0.5');
 	});
 });
+
+test.describe('styling', () => {
+	/** RGBA of a canvas pixel, in image coordinates. */
+	const pixel = (page, id, x, y) => page.evaluate(([id, x, y]) => {
+		const area = window.editor.areas[id];
+		const ctx = area.getContext('2d');
+		return [...ctx.getImageData(x - parseInt(area.style.left, 10), y - parseInt(area.style.top, 10), 1, 1).data];
+	}, [id, x, y]);
+	const css = (page, id, name) => page.evaluate(([id, name]) =>
+		getComputedStyle(window.editor.areas[id])[name], [id, name]);
+	const ALL = `<area shape="rect" coords="20,20,80,60">${TRIANGLE}<area shape="circle" coords="300,150,40">`;
+	const GREEN = [0, 255, 0, 255];
+	const BLUE = [0, 0, 255, 255];
+
+	test('looks as before by default', async ({ editor, page }) => {
+		await editor.setMap(ALL);
+		for (const id of [0, 1, 2]) {
+			expect(await css(page, id, 'borderTopWidth')).toBe('1px');
+			expect(await css(page, id, 'borderTopStyle')).toBe('solid');
+			expect(await css(page, id, 'marginLeft')).toBe('0px');
+			expect(await css(page, id, 'backgroundColor')).toBe('rgb(255, 255, 255)');
+		}
+		expect(await pixel(page, 1, 150, 130)).toEqual([0, 0, 0, 0]);
+		expect(await pixel(page, 2, 320, 150)).toEqual([0, 0, 0, 0]);
+		await editor.move(50, 40);
+		await page.mouse.down();
+		await editor.move(51, 40);
+		expect(await css(page, 0, 'borderTopStyle')).toBe('dotted');
+		await page.mouse.up();
+	});
+
+	test('fills only the shapes, following their state', async ({ editor, page }) => {
+		await editor.open({ CL_NORM_FILL: '#0f0', CL_HIGHLIGHT_FILL: '#00f', CL_DRAW_FILL: '#f00' });
+		await editor.setMap(ALL);
+		expect(await css(page, 0, 'backgroundColor')).toBe('rgb(0, 255, 0)');
+		expect(await pixel(page, 1, 150, 130)).toEqual(GREEN);
+		expect(await pixel(page, 1, 105, 170)).toEqual([0, 0, 0, 0]);
+		expect(await pixel(page, 2, 320, 150)).toEqual(GREEN);
+		await editor.move(150, 130);
+		expect(await pixel(page, 1, 150, 130)).toEqual(BLUE);
+		await page.mouse.down();
+		await editor.move(151, 130);
+		await editor.move(152, 130);
+		expect(await pixel(page, 1, 150, 130)).toEqual([255, 0, 0, 255]);
+		await page.mouse.up();
+		expect(await pixel(page, 1, 150, 130)).toEqual(GREEN);
+	});
+
+	test('line width applies to every shape', async ({ editor, page }) => {
+		await editor.open({ line_width: 7, CL_NORM_SHAPE: '#0f0' });
+		await editor.setMap(ALL);
+		expect(await css(page, 0, 'borderTopWidth')).toBe('7px');
+		expect(await css(page, 1, 'borderTopWidth')).toBe('1px');// bounding box
+		expect(await pixel(page, 1, 150, 102)).toEqual(GREEN);
+		expect(await pixel(page, 2, 264, 149)).toEqual(GREEN);
+		expect(await editor.coords()).toEqual(['20,20,80,60', '100,100,200,100,150,180', '300,150,40']);
+	});
+
+	test('line width can be zero', async ({ editor, page }) => {
+		await editor.open({ line_width: 0, CL_NORM_SHAPE: '#0f0' });
+		await editor.setMap(ALL);
+		expect(await css(page, 0, 'borderTopWidth')).toBe('0px');
+		expect(await pixel(page, 1, 150, 100)).toEqual([0, 0, 0, 0]);
+	});
+
+	test('wide borders do not affect editing', async ({ editor, page }) => {
+		const results = [];
+		for (const line_width of [1, 9]) {
+			await editor.open({ line_width });
+			await editor.setMap('<area shape="rect" coords="100,100,200,180">');
+			await editor.drag([150, 140], [170, 150]);
+			await editor.drag([122, 150], [92, 150]);
+			results.push(await editor.coords());
+		}
+		expect(results[1]).toEqual(results[0]);
+		// the outer edge of the border still belongs to the rectangle
+		const left = (await editor.areas())[0].box[0];
+		await editor.clearEvents();
+		await page.mouse.move(0, 0);
+		await editor.click(left - 7, 150);
+		expect(await editor.events('onSelectArea')).toEqual([0]);
+	});
+
+	test('border styles are configurable per state', async ({ editor, page }) => {
+		await editor.open({ norm_border_style: 'dashed', highlight_border_style: 'double', draw_border_style: 'solid' });
+		await editor.setMap(ALL);
+		expect(await css(page, 0, 'borderTopStyle')).toBe('dashed');
+		expect(await css(page, 1, 'borderTopStyle')).toBe('dashed');
+		await editor.move(50, 40);
+		expect(await css(page, 0, 'borderTopStyle')).toBe('double');
+		await page.mouse.down();
+		await editor.move(51, 40);
+		expect(await css(page, 0, 'borderTopStyle')).toBe('solid');
+		await page.mouse.up();
+	});
+});
