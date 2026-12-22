@@ -449,3 +449,18 @@ test.describe('undo', () => {
 		await expect.poll(() => gui.areas()).toEqual(before);
 	});
 });
+
+for (const id of ['form_container', 'pic_container']) {
+	test(`the height of #${id} can be changed by dragging its corner`, async ({ gui, page, browserName }) => {
+		test.skip(browserName === 'webkit', 'the WebKit build of Playwright does not resize any element this way');
+		const panel = page.locator(`#${id}`);
+		const box = await panel.boundingBox();
+		await page.mouse.move(box.x + box.width - 4, box.y + box.height - 4);
+		await page.mouse.down();
+		await page.mouse.move(box.x + box.width - 4, box.y + box.height + 40);
+		await page.mouse.move(box.x + box.width - 4, box.y + box.height + 96);
+		await page.mouse.up();
+		expect((await panel.boundingBox()).height).toBeCloseTo(box.height + 100, -1);
+		expect(await gui.areas()).toEqual([]);
+	});
+}
