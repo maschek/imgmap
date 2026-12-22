@@ -53,7 +53,7 @@ You can download the latest release on the project's github page:
 https://github.com/maschek/imgmap/releases/latest
 
 # Usage
-**Version 3 is in development and not on npm yet.** For now use the latest 2.x release from the link above;
+**Version 3 is in development; try the alpha with `npm install @maschek/imgmap@next`.** For production use the latest 2.x release from the link above;
 it is maintained on the `2.x` branch.
 
 ```
