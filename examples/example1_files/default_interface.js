@@ -914,7 +914,8 @@ custom_callbacks : {
 	'onSelectArea'    : function(obj) {gui_selectArea(obj);}//to select form element when an area is clicked
 },
 pic_container: document.getElementById('pic_container'),
-bounding_box : false
+bounding_box : false,
+drag_draw : true//draw by dragging, too
 });
 
 //array of form elements

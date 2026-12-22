@@ -222,6 +222,8 @@ function imgmap(config) {
 	//whether loadImage appends a timestamp to the image url to bypass the browser cache
 	this.config.self_closing       = true;
 	//whether to close area tags as in XHTML (<area ... />) in the output, set to false for valid HTML 4
+	this.config.drag_draw          = false;
+	//also finish rects and circles by releasing the mouse button after dragging, not only by a second click
 	
 	//browser sniff
 	var ua = navigator.userAgent;
@@ -2217,6 +2219,28 @@ imgmap.prototype.img_mouseup = function(e) {
 		this.memory[this.currentid].downx  = x;
 		this.memory[this.currentid].downy  = y;
 	}
+	else if (this.config.drag_draw &&
+		(this.is_drawing == this.DM_RECTANGLE_DRAW || this.is_drawing == this.DM_SQUARE_DRAW)) {
+		//a press and release at nearly the same place is a click, the area gets finished by the next one
+		if (Math.min(Math.abs(x - this.memory[this.currentid].downx),
+			Math.abs(y - this.memory[this.currentid].downy)) > 5) {
+			this._finishDrawing();
+		}
+	}
+};
+
+
+/**
+ *	Finishes drawing the current area, and prepares for the next one.
+ */
+imgmap.prototype._finishDrawing = function() {
+	this.is_drawing = 0;
+	this.statusMessage(this.strings.READY);
+	this.relaxArea(this.currentid);
+	if (this.areas[this.currentid] == this._getLastArea()) {
+		//editor mode adds next area automatically
+		if (this.config.mode != "editor2") {this.addNewArea();}
+	}
 };
 
 
@@ -2266,14 +2290,7 @@ imgmap.prototype.img_mousedown = function(e) {
 			this.is_drawing = 0;
 			this._polygonshrink(this.areas[this.currentid]);
 		}
-		this.is_drawing = 0;
-		this.statusMessage(this.strings.READY);
-		this.relaxArea(this.currentid);
-		if (this.areas[this.currentid] == this._getLastArea()) {
-			//editor mode adds next area automatically
-			if (this.config.mode != "editor2") {this.addNewArea();}
-			return;
-		}
+		this._finishDrawing();
 		return;
 	}
 	

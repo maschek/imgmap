@@ -1,5 +1,5 @@
 /**
- *	Moving areas by dragging them.
+ *	Moving and drawing areas by dragging.
  */
 import { test, expect } from './helpers.mjs';
 
@@ -137,4 +137,69 @@ test.describe('dragging in the image', () => {
 			expect((await editor.coords())[0]).toBe('300,200,400,280');
 		});
 	}
+});
+
+test.describe('drawing by press - drag - release', () => {
+	const drawn = async (editor) => [await editor.get('is_drawing'), await editor.coords()];
+
+	test('is off by default', async ({ editor }) => {
+		await dragSlowly(editor, [50, 60], [150, 140]);
+		expect(await editor.get('is_drawing')).toBe(1);
+		await editor.click(170, 150);
+		expect(await drawn(editor)).toEqual([0, ['50,60,170,150']]);
+	});
+
+	for (const mode of ['editor', 'editor2']) {
+		test.describe(mode, () => {
+			test.beforeEach(({ editor }) => editor.open({ mode, drag_draw: true }));
+
+			test('rects, one after the other', async ({ editor }) => {
+				await dragSlowly(editor, [50, 60], [150, 140]);
+				expect(await drawn(editor)).toEqual([0, ['50,60,150,140']]);
+				await dragSlowly(editor, [400, 300], [300, 200]);
+				expect(await drawn(editor)).toEqual([0, ['50,60,150,140', '301,201,401,301']]);
+				// moving is not affected
+				await dragSlowly(editor, [100, 100], [130, 100]);
+				expect((await editor.coords())[0]).toMatch(/^(7[789]|80),60,/);
+				expect(await editor.areas()).toHaveLength(2);
+			});
+
+			test('circle', async ({ editor }) => {
+				await editor.set('nextShape', 'circle');
+				await dragSlowly(editor, [100, 100], [200, 200]);
+				expect(await editor.get('is_drawing')).toBe(0);
+				expect(await editor.areas()).toMatchObject([{ shape: 'circle', box: [100, 100, 100, 100] }]);
+			});
+
+			test('click - move - click still works', async ({ editor }) => {
+				// with a slightly unsteady hand
+				await dragSlowly(editor, [50, 60], [53, 64], 3);
+				expect(await editor.get('is_drawing')).toBe(1);
+				await editor.move(150, 140);
+				expect(await editor.get('is_drawing')).toBe(1);
+				await dragSlowly(editor, [150, 140], [170, 160]);
+				expect(await drawn(editor)).toEqual([0, ['50,60,150,140']]);
+			});
+
+			test('polygons are still drawn by clicking', async ({ editor }) => {
+				await editor.set('nextShape', 'poly');
+				await dragSlowly(editor, [50, 50], [150, 60]);
+				expect(await editor.get('is_drawing')).toBe(3);
+				await drawPoly(editor, [[150, 150], [50, 150]]);
+				expect(await drawn(editor)).toEqual([0, ['50,50,150,150,50,150']]);
+			});
+		});
+	}
+
+	test('releasing outside of the image leaves the area to be finished by a click', async ({ editor, page }) => {
+		await editor.open({ drag_draw: true });
+		await editor.move(600, 300);
+		await page.mouse.down();
+		await editor.move(650, 350);
+		await editor.move(750, 420);
+		await page.mouse.up();
+		expect(await editor.get('is_drawing')).toBe(1);
+		await editor.click(690, 390);
+		expect(await drawn(editor)).toEqual([0, ['600,300,690,390']]);
+	});
 });
