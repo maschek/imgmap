@@ -3,12 +3,16 @@
  *	release archive. Replaces the Ant "build_tiny", "build_tiny3", "build_fck",
  *	"build_xinha", "build_plugins" and "zipall" targets.
  *
+ *	Only files tracked by git are packaged, so local files lying around in the
+ *	working tree (.envrc, notes, ...) never end up in an archive.
+ *
  *	Files are streamed straight into the archives, so no temp/ directory is
  *	created or deleted along the way.
  *
  *	Usage: npm run package            (all plugins + release zip)
  *	       npm run package -- xinha   (only the named plugin(s))
  */
+import { execFileSync } from 'node:child_process';
 import { createWriteStream, existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, posix, relative, sep } from 'node:path';
@@ -26,7 +30,7 @@ function commonPayload(dest) {
 		['changelog', `${dest}/changelog`],
 		['license_GPL.txt', `${dest}/license_GPL.txt`]
 	];
-	for (const lang of readdirSync(root).filter((f) => /^lang_\w+\.js$/.test(f))) {
+	for (const lang of sourceFiles.filter((f) => /^lang_\w+\.js$/.test(f))) {
 		files.push([lang, `${dest}/jscripts/${lang}`]);
 	}
 	return files;
@@ -95,6 +99,18 @@ function walk(dir, base = dir) {
 	return out;
 }
 
+/**
+ *	The files to package from, relative to the root. An unpacked release has no
+ *	git repository; there, and only there, it is whatever is in the directory.
+ */
+function listSourceFiles() {
+	if (!existsSync(join(root, '.git'))) { return walk(root); }
+	return execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' })
+		.split('\0').filter(Boolean);
+}
+
+const sourceFiles = listSourceFiles();
+
 function createArchive(zipName) {
 	const archive = new ZipArchive({ zlib: { level: 9 } });
 	const outPath = join(root, zipName);
@@ -120,7 +136,9 @@ async function buildPlugin(plugin) {
 	}
 	const { archive, done } = createArchive(plugin.zip);
 
-	for (const rel of walk(srcDir)) {
+	const prefix = `${plugin.src}/`;
+	for (const file of sourceFiles.filter((f) => f.startsWith(prefix))) {
+		const rel = file.slice(prefix.length);
 		const rules = plugin.rewrites[rel];
 		if (rules) {
 			let content = readFileSync(join(srcDir, rel), 'utf8');
@@ -149,7 +167,7 @@ async function buildRelease() {
 	const zipName = `imgmap_${info.version}_${info.buildNumber}.zip`;
 	const { archive, done } = createArchive(zipName);
 
-	for (const rel of walk(root)) {
+	for (const rel of sourceFiles) {
 		if (RELEASE_EXCLUDES.some((re) => re.test(rel))) { continue; }
 		archive.file(join(root, rel), { name: rel });
 	}
