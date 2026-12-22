@@ -29,6 +29,7 @@ Unreleased
   * Example 1: the page no longer scrolls away from the image when a shape is finished, selected or deleted (#77).
   * Example 1: links open in a new tab (#72, #30).
   * Example 1: the map is saved automatically in the browser and restored on return. Changing the output type keeps bezier shapes and empty titles (#69, #30, #63).
+  * Example 1: added an undo button (#54).
 
 Version 2.2
   * Updated excanvas to [r3](https://code.google.com/p/imgmap/source/detail?r=3) - should solve IE8 problems

@@ -340,3 +340,112 @@ test('event handlers survive changing the output and a reload', async ({ gui, pa
 	await gui.ready();
 	await expect.poll(() => gui.html()).toContain('onclick="go(&quot;x&quot;)"');
 });
+
+test.describe('undo', () => {
+	const undo = (page) => page.locator('#b_undo').click();
+	/** Changes made in quick succession count as one, people are slower than that. */
+	const pause = (page) => page.waitForFunction(() => window.savetimer === null);
+
+	test.beforeEach(async ({ gui, page }) => {
+		await pause(page);
+		await gui.rect([20, 20], [80, 80]);
+		await pause(page);
+	});
+
+	test('goes back step by step', async ({ gui, page }) => {
+		const steps = [await gui.areas()];
+		const done = async () => { await pause(page); steps.push(await gui.areas()); };
+		await gui.drag([50, 50], [150, 150]);
+		await done();
+		await gui.fill(0, 'alt', 'say "hi"');
+		await done();
+		await gui.rect([300, 20], [380, 80]);
+		await done();
+		await gui.call('removeArea', 0);
+		await done();
+		await gui.setMap('<area shape="circle" coords="100,100,30" alt="x" target="">');
+		await done();
+		expect(new Set(steps.map((s) => JSON.stringify(s))).size).toBe(6);
+
+		const plain = (areas) => areas.map((a) => ({ ...a, id: null }));// ids start over
+		for (const step of steps.reverse().slice(1)) {
+			await undo(page);
+			expect(plain(await gui.areas())).toEqual(plain(step));
+			await pause(page);
+		}
+		await undo(page);
+		expect(await gui.areas()).toEqual([]);
+		await undo(page);// nothing left
+		await gui.rect([20, 20], [80, 80]);
+		expect(await gui.areas()).toHaveLength(1);
+	});
+
+	test('one drag is one step, however slow', async ({ gui, page }) => {
+		const before = await gui.coords();
+		await gui.move(50, 50);
+		await page.mouse.down();
+		for (let x = 51; x < 200; x += 40) {
+			await gui.move(x, 60);
+			await page.waitForTimeout(250);
+		}
+		await page.mouse.up();
+		expect(await gui.coords()).not.toEqual(before);
+		await undo(page);// at once
+		expect(await gui.coords()).toEqual(before);
+	});
+
+	test('cancels a drawing in progress', async ({ gui, page }) => {
+		const before = await gui.coords();
+		await gui.field(1, 'shape').selectOption('poly');
+		await gui.click(200, 100);
+		await gui.click(300, 100);
+		await gui.move(300, 200);
+		await undo(page);
+		expect(await gui.coords()).toEqual(before);
+		expect(await gui.get('is_drawing')).toBe(0);
+		await gui.move(350, 250);
+		expect(await gui.coords()).toEqual(before);
+	});
+
+	test('works when zoomed', async ({ gui, page }) => {
+		await page.locator('#dd_zoom').selectOption('2');
+		const before = await gui.areas();
+		expect(before[0].box[0]).toBe(40);
+		await gui.drag([100, 100], [140, 140]);
+		await undo(page);
+		expect(await gui.areas()).toEqual(before);
+	});
+
+	test('brings back the previous image', async ({ gui, page }) => {
+		const before = await gui.areas();
+		await gui.loadImage('example_files/sample2.jpg');
+		await pause(page);
+		await undo(page);
+		await expect.poll(() => gui.areas()).toEqual(before);
+		expect(await page.locator('#pic_container > img').getAttribute('src')).toContain('sample1.jpg');
+		await undo(page);
+		expect(await gui.areas()).toEqual([]);
+	});
+
+	test('takes back turning shapes into rectangles for CSS', async ({ gui, page }) => {
+		await gui.setMap('<area shape="circle" coords="100,100,30">');
+		await pause(page);
+		page.on('dialog', (dialog) => dialog.accept());
+		await page.locator('#dd_output').selectOption('css');
+		await pause(page);
+		expect((await gui.areas())[0].shape).toBe('rect');
+		await undo(page);
+		expect(await gui.areas()).toMatchObject([{ shape: 'circle', coords: '100,100,30' }]);
+		await expect(gui.field(0, 'shape')).toHaveValue('circle');
+		await expect(page.locator('#dd_output')).toHaveValue('imagemap');
+	});
+
+	test('is saved too', async ({ gui, page }) => {
+		const before = await gui.areas();
+		await gui.rect([300, 20], [380, 80]);
+		await undo(page);
+		await page.reload();
+		await gui.ready();
+		await expect.poll(() => gui.areas()).toEqual(before);
+	});
+});

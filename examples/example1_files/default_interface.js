@@ -14,6 +14,9 @@ var savetimer = null;
 var savedimage = null;
 var restoring = false;
 
+/** states to go back to with undo, as JSON strings, the last one being the current */
+var undostates = [];
+
 /** FUNCTION SECTION **********************************************************/
 
 function gui_toggleMore() {
@@ -173,6 +176,7 @@ function gui_coords_keydown(e) {
 		obj.value = coords.join(',');
 		if (obj.value != myimgmap.areas[obj.parentNode.aid].lastInput) {
 			myimgmap._recalculate(obj.parentNode.aid, obj.value);//contains repaint
+			gui_changed();
 		}
 		//set cursor back to its original position
 		setSelectionRange(obj, s);
@@ -746,9 +750,23 @@ function gui_setAreas(state) {
 }
 
 /**
- *	Load the image of the given state, then set its areas.
+ *	Load the image of the given state if needed, then set its areas.
  */
 function gui_setState(state) {
+	var setAreas = function() {
+		if (document.getElementById('dd_output').value.indexOf('css') === 0 && state.areas.some(function(area) {return area.shape != 'rect';})) {
+			//css maps only support rectangles
+			document.getElementById('dd_output').value = 'imagemap';
+			gui_outputChanged();
+		}
+		gui_setAreas(state);
+		//coords may have been normalized, that is not a change to undo
+		if (undostates.length) {undostates[undostates.length - 1] = JSON.stringify(gui_getState());}
+	};
+	if (state.image === imgsrc) {
+		setAreas();
+		return;
+	}
 	gui_loadImage(state.image);
 	//nothing to draw on until the areas are there
 	myimgmap.removeAllAreas();
@@ -758,7 +776,7 @@ function gui_setState(state) {
 		//another image may have been loaded meanwhile
 		if (!restoring || myimgmap.pic !== pic) {return;}
 		restoring = false;
-		gui_setAreas(state);
+		setAreas();
 	};
 	//areas are positioned relative to the image, so it has to be there first
 	myimgmap.addEvent(pic, 'load', ready);
@@ -769,11 +787,15 @@ function gui_setState(state) {
 }
 
 /**
- *	Called on every change, saves when the changes pause.
+ *	Called on every change, saves when the changes pause and no drawing or
+ *	dragging is going on.
  */
 function gui_changed() {
 	window.clearTimeout(savetimer);
-	savetimer = window.setTimeout(gui_save, 300);
+	savetimer = window.setTimeout(function() {
+		if (myimgmap.is_drawing) {gui_changed();}
+		else {gui_save();}
+	}, 100);
 }
 
 /**
@@ -787,19 +809,43 @@ function gui_eachStorage(fn) {
 }
 
 /**
- *	Save the current work in the browser.
+ *	Save the current work in the browser, and as a step to undo.
  */
 function gui_save() {
 	window.clearTimeout(savetimer);
 	savetimer = null;
 	if (restoring || !imgsrc) {return;}
 	var state = gui_getState();
+	var json  = JSON.stringify(state);
+	if (json !== undostates[undostates.length - 1]) {
+		undostates.push(json);
+		if (undostates.length > 100) {undostates.shift();}
+	}
 	//just opening another image must not replace the saved work
 	if (!state.areas.length && state.image !== savedimage) {return;}
 	savedimage = state.image;
 	gui_eachStorage(function(storage) {
-		storage.setItem(savekey, JSON.stringify(state));
+		storage.setItem(savekey, json);
 	});
+}
+
+/**
+ *	Undo the last change, or cancel the drawing in progress.
+ */
+function gui_undo() {
+	if (myimgmap.viewmode === 1) {return;}//exit if preview mode
+	if (restoring || !undostates.length) {return;}
+	if (myimgmap.is_drawing) {
+		myimgmap.is_drawing = 0;
+	}
+	else {
+		gui_save();//there may be a change that was not saved yet
+		if (undostates.length < 2) {return;}
+		undostates.pop();
+	}
+	myimgmap.draggedId  = null;
+	myimgmap.selectedId = null;
+	gui_setState(JSON.parse(undostates[undostates.length - 1]));
 }
 
 /**

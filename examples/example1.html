@@ -67,6 +67,7 @@ Your last map was restored, it is saved automatically in this browser.
 				<img src="example1_files/delete.gif" onclick="myimgmap.removeArea(myimgmap.currentid)" alt="Delete selected area" title="Delete selected area"/>
 				<img src="example1_files/zoom.gif" id="i_preview" onclick="myimgmap.togglePreview();" alt="Preview image map" title="Preview image map"/>
 				<img src="example1_files/html.gif" onclick="gui_htmlShow()" alt="Get image map HTML" title="Get image map HTML"/>
+				<button type="button" id="b_undo" onclick="gui_undo()" title="Undo the last change">Undo</button>
 				<label for="dd_zoom">Zoom:</label>
 				<select onchange="gui_zoom(this)" id="dd_zoom" autocomplete="off">
 				<option value='0.25'>25%</option>

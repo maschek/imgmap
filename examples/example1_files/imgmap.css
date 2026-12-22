@@ -167,6 +167,7 @@ A.source_accept:hover {
 	float: left;
 }
 #button_container select,
+#button_container button,
 #button_container img,
 #button_container > div,
 #button_container label
@@ -176,6 +177,11 @@ A.source_accept:hover {
 #button_container img {
 	margin: 2px 2px;
 	cursor: pointer;
+}
+
+#button_container button {
+	margin: 0 5px;
+	font-size: 10px;
 }
 
 #fieldset_html {
