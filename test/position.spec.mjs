@@ -159,3 +159,30 @@ test('polygon and bezier points are recorded where they are clicked', async ({ e
 		await editor.call('addNewArea');
 	}
 });
+
+test.describe('when the page moves the image while many areas are placed', () => {
+	/** Differences between the areas and where they should be on the image. */
+	const errors = (editor, scale) => editor.page.evaluate((scale) => window.editor.areas.map((a, i) =>
+		parseFloat(a.style.left) - window.editor.pic.offsetLeft - (10 + 50 * i) * scale), scale);
+	const AREAS = [0, 1, 2].map((i) => `<area shape="rect" coords="${10 + 50 * i},10,${40 + 50 * i},40">`).join('');
+	/** Shifts the image by 5px for each of the first two calls of a callback. */
+	const shiftOn = (editor, name) => editor.page.evaluate((name) => {
+		let calls = 0;
+		window.editor.config.custom_callbacks[name] = () => {
+			if (calls++ < 2) { window.editor.pic.style.marginLeft = calls * 5 + 'px'; }
+		};
+	}, name);
+
+	test('areas are on the image after loading a map', async ({ editor }) => {
+		await shiftOn(editor, 'onAreaChanged');
+		await editor.setMap(AREAS);
+		expect(await errors(editor, 1)).toEqual([0, 0, 0]);
+	});
+
+	test('areas are on the image after zooming', async ({ editor }) => {
+		await editor.setMap(AREAS);
+		await shiftOn(editor, 'onAreaChanged');
+		await editor.call('scaleAllAreas', 2);
+		expect(await errors(editor, 2)).toEqual([0, 0, 0]);
+	});
+});

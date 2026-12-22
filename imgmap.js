@@ -100,6 +100,10 @@ function imgmap(config) {
 	/**	holds the id of the actively edited map, use getMapIdto read it */
 	this.mapid      = '';
 	
+	/** true while many areas are being placed, batchOffset is the position of the image then */
+	this.isBatch     = false;
+	this.batchOffset = null;
+
 	/** watermark to attach to output */
 	this.waterMark  = '<!-- Created by Online Image Map Editor (http://www.maschek.hu/imagemap/index) -->';
 	
@@ -1134,70 +1138,81 @@ imgmap.prototype.setMapHTML = function(map) {
 	//console.log(this.areas);
 	this.mapname = oMap.name;
 	this.mapid   = oMap.id;
-	var shape, coords, href, alt, title, target, id, attrs, j;
-	for (var i=0, le = newareas.length; i<le; i++) {
-		shape = coords = href = alt = title = target = '';
-		
-		id = this.addNewArea();//btw id == this.currentid, just this form is a bit clearer
-
-		shape = this._normShape(newareas[i].getAttribute('shape', 2));
-		
-		this.initArea(id, shape);
-		
-		if (newareas[i].getAttribute('coords', 2)) {
-			//normalize coords
-			coords = this._normCoords(newareas[i].getAttribute('coords', 2), shape);
-			//for area this one will be set in recalculate
+	this._batch(function() {
+		for (var i=0, le = newareas.length; i<le; i++) {
+			this._addMapArea(newareas[i]);
 		}
-		this.areas[id].lastInput = coords;
-
-		href = newareas[i].getAttribute('href', 2);
-		// FCKeditor stored url to prevent mangling from the browser.
-		var sSavedUrl = newareas[i].getAttribute( '_fcksavedurl' );
-		if (sSavedUrl) {
-			href = sSavedUrl;
-		}
-		if (href) {
-			this.areas[id].ahref = href;
-		}
-		
-		alt = newareas[i].getAttribute('alt');
-		if (alt) {
-			this.areas[id].aalt = alt;
-		}
-		
-		title = newareas[i].getAttribute('title');
-		if (!title) {title = alt;}
-		if (title) {
-			this.areas[id].atitle = title;
-		}
-
-		target = newareas[i].getAttribute('target');
-		//only the keywords are case-insensitive, names of windows are not
-		target = target ? target.replace(/^_.*$/, function(keyword) {return keyword.toLowerCase();}) : '';
-//		if (target == '') target = '_self';
-		this.areas[id].atarget = target;
-		
-		//keep event handlers as text for the output, they must never be attached here
-		//the other attributes we do not know are only kept for the output as well
-		attrs = newareas[i].attributes;
-		for (j = 0; j < attrs.length; j++) {
-			if (attrs[j].name.match(/^on[a-z]+$/i)) {
-				this.areas[id].ahandlers[attrs[j].name] = attrs[j].value;
-			}
-			else if (this._isExtraAttribute(attrs[j].name)) {
-				this.areas[id].aattrs[attrs[j].name] = attrs[j].value;
-			}
-		}
-		
-		this._recalculate(id, coords);//contains repaint
-		this.relaxArea(id);
-		
-		this.fireEvent('onAreaChanged', this.areas[id]);
-		
-	}//end for areas
+	});
 	this.fireEvent('onHtmlChanged', this.getMapHTML());
 	return true;
+};
+
+
+/**
+ *	Adds an area according to the given area element of a map.
+ *	@param	node	DOM object of the area element.
+ *	@see	#setMapHTML
+ */
+imgmap.prototype._addMapArea = function(node) {
+	var shape, coords, href, alt, title, target, id, attrs, j;
+	shape = coords = href = alt = title = target = '';
+	
+	id = this.addNewArea();//btw id == this.currentid, just this form is a bit clearer
+
+	shape = this._normShape(node.getAttribute('shape', 2));
+	
+	this.initArea(id, shape);
+	
+	if (node.getAttribute('coords', 2)) {
+		//normalize coords
+		coords = this._normCoords(node.getAttribute('coords', 2), shape);
+		//for area this one will be set in recalculate
+	}
+	this.areas[id].lastInput = coords;
+
+	href = node.getAttribute('href', 2);
+	// FCKeditor stored url to prevent mangling from the browser.
+	var sSavedUrl = node.getAttribute( '_fcksavedurl' );
+	if (sSavedUrl) {
+		href = sSavedUrl;
+	}
+	if (href) {
+		this.areas[id].ahref = href;
+	}
+	
+	alt = node.getAttribute('alt');
+	if (alt) {
+		this.areas[id].aalt = alt;
+	}
+	
+	title = node.getAttribute('title');
+	if (!title) {title = alt;}
+	if (title) {
+		this.areas[id].atitle = title;
+	}
+
+	target = node.getAttribute('target');
+	//only the keywords are case-insensitive, names of windows are not
+	target = target ? target.replace(/^_.*$/, function(keyword) {return keyword.toLowerCase();}) : '';
+//		if (target == '') target = '_self';
+	this.areas[id].atarget = target;
+	
+	//keep event handlers as text for the output, they must never be attached here
+	//the other attributes we do not know are only kept for the output as well
+	attrs = node.attributes;
+	for (j = 0; j < attrs.length; j++) {
+		if (attrs[j].name.match(/^on[a-z]+$/i)) {
+			this.areas[id].ahandlers[attrs[j].name] = attrs[j].value;
+		}
+		else if (this._isExtraAttribute(attrs[j].name)) {
+			this.areas[id].aattrs[attrs[j].name] = attrs[j].value;
+		}
+	}
+	
+	this._recalculate(id, coords);//contains repaint
+	this.relaxArea(id);
+	
+	this.fireEvent('onAreaChanged', this.areas[id]);
 };
 
 
@@ -1352,8 +1367,9 @@ imgmap.prototype.initArea = function(id, shape) {
 	this.areas[id].hint      = '';
 	this.areas[id].style.position = 'absolute';
 	this._positionContainer(id);
-	this.areas[id].style.top      = this.pic.offsetTop  + 'px';
-	this.areas[id].style.left     = this.pic.offsetLeft + 'px';
+	var off = this._getPicOffset();
+	this.areas[id].style.top      = off.top  + 'px';
+	this.areas[id].style.left     = off.left + 'px';
 	this._setopacity(this.areas[id], this.config.CL_DRAW_BG, this.config.draw_opacity);
 	//hook event handlers
 	this.areas[id].ondblclick  = this.area_dblclick.bind(this);
@@ -1594,11 +1610,13 @@ imgmap.prototype.scaleAllAreas = function(scale) {
 	}
 
 	this.globalscale = scale;
-	for (var i = 0, le = this.areas.length; i < le; i++) {
-		if (this.areas[i] && this.areas[i].shape != 'undefined') {
-			this.scaleArea(i);
+	this._batch(function() {
+		for (var i = 0, le = this.areas.length; i < le; i++) {
+			if (this.areas[i] && this.areas[i].shape != 'undefined') {
+				this.scaleArea(i);
+			}
 		}
-	}
+	});
 };
 
 
@@ -1641,7 +1659,8 @@ imgmap.prototype._putlabel = function(id) {
 			label = label.replace(/%h/g, this.escapeHTML(this.areas[id].ahref));
 			label = label.replace(/%a/g, this.escapeHTML(this.areas[id].aalt));
 			label = label.replace(/%t/g, this.escapeHTML(this.areas[id].atitle));
-			this.areas[id].label.innerHTML = label;
+			//rewriting the same text would cost a layout every time
+			if (this.areas[id].label.innerHTML !== label) {this.areas[id].label.innerHTML = label;}
 		}
 		//align to the top left corner
 		this.areas[id].label.style.top  = this.areas[id].style.top;
@@ -1940,7 +1959,6 @@ imgmap.prototype._recalculate = function(id, coords) {
 			for (var i=0, le = parts.length; i<le; i+=2) {
 				this.areas[id].xpoints[this.areas[id].xpoints.length]  = off.x + this.globalscale * parseInt(parts[i], 10);
 				this.areas[id].ypoints[this.areas[id].ypoints.length]  = off.y + this.globalscale * parseInt(parts[i+1], 10); 
-				this._polygongrow(this.areas[id], off.x + this.globalscale * parts[i], off.y + this.globalscale * parts[i+1]);
 			}
 			this._polygonshrink(this.areas[id]);//includes repaint
 		}
@@ -2021,8 +2039,7 @@ imgmap.prototype._polygongrow = function(area, newx, newy) {
 
 
 /**
- *	Shrink the polygon bounding area to the necessary size, by first reducing it
- *	to the minimum, and then gradually growing it.
+ *	Set the polygon bounding area to exactly the necessary size.
  *	We need this because while we were drawing the polygon, it might have expanded
  *	the canvas more than needed.
  *	Will repaint the area. 
@@ -2032,12 +2049,20 @@ imgmap.prototype._polygongrow = function(area, newx, newy) {
  */
 imgmap.prototype._polygonshrink = function(area) {
 	//this.log('pshrink');
-	area.style.left = (area.xpoints[0]) + 'px';
-	area.style.top  = (area.ypoints[0]) + 'px';
-	this.setAreaSize(area.aid, 0, 0);
-	for (var i=0, le = area.xpoints.length; i<le; i++) {
-		this._polygongrow(area, area.xpoints[i], area.ypoints[i]);
+	var left  = area.xpoints[0];
+	var top   = area.ypoints[0];
+	var right  = left;
+	var bottom = top;
+	for (var i=1, le = area.xpoints.length; i<le; i++) {
+		if (area.xpoints[i] < left)   {left   = area.xpoints[i];}
+		if (area.xpoints[i] > right)  {right  = area.xpoints[i];}
+		if (area.ypoints[i] < top)    {top    = area.ypoints[i];}
+		if (area.ypoints[i] > bottom) {bottom = area.ypoints[i];}
 	}
+	area.style.left = left + 'px';
+	area.style.top  = top + 'px';
+	//only once, as every call clears the canvas - the size is NaN if the first point is unusable
+	this.setAreaSize(area.aid, (right - left) || 0, (bottom - top) || 0);
 	this._repaint(area, this.config.CL_NORM_SHAPE);
 };
 
@@ -3275,14 +3300,45 @@ imgmap.prototype._getPos = function(element) {
 /**
  *	Get the position of the image in the coordinate system the areas live in, ie.
  *	what to add to image coordinates to get the style.left/top of an area.
- *	@return	An object with x and y members.
+ *	@return	An object with x and y members, and left and top for the outside of the border.
  */
 imgmap.prototype._getPicOffset = function() {
+	if (this.batchOffset) {return this.batchOffset;}
 	//the map is relative to the inside of the image border
-	return {
-		x: this.pic.offsetLeft + this.pic.clientLeft,
-		y: this.pic.offsetTop  + this.pic.clientTop
-	};
+	var off = {left: this.pic.offsetLeft, top: this.pic.offsetTop};
+	off.x = off.left + this.pic.clientLeft;
+	off.y = off.top  + this.pic.clientTop;
+	if (this.isBatch) {this.batchOffset = off;}
+	return off;
+};
+
+
+/**
+ *	Run a function that places many areas, reading the position of the image only
+ *	once, because after each placed area that would cost a layout of the page.
+ *	If the image has moved by the end (eg. new areas brought up scrollbars, or a
+ *	callback changed the page), the areas are placed again.
+ *	@param	fn	The function to run, with this instance as this.
+ *	@see	#_getPicOffset
+ */
+imgmap.prototype._batch = function(fn) {
+	if (this.isBatch) {fn.call(this); return;}//called from a callback of a batch
+	this.isBatch = true;
+	try {
+		fn.call(this);
+	}
+	finally {
+		var old = this.batchOffset;
+		this.isBatch = false;
+		this.batchOffset = null;
+	}
+	var off = old && this._getPicOffset();
+	if (!old || (off.x === old.x && off.y === old.y)) {return;}
+	for (var i=0, le = this.areas.length; i<le; i++) {
+		if (this.areas[i] && this.areas[i].shape != 'undefined' && this.areas[i].lastInput) {
+			this._recalculate(i);
+		}
+	}
 };
 
 
@@ -3312,6 +3368,7 @@ imgmap.prototype._getMousePos = function(e) {
  *	@param	id	The id of an area that is already in the container.
  */
 imgmap.prototype._positionContainer = function(id) {
+	if (this.batchOffset) {return;}//done for a previous area
 	var css = function(node) {
 		return window.getComputedStyle ? window.getComputedStyle(node, null) : node.currentStyle;
 	};
