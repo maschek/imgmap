@@ -79,7 +79,6 @@ test.describe('getMapHTML', () => {
 	});
 
 	test('keeps quotes in attributes intact', async ({ editor }) => {
-		test.fail(true, 'known bug: getMapInnerHTML does not escape attribute values');
 		await editor.setMap('<area shape="rect" coords="1,2,3,4" alt="say &quot;hi&quot;">');
 		await editor.call('setMapHTML', await editor.call('getMapHTML'));
 		expect((await editor.areas())[0].alt).toBe('say "hi"');

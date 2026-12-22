@@ -811,7 +811,7 @@ imgmap.prototype.log = function(obj, level) {
  *	@return The generated html code. 
  */
 imgmap.prototype.getMapHTML = function(flags) {
-	var html = '<map id="'+this.getMapId()+'" name="'+this.getMapName()+'">' + this.getMapInnerHTML(flags) + this.waterMark + '</map>';
+	var html = '<map id="'+this.escapeHTML(this.getMapId())+'" name="'+this.escapeHTML(this.getMapName())+'">' + this.getMapInnerHTML(flags) + this.waterMark + '</map>';
 	this.fireEvent('onGetMap', html);
 	//alert(html);
 	return html;
@@ -842,11 +842,11 @@ imgmap.prototype.getMapInnerHTML = function(flags) {
 					coords = cs.join(',');
 				}
 				html+= '<area shape="' + this.areas[i].shape + '"' +
-					' alt="' + this.areas[i].aalt + '"' +
-					' title="' + this.areas[i].atitle + '"' +
-					' coords="' + coords + '"' +
-					' href="' +	this.areas[i].ahref + '"' +
-					' target="' + this.areas[i].atarget + '" />';
+					' alt="' + this.escapeHTML(this.areas[i].aalt) + '"' +
+					' title="' + this.escapeHTML(this.areas[i].atitle) + '"' +
+					' coords="' + this.escapeHTML(coords) + '"' +
+					' href="' +	this.escapeHTML(this.areas[i].ahref) + '"' +
+					' target="' + this.escapeHTML(this.areas[i].atarget) + '" />';
 			}
 		}
 	}
@@ -1551,10 +1551,11 @@ imgmap.prototype._putlabel = function(id) {
 			this.areas[id].label.style.display = '';
 			var label = this.config.label;
 			label = label.replace(/%n/g, String(id));
-			label = label.replace(/%c/g, String(this.areas[id].lastInput));
-			label = label.replace(/%h/g, String(this.areas[id].ahref));
-			label = label.replace(/%a/g, String(this.areas[id].aalt));
-			label = label.replace(/%t/g, String(this.areas[id].atitle));
+			//the format may contain markup, but the values are only text
+			label = label.replace(/%c/g, this.escapeHTML(this.areas[id].lastInput));
+			label = label.replace(/%h/g, this.escapeHTML(this.areas[id].ahref));
+			label = label.replace(/%a/g, this.escapeHTML(this.areas[id].aalt));
+			label = label.replace(/%t/g, this.escapeHTML(this.areas[id].atitle));
 			this.areas[id].label.innerHTML = label;
 		}
 		//align to the top left corner
@@ -2945,6 +2946,16 @@ Function.prototype.bind = function(object) {
  */
 imgmap.prototype.trim = function(str) {
 	return str.replace(/^\s+|\s+$/g, '');
+};
+
+
+/**
+ *	Escapes a string for use as HTML text or as a quoted attribute value.
+ *	@param str The string to escape.
+ *	@return	The escaped string.
+ */
+imgmap.prototype.escapeHTML = function(str) {
+	return String(str).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 };
 
 

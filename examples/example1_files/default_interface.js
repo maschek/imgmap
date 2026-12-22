@@ -677,7 +677,7 @@ $('#color1').colorPicker();
  */
 function output_css() {
 	var html, top, left, width, height;
-	html = '<div class="imgmap_css_container" id="'+myimgmap.getMapId()+'">';
+	html = '<div class="imgmap_css_container" id="'+myimgmap.escapeHTML(myimgmap.getMapId())+'">';
 	
 	//foreach areas
 	for (var i=0; i<myimgmap.areas.length; i++) {
@@ -688,10 +688,10 @@ function output_css() {
 				width = myimgmap.areas[i].style.width;
 				height = myimgmap.areas[i].style.height;
 				html+= '<a style="position: absolute; top: '+top+'; left: '+left+'; width: '+width+'; height: '+height+';" '+
-					' alt="' + myimgmap.areas[i].aalt + '"' +
-					' title="' + myimgmap.areas[i].aalt + '"' +
-					' href="' +	myimgmap.areas[i].ahref + '"' +
-					' target="' + myimgmap.areas[i].atarget + '" ><em>' + myimgmap.areas[i].atitle + '</em></a>';
+					' alt="' + myimgmap.escapeHTML(myimgmap.areas[i].aalt) + '"' +
+					' title="' + myimgmap.escapeHTML(myimgmap.areas[i].aalt) + '"' +
+					' href="' +	myimgmap.escapeHTML(myimgmap.areas[i].ahref) + '"' +
+					' target="' + myimgmap.escapeHTML(myimgmap.areas[i].atarget) + '" ><em>' + myimgmap.escapeHTML(myimgmap.areas[i].atitle) + '</em></a>';
 			}
 		}
 	}
