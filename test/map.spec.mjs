@@ -81,6 +81,37 @@ test.describe('getMapHTML', () => {
 		expect(await editor.call('getMapInnerHTML')).toContain('target=""');
 	});
 
+	test('keeps attributes it does not know', async ({ editor }) => {
+		const attributes = 'rel="noopener nofollow" class="a b" id="x1" data-id="7" data-json="{&quot;a&quot;:1}" aria-label="A &amp; B" download="" hreflang="de" onclick="go()"';
+		await editor.setMap(`<area shape="rect" coords="1,2,3,4" alt="A" ${attributes}>`);
+		for (let i = 0; i < 2; i++) {
+			expect(await editor.call('getMapInnerHTML')).toBe(
+				`<area shape="rect" alt="A" title="A" coords="1,2,3,4" href="" target="" ${attributes} />`);
+			await editor.call('setMapHTML', await editor.call('getMapHTML'));
+		}
+		// moving the area does not change them
+		await editor.drag([2, 3], [102, 103]);
+		await editor.call('_recalculate', 0, '10,20,30,40');
+		expect(await editor.call('getMapInnerHTML')).toContain(`coords="10,20,30,40" href="" target="" ${attributes} />`);
+	});
+
+	test('drops the working copies of attributes made by rich text editors', async ({ editor }) => {
+		await editor.setMap('<area shape="rect" coords="1,2,3,4" href="new" mce_href="old" data-mce-href="old" data-cke-saved-href="old" _moz_x="1">');
+		expect(await editor.call('getMapInnerHTML')).toBe('<area shape="rect" alt="" title="" coords="1,2,3,4" href="new" target="" />');
+	});
+
+	test('keeps the case of window names, but not of keywords', async ({ editor }) => {
+		await editor.setMap('<area shape="rect" coords="1,2,3,4" target="MyFrame"><area shape="rect" coords="1,2,3,4" target="_TOP">');
+		expect((await editor.areas()).map((a) => a.target)).toEqual(['MyFrame', '_top']);
+	});
+
+	test('the preview does not put unknown attributes into the page', async ({ editor, page }) => {
+		await editor.setMap('<area shape="rect" coords="1,2,3,4" href="#x" id="pic_container" class="c" data-toggle="modal">');
+		await editor.call('togglePreview');
+		expect(await page.evaluate(() => window.editor.preview.querySelector('area').getAttributeNames().sort()))
+			.toEqual(['alt', 'coords', 'href', 'shape', 'target', 'title']);
+	});
+
 	test('keeps quotes in attributes intact', async ({ editor }) => {
 		await editor.setMap('<area shape="rect" coords="1,2,3,4" alt="say &quot;hi&quot;">');
 		await editor.call('setMapHTML', await editor.call('getMapHTML'));
@@ -152,5 +183,66 @@ test.describe('scaleAllAreas', () => {
 		await editor.call('scaleAllAreas', 2);
 		await editor.call('scaleAllAreas', 1);
 		expect(await editor.coords()).toEqual(['100,100,50']);
+	});
+});
+
+test.describe('areas without coordinates', () => {
+	const RECT = '<area shape="rect" alt="" title="" coords="10,20,110,70" href="a" target="" />';
+	const DEFAULT = '<area shape="default" alt="All" title="All" href="b" target="" />';
+
+	for (const [name, areas] of [
+		['the default shape', RECT + DEFAULT],
+		['the default shape at the front', DEFAULT + RECT],
+		['a rect', RECT + '<area shape="rect" alt="" title="" href="c" target="" />'],
+		['a circle and a polygon', '<area shape="circle" alt="" title="" href="c" target="" /><area shape="poly" alt="" title="" href="d" target="" />' + RECT]
+	]) {
+		test(`keeps ${name}, but shows nothing for it`, async ({ editor, page }) => {
+			const status = () => editor.events('onStatusMessage');
+			await editor.setMap(areas);
+			expect(await editor.call('getMapInnerHTML')).toBe(areas);
+			await expect(page.locator('#pic_container canvas:visible')).toHaveCount(1);
+			await expect(page.locator('.imgmap_label:visible')).toHaveCount(1);
+			expect(await status()).toEqual([]);
+
+			await editor.call('scaleAllAreas', 2);
+			await editor.call('relaxAllAreas');
+			expect(await editor.call('getMapInnerHTML')).toBe(areas);
+
+			// the preview shows and hides all areas
+			expect(await editor.call('togglePreview')).toBe(1);
+			expect(await page.evaluate(() => Array.from(window.editor.preview.querySelectorAll('area'), (a) => a.getAttribute('coords')).filter(Boolean)))
+				.toEqual(['20,40,220,140']);
+			expect(await editor.call('togglePreview')).toBe(0);
+			await expect(page.locator('#pic_container canvas:visible')).toHaveCount(1);
+			await expect(page.locator('.imgmap_label:visible')).toHaveCount(1);
+		});
+	}
+
+	test('ignores coordinates given for the default shape', async ({ editor }) => {
+		await editor.setMap('<area shape="default" coords="1,2,3,4" href="b" alt="All">');
+		expect(await editor.call('getMapInnerHTML')).toBe(DEFAULT);
+	});
+
+	test('a new area can be drawn next to the default shape', async ({ editor }) => {
+		await editor.setMap(RECT + DEFAULT);
+		await editor.click(200, 100);
+		await editor.click(260, 150);
+		expect(await editor.areas()).toMatchObject([{ shape: 'rect' }, { shape: 'default' }, { shape: 'rect', box: [200, 100, 60, 50] }]);
+		expect(await editor.call('getMapInnerHTML')).toContain(RECT + DEFAULT);
+	});
+
+	test('a missing rect can be drawn, and gets its coordinates', async ({ editor, page }) => {
+		await editor.setMap(RECT + '<area shape="rect" href="c">');
+		await editor.click(200, 100);
+		await editor.click(260, 150);
+		expect(await editor.areas()).toMatchObject([{ href: 'a' }, { shape: 'rect', href: 'c', coords: '200,100,260,150' }]);
+		await expect(page.locator('#pic_container canvas:visible')).toHaveCount(2);
+	});
+
+	test('a missing rect can be given coordinates', async ({ editor, page }) => {
+		await editor.setMap('<area shape="rect" href="c">');
+		await editor.call('_recalculate', 0, '200,100,260,150');
+		expect(await editor.areas()).toMatchObject([{ coords: '200,100,260,150', box: [200, 100, 60, 50] }]);
+		await expect(page.locator('#pic_container canvas:visible')).toHaveCount(1);
 	});
 });

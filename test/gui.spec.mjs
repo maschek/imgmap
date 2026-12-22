@@ -335,6 +335,52 @@ test('event handlers survive changing the output and a reload', async ({ gui, pa
 	await expect.poll(() => gui.html()).toContain('onclick="go(&quot;x&quot;)"');
 });
 
+test.describe('areas without coordinates and unknown attributes', () => {
+	const RECT = '<area shape="rect" alt="" title="" coords="10,10,60,60" href="a" target="" rel="nofollow" data-id="7" />';
+	const DEFAULT = '<area shape="default" alt="All" title="All" href="b" target="" class="rest" />';
+
+	test('survive changing the output, undo and a reload', async ({ gui, page }) => {
+		await gui.setMap(RECT + DEFAULT);
+		await expect(gui.field(1, 'shape')).toHaveValue('default');
+		await page.selectOption('#dd_output', 'wiki');
+		expect(await gui.html()).toContain('rect 10 10 60 60 [[a|]]\ndefault [[b|All]]\n');
+		for (const output of ['aspnet', 'css', 'css_percent']) {
+			await page.selectOption('#dd_output', output);
+			expect(await gui.html()).not.toContain('All');
+			expect(await gui.html()).not.toContain('undefined');
+		}
+		await page.selectOption('#dd_output', 'imagemap');
+		expect(await gui.html()).toContain(RECT + DEFAULT);
+
+		await page.waitForFunction(() => window.savetimer === null);
+		await gui.rect([100, 20], [150, 80]);
+		await page.waitForFunction(() => window.savetimer === null);
+		expect(await gui.areas()).toHaveLength(3);
+		await page.locator('#b_undo').click();
+		expect(await gui.html()).toContain(RECT + DEFAULT);
+		expect(await gui.areas()).toHaveLength(2);
+
+		await page.waitForFunction(() => window.savetimer === null);
+		await page.reload();
+		await gui.ready();
+		await expect.poll(() => gui.html()).toContain(RECT + DEFAULT);
+	});
+
+	test('the default shape can be edited, and changed to another one', async ({ gui }) => {
+		await gui.setMap(DEFAULT);
+		await gui.fill(0, 'href', 'new');
+		expect(await gui.html()).toContain(DEFAULT.replace('"b"', '"new"'));
+		await gui.field(0, 'shape').selectOption('rect');
+		await gui.fill(0, 'coords', '10,10,60,60');
+		expect(await gui.areas()).toMatchObject([{ shape: 'rect', coords: '10,10,60,60', href: 'new' }]);
+		await gui.field(0, 'shape').selectOption('default');
+		expect(await gui.html()).toContain(DEFAULT.replace('"b"', '"new"'));
+		// new areas are still drawn with the last shape that can be drawn
+		await gui.rect([100, 20], [150, 80]);
+		expect((await gui.areas())[1]).toMatchObject({ shape: 'rect' });
+	});
+});
+
 test.describe('undo', () => {
 	const undo = (page) => page.locator('#b_undo').click();
 	/** Changes made in quick succession count as one, people are slower than that. */

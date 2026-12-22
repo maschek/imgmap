@@ -4,6 +4,8 @@ Version 2.3.1 (unreleased)
   * Fixed `Function.prototype.bind` being replaced for the whole page with a version that ignored preset arguments, which broke other scripts such as CKEditor 5.
   * Fixed the Delete key removing the selected area while typing in a text field.
   * Fixed areas moving when a map is loaded: circles centred on the top edge of the image (`100,0,50` became `100,100,50`), and negative coordinates, which lost their minus sign. Coordinates separated by spaces are now also read correctly if they have a single digit.
+  * Fixed attributes of areas being lost when a map is loaded and saved: `rel`, `class`, `id`, `data-*`, `aria-label` and all others are now kept as they are, as is the case of window names in `target`.
+  * Fixed areas with `shape="default"` or without coordinates turning into rectangles with `coords="undefined"`, and the preview failing with them. They are now kept, but not shown in the editor. Example 1: they are also kept by undo, the autosave and changes of the output, and `default` is written to the wiki output.
 
 Version 2.3 (2026-12-22)
   * Build tooling moved from Ant + Rhino + JSMin to npm + esbuild (`npm run build`, `npm run release`).

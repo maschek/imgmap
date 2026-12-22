@@ -5,6 +5,7 @@ test.describe('_normShape', () => {
 		['rect', 'rect'], ['RECTANGLE', 'rect'], ['rectjunk', 'rect'],
 		['circle', 'circle'], [' Circ ', 'circle'],
 		['poly', 'poly'], ['polygon', 'poly'],
+		['default', 'default'], [' DEFAULT ', 'default'],
 		['', 'rect'], [null, 'rect'], ['nonsense', 'rect']
 	]) {
 		test(`${JSON.stringify(input)} -> ${expected}`, async ({ editor }) => {

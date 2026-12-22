@@ -33,7 +33,6 @@
  *	- dumpconfig   
  *	-prepare for bad input /poly not properly closed?
  *	-prepare for % values in coords  
- *	-prepare for default shape http://www.w3.org/TR/html4/struct/objects.html#edef-AREA
  *	 
  *	@date	26-02-2007 2:24:50
  *	@author	Adam Maschek (adam.maschek(at)gmail.com)
@@ -824,7 +823,8 @@ imgmap.prototype.log = function(obj, level) {
  *	@author	Adam Maschek (adam.maschek(at)gmail.com)
  *	@date	2006-06-06 15:10:27
  *	@param	flags	'noscale' to prevent scaling of coordinates, 'nohandlers' to leave out event
- *		handler attributes. Both are used in preview mode and can be combined.
+ *		handlers and all attributes that can not be edited here. Both are used in preview mode
+ *		and can be combined.
  *	@return The generated html code. 
  */
 imgmap.prototype.getMapHTML = function(flags) {
@@ -843,14 +843,15 @@ imgmap.prototype.getMapHTML = function(flags) {
  *	@return	The generated map code without the map wrapper.  
  */
 imgmap.prototype.getMapInnerHTML = function(flags) {
-	var html, coords, handlers, name;
+	var html, coords, others, name;
 	html = '';
 	//foreach area properties
 	for (var i=0, le = this.areas.length; i<le; i++) {
 		if (this.areas[i]) {
 			if (this.areas[i].shape && this.areas[i].shape != 'undefined') {
-				coords = this.areas[i].lastInput;
-				if (flags && flags.match(/noscale/)) {
+				//areas without coords are kept as they came, see _hideArea
+				coords = (this.areas[i].shape == 'default') ? '' : (this.areas[i].lastInput || '');
+				if (coords && flags && flags.match(/noscale/)) {
 					//for preview use real coordinates, not scaled
 					var cs = coords.split(',');
 					for (var j=0, le2 = cs.length; j<le2; j++) {
@@ -858,20 +859,25 @@ imgmap.prototype.getMapInnerHTML = function(flags) {
 					}
 					coords = cs.join(',');
 				}
-				handlers = '';
+				others = '';
 				if (!flags || !flags.match(/nohandlers/)) {
+					for (name in this.areas[i].aattrs) {
+						if (Object.prototype.hasOwnProperty.call(this.areas[i].aattrs, name)) {
+							others+= ' ' + name + '="' + this.escapeHTML(this.areas[i].aattrs[name]) + '"';
+						}
+					}
 					for (name in this.areas[i].ahandlers) {
 						if (Object.prototype.hasOwnProperty.call(this.areas[i].ahandlers, name)) {
-							handlers+= ' ' + name + '="' + this.escapeHTML(this.areas[i].ahandlers[name]) + '"';
+							others+= ' ' + name + '="' + this.escapeHTML(this.areas[i].ahandlers[name]) + '"';
 						}
 					}
 				}
 				html+= '<area shape="' + this.areas[i].shape + '"' +
 					' alt="' + this.escapeHTML(this.areas[i].aalt) + '"' +
 					' title="' + this.escapeHTML(this.areas[i].atitle) + '"' +
-					' coords="' + this.escapeHTML(coords) + '"' +
+					(coords ? ' coords="' + this.escapeHTML(coords) + '"' : '') +
 					' href="' +	this.escapeHTML(this.areas[i].ahref) + '"' +
-					' target="' + this.escapeHTML(this.areas[i].atarget) + '"' + handlers +
+					' target="' + this.escapeHTML(this.areas[i].atarget) + '"' + others +
 					(this.config.self_closing ? ' />' : '>');
 			}
 		}
@@ -921,7 +927,7 @@ imgmap.prototype.getMapId = function() {
  *	Convert wild shape names to normal ones.
  *	@date	25-12-2008 19:27:06
  *	@param	shape	The name of the shape to convert.
- *	@return	The normalized shape name, rect as default.
+ *	@return	The normalized shape name, rect if unknown. (The shape called default is the whole image.)
  */
 imgmap.prototype._normShape = function(shape) {
 	if (!shape) {return 'rect';}
@@ -929,6 +935,7 @@ imgmap.prototype._normShape = function(shape) {
 	if (shape.substring(0, 4) == 'rect') {return 'rect';}
 	if (shape.substring(0, 4) == 'circ') {return 'circle';}
 	if (shape.substring(0, 4) == 'poly') {return 'poly';}
+	if (shape == 'default') {return 'default';}
 	return 'rect';
 };
 
@@ -958,7 +965,7 @@ imgmap.prototype._normCoords = function(coords, shape, flag) {
 	
 	//console.log('normcoords: ' + coords + ' - ' + shape + ' - ' + flag);
 	coords = this.trim(coords);
-	if (coords === '') {return '';}
+	if (coords === '' || shape == 'default') {return '';}//default is the whole image, it has no coords
 	var oldcoords = coords;
 	//pick the numbers, whatever is between them - a minus is a sign, unless it stands between two numbers
 	//other software might create decimal points, respect them
@@ -1140,9 +1147,9 @@ imgmap.prototype.setMapHTML = function(map) {
 		if (newareas[i].getAttribute('coords', 2)) {
 			//normalize coords
 			coords = this._normCoords(newareas[i].getAttribute('coords', 2), shape);
-			this.areas[id].lastInput = coords;
 			//for area this one will be set in recalculate
 		}
+		this.areas[id].lastInput = coords;
 
 		href = newareas[i].getAttribute('href', 2);
 		// FCKeditor stored url to prevent mangling from the browser.
@@ -1166,15 +1173,20 @@ imgmap.prototype.setMapHTML = function(map) {
 		}
 
 		target = newareas[i].getAttribute('target');
-		target = target ? target.toLowerCase() : '';
+		//only the keywords are case-insensitive, names of windows are not
+		target = target ? target.replace(/^_.*$/, function(keyword) {return keyword.toLowerCase();}) : '';
 //		if (target == '') target = '_self';
 		this.areas[id].atarget = target;
 		
 		//keep event handlers as text for the output, they must never be attached here
+		//the other attributes we do not know are only kept for the output as well
 		attrs = newareas[i].attributes;
 		for (j = 0; j < attrs.length; j++) {
 			if (attrs[j].name.match(/^on[a-z]+$/i)) {
 				this.areas[id].ahandlers[attrs[j].name] = attrs[j].value;
+			}
+			else if (this._isExtraAttribute(attrs[j].name)) {
+				this.areas[id].aattrs[attrs[j].name] = attrs[j].value;
 			}
 		}
 		
@@ -1186,6 +1198,22 @@ imgmap.prototype.setMapHTML = function(map) {
 	}//end for areas
 	this.fireEvent('onHtmlChanged', this.getMapHTML());
 	return true;
+};
+
+
+/**
+ *	Tell if an attribute of an area element has to be kept as it is, because it is
+ *	neither edited here, nor an event handler.
+ *	@param	name	The name of the attribute.
+ *	@return	True if it is to be kept in aattrs.
+ */
+imgmap.prototype._isExtraAttribute = function(name) {
+	if (/^(shape|coords|href|alt|title|target|on[a-z]+)$/i.test(name)) {return false;}
+	//rich text editors keep copies of attributes in their own ones while editing, which
+	//would overwrite the changes made here
+	if (/^(_fck|_moz|mce_|data-mce-|data-cke-)/i.test(name)) {return false;}
+	//the parser accepts almost anything as a name
+	return !/[\s"'<>/=]/.test(name);
 };
 
 
@@ -1320,6 +1348,7 @@ imgmap.prototype.initArea = function(id, shape) {
 	this.areas[id].aalt      = pending.aalt || '';
 	this.areas[id].atarget   = pending.atarget || ''; // '_self';
 	this.areas[id].ahandlers = {};//event handler attributes (name: code)
+	this.areas[id].aattrs    = {};//all other attributes, eg. rel, class, data-* (name: value)
 	this.areas[id].hint      = '';
 	this.areas[id].style.position = 'absolute';
 	this._positionContainer(id);
@@ -1870,6 +1899,10 @@ imgmap.prototype._updatecoords = function(id, offset) {
  *	@param	coords	The new coords, they will be normalized.
  */
 imgmap.prototype._recalculate = function(id, coords) {
+	if (this.areas[id].shape == 'default' || (!coords && !this.areas[id].lastInput)) {
+		this._hideArea(id);
+		return;
+	}
 	try {
 		if (coords) {
 			coords = this._normCoords(coords, this.areas[id].shape, 'preserve');
@@ -1924,6 +1957,34 @@ imgmap.prototype._recalculate = function(id, coords) {
 	}
 	//on success update lastInput
 	this.areas[id].lastInput = coords;
+	this._showArea(id);
+};
+
+
+/**
+ *	Hide an area that has nothing to draw: the default shape (the part of the image
+ *	not covered by other areas) and areas without coordinates.
+ *	They are kept to have them in the output.
+ *	@param	id	The id of the area.
+ *	@see	#_showArea
+ */
+imgmap.prototype._hideArea = function(id) {
+	this.areas[id].lastInput = '';
+	this.setAreaSize(id, 0, 0);
+	//not using display, as that is changed by the preview and the labels
+	this.areas[id].style.visibility = 'hidden';
+	if (this.areas[id].label) {this.areas[id].label.style.visibility = 'hidden';}
+};
+
+
+/**
+ *	Show an area again that got coordinates, or is about to be drawn.
+ *	@param	id	The id of the area.
+ *	@see	#_hideArea
+ */
+imgmap.prototype._showArea = function(id) {
+	this.areas[id].style.visibility = '';
+	if (this.areas[id].label) {this.areas[id].label.style.visibility = '';}
 };
 
 
@@ -2395,8 +2456,9 @@ imgmap.prototype.img_mousedown = function(e) {
 		//console.log("init: " + this.nextShape);
 		this.initArea(this.currentid, this.nextShape);
 	}
-	else if (this.areas[this.currentid].shape != 'undefined' && this.areas[this.currentid].lastInput) {
-		//current area is already drawn, leave it alone and draw a pending or new one
+	else if (this.areas[this.currentid].shape == 'default' ||
+		(this.areas[this.currentid].shape != 'undefined' && this.areas[this.currentid].lastInput)) {
+		//current area is already drawn, or can not be, leave it alone and draw a pending or new one
 		this._selectPendingArea();
 	}
 	if (this.areas[this.currentid].shape == 'undefined') {
@@ -2406,6 +2468,7 @@ imgmap.prototype.img_mousedown = function(e) {
 		//console.log("init: " + shape);
 		this.initArea(this.currentid, shape);
 	}
+	this._showArea(this.currentid);//might have come without coords
 	if (this.areas[this.currentid].shape == 'poly') {
 		this.is_drawing = this.DM_POLYGON_DRAW;
 		this.statusMessage(this.strings.POLYGON_DRAW);
@@ -2610,7 +2673,7 @@ imgmap.prototype._getAreaAt = function(e, target) {
 	var nodes = this.pic_container.childNodes;
 	for (var i = nodes.length - 1; i >= 0; i--) {
 		var area = nodes[i];
-		if (typeof area.aid == 'undefined' || this.areas[area.aid] != area) {continue;}
+		if (typeof area.aid == 'undefined' || this.areas[area.aid] != area || !area.lastInput) {continue;}
 		var point = this._getAreaPoint(e, target, area);
 		if (this._isInShape(area, point.x, point.y, highlighter ? 0 : 3) ||
 			(!highlighter && this._getVertices(area, point.x, point.y).length)) {return area;}

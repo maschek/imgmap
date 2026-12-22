@@ -273,6 +273,8 @@ function gui_input_change(e) {
 			myimgmap.areas[id].shape = obj.value;
 			myimgmap._recalculate(id, coords);
 			myimgmap.areas[id].lastInput = coords;
+			//the default shape can not be drawn, so it is nothing to continue with
+			if (obj.value == 'default') {oldshape = null;}
 			//continue drawing with the new shape, unless another one was chosen for the pending row
 			for (var i = 0; i < props.length; i++) {
 				if (props[i] && myimgmap.areas[i] && myimgmap.areas[i].shape == 'undefined') {
@@ -453,6 +455,11 @@ function gui_statusMessage(str) {
 function gui_areaChanged(area) {
 	var id = area.aid;
 	if (props[id]) {
+		var select = props[id].getElementsByTagName('select')[0];
+		if (area.shape == 'default' && select.options[select.options.length - 1].value != 'default') {
+			//only offered where it is in use, as it can not be drawn
+			select.options[select.options.length] = new Option('default', 'default');
+		}
 		if (area.shape)  {props[id].getElementsByTagName('select')[0].value = area.shape;}
 		if (area.lastInput) {props[id].getElementsByTagName('input')[2].value  = area.lastInput;}
 		if (area.ahref)   {props[id].getElementsByTagName('input')[3].value  = area.ahref;}
@@ -633,7 +640,7 @@ function gui_outputChanged() {
 	if (output == 'css' || output == 'css_percent') {
 		//css output selected
 		for (i=0; i<myimgmap.areas.length; i++) {
-			if (myimgmap.areas[i] && myimgmap.areas[i].shape != 'rect' && myimgmap.areas[i].shape != 'undefined') {
+			if (myimgmap.areas[i] && !/^(rect|default|undefined)$/.test(myimgmap.areas[i].shape)) {
 				var others = true;
 				break;
 			}
@@ -646,7 +653,7 @@ function gui_outputChanged() {
 			else {
 				//transform old areas
 				for (i = 0; i < props.length; i++) {
-					if (props[i] && props[i].getElementsByTagName('select')[0].value != 'rect' && myimgmap.areas[i].shape != 'undefined') {
+					if (props[i] && !/^(rect|default|undefined)$/.test(myimgmap.areas[i].shape)) {
 						var coords = props[i].getElementsByTagName('input')[2].value;
 						coords = myimgmap._normCoords(coords, 'rect', 'from'+myimgmap.areas[i].shape);
 						myimgmap.areas[i].shape = 'rect';
@@ -740,7 +747,8 @@ function gui_getState() {
 	var areas = [];
 	for (var i = 0; i < myimgmap.areas.length; i++) {
 		var area = myimgmap.areas[i];
-		if (area && area.shape && area.shape != 'undefined' && area.lastInput) {
+		//the coords of areas that have none are empty, and undefined if the area is not drawn yet
+		if (area && area.shape && area.shape != 'undefined' && typeof area.lastInput == 'string') {
 			areas.push({
 				shape:  area.shape,
 				coords: area.lastInput,
@@ -748,7 +756,8 @@ function gui_getState() {
 				alt:    area.aalt    || '',
 				title:  area.atitle  || '',
 				target: area.atarget || '',
-				handlers: area.ahandlers || {}
+				handlers: area.ahandlers || {},
+				attrs:  area.aattrs || {}
 			});
 		}
 	}
@@ -771,6 +780,7 @@ function gui_setAreas(state) {
 		area.atitle    = state.areas[i].title;
 		area.atarget   = state.areas[i].target;
 		area.ahandlers = state.areas[i].handlers;
+		area.aattrs    = state.areas[i].attrs || {};//not there if saved by version 2.3.0
 		area.lastInput = state.areas[i].coords;
 		myimgmap._recalculate(id, area.lastInput);//contains repaint
 		myimgmap.relaxArea(id);
@@ -786,7 +796,7 @@ function gui_setAreas(state) {
  */
 function gui_setState(state) {
 	var setAreas = function() {
-		if (document.getElementById('dd_output').value.indexOf('css') === 0 && state.areas.some(function(area) {return area.shape != 'rect';})) {
+		if (document.getElementById('dd_output').value.indexOf('css') === 0 && state.areas.some(function(area) {return area.shape != 'rect' && area.shape != 'default';})) {
 			//css maps only support rectangles
 			document.getElementById('dd_output').value = 'imagemap';
 			gui_outputChanged();
@@ -893,11 +903,15 @@ function gui_isValidState(state) {
 	var strings = [state.image, state.file || '', state.name, state.id];
 	for (var i = 0; i < state.areas.length; i++) {
 		var area = state.areas[i];
-		if (!area || !/^(rect|circle|poly|bezier1)$/.test(area.shape)) {return false;}
+		if (!area || !/^(rect|circle|poly|bezier1|default)$/.test(area.shape)) {return false;}
 		strings.push(area.coords, area.href, area.alt, area.title, area.target);
 		for (var name in area.handlers) {
 			if (!/^on[a-z]+$/i.test(name)) {return false;}
 			strings.push(area.handlers[name]);
+		}
+		for (name in area.attrs) {
+			if (!myimgmap._isExtraAttribute(name)) {return false;}
+			strings.push(area.attrs[name]);
 		}
 	}
 	for (i = 0; i < strings.length; i++) {
@@ -1004,10 +1018,10 @@ function output_css(percent) {
 	}
 	html = '<div class="imgmap_css_container" id="'+myimgmap.escapeHTML(myimgmap.getMapId())+'">';
 	
-	//foreach areas
+	//foreach areas, except the ones without coords
 	for (var i=0; i<myimgmap.areas.length; i++) {
 		if (myimgmap.areas[i]) {
-			if (myimgmap.areas[i].shape && myimgmap.areas[i].shape != 'undefined') {
+			if (myimgmap.areas[i].shape && myimgmap.areas[i].shape != 'undefined' && myimgmap.areas[i].lastInput) {
 				top = myimgmap.areas[i].style.top;
 				left = myimgmap.areas[i].style.left;
 				width = myimgmap.areas[i].style.width;
@@ -1057,9 +1071,10 @@ function output_wiki() {
 	//foreach areas
 	for (var i=0; i<myimgmap.areas.length; i++) {
 		if (myimgmap.areas[i]) {
-			if (myimgmap.areas[i].shape && myimgmap.areas[i].shape != 'undefined') {
-				coords = myimgmap.areas[i].lastInput.split(',').join(' ');
-				html+= myimgmap.areas[i].shape + ' ' + coords + ' [[' + myimgmap.areas[i].ahref + '|' + myimgmap.areas[i].aalt + ']]\n';
+			if (myimgmap.areas[i].shape && myimgmap.areas[i].shape != 'undefined' &&
+				(myimgmap.areas[i].lastInput || myimgmap.areas[i].shape == 'default')) {
+				coords = myimgmap.areas[i].lastInput ? ' ' + myimgmap.areas[i].lastInput.split(',').join(' ') : '';
+				html+= myimgmap.areas[i].shape + coords + ' [[' + myimgmap.areas[i].ahref + '|' + myimgmap.areas[i].aalt + ']]\n';
 			}
 		}
 	}
@@ -1085,7 +1100,7 @@ function output_aspnet() {
 	//foreach areas
 	for (var i=0; i<myimgmap.areas.length; i++) {
 		area = myimgmap.areas[i];
-		if (area && area.shape && area.shape != 'undefined') {
+		if (area && area.shape && area.shape != 'undefined' && area.lastInput) {
 			coords = area.lastInput.split(',');
 			if (area.shape == 'rect') {
 				html+= '\t<asp:RectangleHotSpot Left="' + coords[0] + '" Top="' + coords[1] + '" Right="' + coords[2] + '" Bottom="' + coords[3] + '"';
