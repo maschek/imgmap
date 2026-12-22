@@ -16,6 +16,7 @@ Unreleased
   * Fixed area coordinates changing with the zoom level. `scaleArea()` now redraws an area at the current zoom level and ignores its second parameter; `scaleAllAreas()` ignores invalid scales (#45).
   * `setMapHTML()` with areas now logs a message and returns false when no image is loaded, instead of throwing (#38).
   * The "read more" link in the image map help now points to MDN; the old page showed an `<object>` example that does not work in current browsers (#78).
+  * Fixed href, alt, title and target being lost when set before the area was drawn (#39, #46, #55, #85).
 
 Version 2.2
   * Updated excanvas to [r3](https://code.google.com/p/imgmap/source/detail?r=3) - should solve IE8 problems

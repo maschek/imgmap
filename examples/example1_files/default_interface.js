@@ -202,7 +202,6 @@ function setSelectionRange(obj, start, end) {
  */
 function gui_input_change(e) {
 	if (myimgmap.viewmode === 1) {return;}//exit if preview mode
-	if (myimgmap.is_drawing) {return;}//exit if drawing
 	//console.log('blur');
 	var obj = (myimgmap.isMSIE) ? window.event.srcElement : e.currentTarget;
 	//console.log(obj);
@@ -212,7 +211,10 @@ function gui_input_change(e) {
 	else if (obj.name == 'img_alt')    {myimgmap.areas[id].aalt    = obj.value;}
 	else if (obj.name == 'img_title')  {myimgmap.areas[id].atitle  = obj.value;}
 	else if (obj.name == 'img_target') {myimgmap.areas[id].atarget = obj.value;}
-	else if (obj.name == 'img_shape') {
+	//clicking the image starts drawing before the change event of the input left behind
+	//arrives, so exit only here: the attributes above can be stored while drawing
+	if (myimgmap.is_drawing) {return;}
+	if (obj.name == 'img_shape') {
 		if (myimgmap.areas[id].shape != obj.value && myimgmap.areas[id].shape != 'undefined') {
 			//shape changed, adjust coords intelligently inside _normCoords
 			var coords = '';

@@ -1234,12 +1234,14 @@ imgmap.prototype.addNewArea = function() {
 /**
  *	Initialize a new area.
  *	Create the canvas, initialize it.
- *	Reset area parameters.
+ *	Reset area parameters, but keep href, alt, title and target if they were set
+ *	while the area was pending (shape undefined).
  *	@param	id	The id of the area (already existing with undefined shape)
  *	@param	shape	The shape the area will have (rect, circle, poly, bezier1)
  */
 imgmap.prototype.initArea = function(id, shape) {
 	if (!this.areas[id]) {return false;}//if all was erased, return
+	var pending = (this.areas[id].shape == 'undefined') ? this.areas[id] : {};
 	//remove preinited dummy div or already placed canvas
 	if (this.areas[id].parentNode) {this.areas[id].parentNode.removeChild(this.areas[id]);}
 	if (this.areas[id].label) {this.areas[id].label.parentNode.removeChild(this.areas[id].label);}
@@ -1257,10 +1259,10 @@ imgmap.prototype.initArea = function(id, shape) {
 	this.areas[id].id        = this.mapname + 'area' + id;
 	this.areas[id].aid       = id;
 	this.areas[id].shape     = shape;
-	this.areas[id].ahref     = '';
-	this.areas[id].atitle    = '';
-	this.areas[id].aalt      = '';
-	this.areas[id].atarget   = ''; // '_self';
+	this.areas[id].ahref     = pending.ahref || '';
+	this.areas[id].atitle    = pending.atitle || '';
+	this.areas[id].aalt      = pending.aalt || '';
+	this.areas[id].atarget   = pending.atarget || ''; // '_self';
 	this.areas[id].style.position = 'absolute';
 	this.areas[id].style.top      = this.pic.offsetTop  + 'px';
 	this.areas[id].style.left     = this.pic.offsetLeft + 'px';
