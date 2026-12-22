@@ -103,3 +103,12 @@ test('editor2 mode does not create a pending area', async ({ page }) => {
 	expect(await editor.areas()).toHaveLength(1);
 	expect(await page.evaluate(() => window.editor.areas.length)).toBe(1);
 });
+
+test('leaves the built-in functions of the page alone', async ({ editor, page }) => {
+	expect(await editor.get('viewmode')).toBe(0);
+	expect(await page.evaluate(() => {
+		function add(a, b) { return [this.x, a, b]; }
+		const bound = add.bind({ x: 1 }, 2);
+		return { result: bound(3), native: /\[native code\]/.test(Function.prototype.toString.call(Function.prototype.bind)) };
+	})).toEqual({ result: [1, 2, 3], native: true });
+});

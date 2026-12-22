@@ -1,5 +1,8 @@
 # Changelog #
 
+Version 2.3.1 (unreleased)
+  * Fixed `Function.prototype.bind` being replaced for the whole page with a version that ignored preset arguments, which broke other scripts such as CKEditor 5.
+
 Version 2.3 (2026-12-22)
   * Build tooling moved from Ant + Rhino + JSMin to npm + esbuild (`npm run build`, `npm run release`).
   * Ant removed entirely. Plugin and release packaging is now `npm run package` (scripts/package.mjs); the TinyMCE 2.x/3.x, FCKeditor and Xinha packages are unchanged in layout and contents.
