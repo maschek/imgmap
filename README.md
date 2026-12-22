@@ -7,11 +7,10 @@ See the online editor at: http://www.maschek.hu/imagemap/
 With the imagemap editor you can easily draw ALL the standard image map shapes (rectangle, circle, polygon),
 and you can have full control over the generated HTML code as well.
 
-The editor natively uses the canvas HTML element to draw the shapes on a given image.
-The ExplorerCanvas (http://excanvas.sourceforge.net/) library from Google is used to get the same result in browsers, that do not support the
-canvas element but can use VML instead. ExplorerCanvas works quite well, however it is still beta quality,
-and not as fast as the native canvas drawing, so expect some lags in IE.
-The editor is currently tested to work in Chrome, Firefox, Safari, Opera 9+ and IE 6+.
+The editor uses the canvas HTML element to draw the shapes on a given image.
+It is tested automatically in current versions of Chromium, Firefox and WebKit (the engine of Safari).
+The code for old versions of Internet Explorer, including the [ExplorerCanvas](http://excanvas.sourceforge.net/) fallback
+for browsers without canvas, is still included but no longer tested.
 
 ![imgmap](https://github.com/maschek/imgmap/assets/819167/84d3d433-1b3c-42a7-8093-40fd5cc1b383)
 
@@ -27,7 +26,7 @@ Note: Default shape is not currently supported, also not widely used.
 
 **Canvas based graphical engine**
 The drawing engine is based on the canvas element, which is native part of all modern web browsers.
-Note: Internet Explorer doesn't support canvas natively, thus the functionality is emulated.
+Note: Internet Explorer 8 and older don't support canvas natively, thus the functionality is emulated there.
 
 **Independent of javascript libraries**
 Imgmap doesn't depend on any of the popular javascript libraries like jQuery, Prototype, etc. You can simply drop it into your project without any collision with other libraries.
@@ -39,17 +38,17 @@ Note: Your browser might have such limitations however.
 **Get or set map html code easily**
 Easy to use API to set the imagemap from an existing HTML source, or to get the code of the one you are currently working with.
 
-**Fully jslint compliant**
-jslint is a javascript source code verifier, that detects a number of potential programming errors. Imgmap is free of such errors.
+**Linted and tested**
+The source is checked with ESLint, and an automated test suite runs in real browsers on every change.
 
 **Multilanguage user interface**
 Imgmap supports by default a number of languages, but you can easy extend it with new ones.
 
 **Wide browser compatibility**
-Imgmap is compatible with Chrome, Firefox, Safari, Opeara and Internet Explorer 6+ as well as other browsers that are based on Gecko, Trident, Webkit or Presto layout engines.
+Imgmap works in current versions of Chrome, Edge, Firefox and Safari, as well as other browsers based on the same engines.
 
-**Plugins available for popular WYSIWYG editors**
-Imgmap is shipped with plugins to the two most popular WYSIWYG editors: TinyMCE and FCKEditor.
+**Plugins for older WYSIWYG editors**
+Imgmap is shipped with plugins for TinyMCE 2.x and 3.x, FCKeditor and Xinha. Current versions of TinyMCE and CKEditor are not supported.
 
 # Files/Download
 You can download the latest release on the project's github page:

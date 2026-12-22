@@ -2,6 +2,47 @@
 
 = Changelog =
 
+Version 2.3 (2026-12-22)
+ * Build tooling moved from Ant + Rhino + JSMin to npm + esbuild (npm run build, npm run release).
+ * Ant removed entirely. Plugin and release packaging is now npm run package (scripts/package.mjs); the TinyMCE 2.x/3.x, FCKeditor and Xinha packages are unchanged in layout and contents.
+ * Documentation builds with the maintained JSDoc package (npm run docs) instead of the abandoned JSDoc Toolkit 2; the custom outline2 template was dropped.
+ * Added GitHub Actions CI (build, packaging and a check that the committed imgmap_packed.js is current) and a release workflow that publishes the ZIPs to GitHub Releases.
+ * Removed Adobe AIR support: the packaging target, the AIR example and the AIR specific code in the library and examples.
+ * Removed the Google Code upload target, long dead.
+ * Replaced the JSLint-over-Rhino check with ESLint (npm run lint), which runs offline and in CI.
+ * Fixed the issues ESLint reported: a duplicate var found in setup(), three hasOwnProperty calls now made via Object.prototype, four redundant regex escapes, a stale /*global*/ pragma, and some dead locals in the example interface code.
+ * Added an automated browser test suite (npm test, Playwright) that runs in CI against Chromium, Firefox and WebKit, and against imgmap_packed.js.
+ * Added config option cache_busting (default true); set it to false to have loadImage use the image url without a timestamp. The wiki output of example 1 no longer contains the timestamp (#31).
+ * Example 1: images on your computer are opened directly in the browser as soon as they are chosen. This replaces the PHP image uploader (#37).
+ * Fixed loadImage keeping old areas in preview mode, getting stuck in an unfinished drawing, and keeping the forced size of the previous image. Example 1: fixed zooming before the image has loaded (#50).
+ * Fixed circles losing one pixel of radius and shifting their centre on every edit or zoom.
+ * Fixed area coordinates changing with the zoom level. scaleArea() now redraws an area at the current zoom level and ignores its second parameter; scaleAllAreas() ignores invalid scales (#45).
+ * setMapHTML() with areas now logs a message and returns false when no image is loaded, instead of throwing (#38).
+ * The "read more" link in the image map help now points to MDN; the old page showed an <object> example that does not work in current browsers (#78).
+ * Fixed href, alt, title and target being lost when set before the area was drawn (#39, #46, #55, #85).
+ * Fixed clicking the image redrawing, and so destroying, an already finished area, and setting a new map while drawing. Example 1: each pending row is drawn with the shape it shows, and changing the shape of a finished area also applies to the next one (#58).
+ * Fixed areas without a target being written with target="null".
+ * Attribute values, map name and id are now escaped in the HTML and CSS output, and area values are shown as plain text in labels instead of being interpreted as HTML (#57).
+ * Added config option self_closing (default true); set it to false to write area tags without the closing slash for HTML 4 (#35).
+ * setMapHTML() finds the map anywhere in the given code, keeps the current areas if there is none, and parses the code without loading or running anything in it (#95).
+ * Event handler attributes of areas (onclick etc.) are preserved in the HTML output. They do not run in the editor or in its preview (#54).
+ * Example 1: added ASP.NET ImageMap output (#53).
+ * Example 1: added CSS output in percentages, for images that scale with the page (#79).
+ * Example 1: added a title field for areas; it follows alt until edited. The CSS output uses it for the title attribute (#71, #66, #54).
+ * Example 1: the page no longer scrolls away from the image when a shape is finished, selected or deleted (#77).
+ * Example 1: links open in a new tab (#72, #30).
+ * Example 1: the map is saved automatically in the browser and restored on return. Changing the output type keeps bezier shapes and empty titles (#69, #30, #63).
+ * Example 1: added an undo button (#54).
+ * Example 1: the area list and image panels can be resized (#54, #11).
+ * Fixed areas being offset from the cursor or the image when the container or page is scrolled, or the container has a border, padding or an offset image. A static container that scrolls, or is in a table cell, is now made position: relative (#51, #67, #68).
+ * Fixed polygon and bezier points being recorded 5px up and left of the click (#94).
+ * Fixed areas at the edge of the image, and thin polygons, not moving when dragged; areas now slide along the edge. Rects and circles no longer drift by a pixel per move (#80).
+ * Fixed the browser dragging the image itself while drawing, which could lose all areas (#54).
+ * Added config option drag_draw (default false, on in example 1): rects and circles can also be drawn by press - drag - release (#12).
+ * Polygons can be reshaped by dragging their vertices (#75).
+ * Areas react to the mouse by their true shape instead of their bounding rectangle, so new areas can be started in the empty corners of others (#22).
+ * New config options line_width, draw_border_style, norm_border_style, highlight_border_style, CL_DRAW_FILL, CL_NORM_FILL and CL_HIGHLIGHT_FILL to customize outlines and fills (#24).
+
 Version 2.2
  * Updated excanvas to r3 - should solve IE8 problems
  * Added Example with ExtJs integration, thanks to Colin Bell
