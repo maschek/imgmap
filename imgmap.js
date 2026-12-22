@@ -1136,7 +1136,7 @@ imgmap.prototype.setMapHTML = function(map) {
 		}
 
 		target = newareas[i].getAttribute('target');
-		if (target) {target = target.toLowerCase();}
+		target = target ? target.toLowerCase() : '';
 //		if (target == '') target = '_self';
 		this.areas[id].atarget = target;
 		

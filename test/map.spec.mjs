@@ -74,7 +74,6 @@ test.describe('getMapHTML', () => {
 	});
 
 	test('leaves the target empty when the area has none', async ({ editor }) => {
-		test.fail(true, 'known bug: setMapHTML stores null, which is written out as target="null"');
 		await editor.setMap('<area shape="rect" coords="1,2,3,4">');
 		expect(await editor.call('getMapInnerHTML')).toContain('target=""');
 	});
