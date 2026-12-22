@@ -7,12 +7,6 @@ const GUI = `${ORIGIN}/examples/example1.html`;
 const SAMPLE = 'example_files/sample1.jpg';// 700x396
 
 const test = base.extend({
-	page: async ({ page }, use) => {
-		// there is no php to run the uploader
-		await page.route('**/upload.php', (route) => route.fulfill({ contentType: 'text/html', body: '' }));
-		await use(page);
-	},
-
 	/** The GUI with sample1.jpg loaded. */
 	gui: async ({ page }, use) => {
 		const gui = new Gui(page);

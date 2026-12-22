@@ -13,9 +13,7 @@
 <p style="font-size: 12px; font-weight: bold">
 Example 1 shows how to use the imgmap component in a complete imagemap editor application. This example is 
 functionally equivalent to the online editor found at
-<a href="http://www.maschek.hu/imagemap/imgmap" target="_blank" rel="noopener">http://www.maschek.hu/imagemap/imgmap</a>.<br/>
-To use the uploader component ("An image on your computer") you will need to open the example from a php-enabled webserver.
-
+<a href="http://www.maschek.hu/imagemap/imgmap" target="_blank" rel="noopener">http://www.maschek.hu/imagemap/imgmap</a>.
 </p>
 <p id="restore_notice" style="display: none">
 Your last map was restored, it is saved automatically in this browser.
@@ -27,19 +25,6 @@ Your last map was restored, it is saved automatically in this browser.
 				<a onclick="toggleFieldset(this.parentNode.parentNode)">Select source</a>
 			</legend>
 			<div>
-				<div class="source_desc">An image on your computer:</div>
-				<div class="source_url">
-					<iframe id="iframe_uploader"
-						name="uploader"
-						src="example1_files/upload.php"
-						scrolling="no"
-						noresize="noresize"
-						frameborder="no"
-						width="240"
-						height="24"></iframe>
-				</div>
-				<a href="javascript:gui_loadImage(window.frames['uploader'].document.getElementById('src').getAttribute('rel'))" class="source_accept">accept</a><br/>
-				
 				<div class="source_desc">An image on the Internet:</div>
 				<div class="source_url"><input type="txt" id="source_url2" value="http://"></div>
 				<a href="javascript:gui_loadImage(document.getElementById('source_url2').value)" class="source_accept">accept</a><br/>

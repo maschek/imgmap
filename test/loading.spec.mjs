@@ -38,68 +38,17 @@ for (const cacheBusting of [true, false]) {
 	});
 }
 
-/**
- *	Stands in for upload.php, as there is no PHP here: the same markup, and the
- *	same url for every upload of a session. The n-th upload "stores" sample n+1.
- */
-async function fakeUploader(page, answer) {
-	let uploads = 0;
-	await page.route('**/example1_files/upload.php', (route) => {
-		const html = (body) => route.fulfill({ contentType: 'text/html', body: `<html><body>${body}</body></html>` });
-		if (route.request().method() !== 'POST') {
-			return html(`<form accept="image/*" enctype="multipart/form-data" method="post">
-				<input type="file" name="file_src" size="13"/>
-				<input type="submit" name="btn_add" value="Upload" />
-				</form>`);
-		}
-		uploads++;
-		return html(answer || `Uploaded <span id='src' rel='example1_files/temp/sessionid'>photo.jpg</span>
-			- <a href='javascript:history.go(-1)'>upload another</a>`);
-	});
-	await page.route('**/example1_files/temp/sessionid*', (route) =>
-		route.fulfill({ path: `examples/${SAMPLE(uploads + 1)}` }));
-}
-
-async function upload(page) {
-	const frame = page.frameLocator('#iframe_uploader');
-	await frame.locator('input[type=file]').setInputFiles(`examples/${SAMPLE(2)}`);
-	await frame.locator('input[type=submit]').click();
-}
-
 const picWidth = (page) => page.evaluate(() => window.myimgmap.pic && window.myimgmap.pic.width);
 
-test('an uploaded image is used without further clicks', async ({ page }) => {
-	await fakeUploader(page);
+test('another image replaces the first one, its areas and the zoom', async ({ page }) => {
 	await page.goto(EXAMPLE);
-	expect(await picWidth(page)).toBeFalsy();
-	await upload(page);
-	await expect.poll(() => picWidth(page)).toBe(380);
-	await expect(page.locator('#pic_container > img')).toHaveAttribute('src', /temp\/sessionid\?\d+$/);
-	await expect(page.locator('.img_area')).toHaveCount(1);
-});
-
-test('a failed upload leaves the current image alone', async ({ page }) => {
-	await fakeUploader(page, 'File too big (limit: 2M). <a href=\'javascript:history.go(-1)\'>Try again</a>');
-	await page.goto(EXAMPLE);
-	await guiLoad(page, SAMPLE(1));
-	await upload(page);
-	await expect(page.frameLocator('#iframe_uploader').locator('body')).toContainText('File too big');
-	await expect(page.locator('#pic_container > img')).toHaveAttribute('src', /sample1\.jpg/);
-});
-
-test('a second upload replaces the first image, its areas and the zoom', async ({ page }) => {
-	await fakeUploader(page);
-	await page.goto(EXAMPLE);
-	await upload(page);
+	await guiLoad(page, SAMPLE(2));
 	await expect.poll(() => picWidth(page)).toBe(380);
 	await page.evaluate(() => window.myimgmap.setMapHTML('<map name="m"><area shape="rect" coords="10,10,90,90"></map>'));
 	await page.selectOption('#dd_zoom', '2');
 	expect(await picWidth(page)).toBe(760);
 
-	// "upload another" goes back in history, which in Firefox does not get along
-	// with request interception, so open the form directly
-	await page.frame('uploader').goto(`${ORIGIN}/examples/example1_files/upload.php`);
-	await upload(page);
+	await guiLoad(page, SAMPLE(3));
 	await expect.poll(() => picWidth(page)).toBe(530);
 	await expect(page.locator('#pic_container > img')).toHaveCount(1);
 	await expect(page.locator('#pic_container canvas')).toHaveCount(0);

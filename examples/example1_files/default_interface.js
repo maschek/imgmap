@@ -573,22 +573,6 @@ function gui_loadImage(src) {
 	myimgmap.loadImage(src);
 }
 
-/**
- *	Called when a page has loaded in the uploader iframe.
- *	If it is the answer to a successful upload, uses the uploaded image.
- */
-function gui_uploaderLoaded() {
-	var src;
-	try {
-		src = window.frames['uploader'].document.getElementById('src');
-	}
-	catch (err) {
-		//not accessible, eg when opened from the file system
-		myimgmap.log("Unable to access the uploader", 1);
-	}
-	if (src) {gui_loadImage(src.getAttribute('rel'));}
-}
-
 function gui_outputChanged() {
 	var temp, i;
 	var clipboard_enabled = (window.clipboardData || typeof air == 'object');
@@ -926,7 +910,6 @@ gui_outputChanged();
 
 myimgmap.addEvent(document.getElementById('html_container'), 'blur',  gui_htmlBlur);
 myimgmap.addEvent(document.getElementById('html_container'), 'focus', gui_htmlFocus);
-myimgmap.addEvent(document.getElementById('iframe_uploader'), 'load', gui_uploaderLoaded);
 
 $('#color1').colorPicker();
 
