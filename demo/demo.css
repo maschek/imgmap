@@ -3,7 +3,9 @@ h1 { margin: 0 0 1rem; font-size: 1.4rem; }
 #tools { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; align-items: end; margin-bottom: 1rem; }
 fieldset { margin: 0; border: 1px solid #bbb; border-radius: 4px; }
 main { display: flex; flex-wrap: wrap; gap: 1rem; align-items: start; }
-#editor { flex: 0 1 auto; max-width: min(100%, 44rem); max-height: 75vh; overflow: auto; }
+#editor { flex: 0 1 auto; max-width: min(100%, 44rem); max-height: 75vh; overflow: auto; overscroll-behavior: contain; }
+/* two fingers scroll the image, see demo.js; the page can still be zoomed next to it */
+#editor .imgmap-overlay { touch-action: none !important; }
 #side { flex: 1 1 18rem; min-width: 0; }
 #side label { display: block; margin-bottom: .5rem; }
 #side input, textarea { display: block; box-sizing: border-box; width: 100%; font: inherit; }

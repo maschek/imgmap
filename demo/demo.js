@@ -46,10 +46,80 @@ html.addEventListener('change', () => {
 });
 html.addEventListener('input', () => html.setCustomValidity(''));
 
+/** One finger draws, so two scroll the image. Browsers would only move the whole page with them. */
+function scrollWithTwoFingers(box) {
+	const fingers = new Map(), middle = () => {
+		const [a, b] = fingers.values();
+		return { x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 };
+	};
+	let scrolling = false, last, points;
+	const on = (type, listener) => box.addEventListener(type, (event) => { if (event.pointerType === 'touch') { listener(event); } }, { capture: true });
+	on('pointerdown', (event) => {
+		if (event.isPrimary) {
+			// Safari does not always tell when fingers are lifted
+			fingers.clear();
+			scrolling = false;
+			points = editor.drawing?.points;
+		}
+		fingers.set(event.pointerId, event);
+		if (fingers.size === 2) {
+			// take back what the first finger has begun, but not the corners before that
+			if (editor.drawing ? editor.drawing.points !== points : editor.busy) { editor.undo(); }
+			scrolling = true;
+			last = middle();
+		}
+		if (scrolling) { event.stopPropagation(); }
+	});
+	on('pointermove', (event) => {
+		if (!fingers.has(event.pointerId)) { return; }
+		fingers.set(event.pointerId, event);
+		if (!scrolling) { return; }
+		event.stopPropagation();
+		if (fingers.size !== 2) { return; }
+		const now = middle();
+		box.scrollBy(last.x - now.x, last.y - now.y);
+		last = now;
+	});
+	for (const type of ['pointerup', 'pointercancel']) {
+		on(type, (event) => {
+			fingers.delete(event.pointerId);
+			// a finger that is left over must not draw
+			if (scrolling) { event.stopPropagation(); }
+			if (!fingers.size) { scrolling = false; }
+		});
+	}
+}
+scrollWithTwoFingers($('editor'));
+
 async function open(src) {
 	await editor.loadImage(src);
 }
 
-await open('../examples/example_files/sample1.jpg');
-editor.setMapHTML(SAMPLE);
+/** For checking the speed: a photo-sized image with polygons of many corners, and many areas. */
+async function openLarge() {
+	const canvas = Object.assign(document.createElement('canvas'), { width: 4000, height: 3000 }), context = canvas.getContext('2d');
+	const gradient = context.createLinearGradient(0, 0, 4000, 3000);
+	gradient.addColorStop(0, '#9cb');
+	gradient.addColorStop(1, '#fc9');
+	context.fillStyle = gradient;
+	context.fillRect(0, 0, 4000, 3000);
+	await open(URL.createObjectURL(await new Promise((resolve) => canvas.toBlob(resolve))));
+	const star = (cx, cy, radius, corners) => Array.from({ length: corners }, (_, i) => {
+		const angle = i / corners * 2 * Math.PI, r = i % 2 ? radius : radius * .8;
+		return `${Math.round(cx + r * Math.cos(angle))},${Math.round(cy + r * Math.sin(angle))}`;
+	}).join(',');
+	const area = (shape, coords, alt) => `<area shape="${shape}" coords="${coords}" href="#" alt="${alt}">`;
+	editor.setMapHTML(`<map name="large">${area('poly', star(1000, 1000, 900, 500), '500 corners')}${
+		area('poly', star(3000, 1000, 900, 100), '100 corners')}${
+		Array.from({ length: 200 }, (_, i) => area('rect', [i % 40 * 100 + 10, Math.floor(i / 40) * 200 + 2010, i % 40 * 100 + 90, Math.floor(i / 40) * 200 + 2150], `R${i + 1}`)).join('')}</map>`);
+	editor.zoom = .25;
+	editor.tool = 'select';
+	editor.select(0);
+}
+
+if (new URLSearchParams(location.search).has('large')) { await openLarge(); }
+else {
+	await open('../examples/example_files/sample1.jpg');
+	editor.setMapHTML(SAMPLE);
+}
 editor.clearHistory();
