@@ -9,6 +9,9 @@
  *	  dist/core/index.js, *.d.ts            the rewritten core as one ES module, with types
  *	  dist/script/image-map-editor.js       the same for a <script> tag, as the global imgmap3
  *
+ *	  dist/ui/index.js, lang/*.js, *.d.ts   the tag <imgmap-editor>, which uses dist/core
+ *	  dist/script/imgmap-editor.js          the same for a <script> tag, with the core and all languages
+ *
  *	Usage: npm run build
  */
 import { execFileSync } from 'node:child_process';
@@ -76,6 +79,33 @@ await build({
 	banner: { js: banner }
 });
 
+// The user interface. The core stays a file of its own, so that a page that uses both has it once
+await build({
+	...common,
+	entryPoints: [join(src, 'ui/index.js')],
+	outfile: join(dist, 'ui/index.js'),
+	bundle: true,
+	external: ['../core/index.js'],
+	format: 'esm',
+	banner: { js: banner }
+});
+await build({
+	...common,
+	entryPoints: readdirSync(join(src, 'ui/lang')).map((file) => join(src, 'ui/lang', file)),
+	outdir: join(dist, 'ui/lang'),
+	format: 'esm',
+	banner: { js: banner }
+});
+await build({
+	...common,
+	entryPoints: [join(src, 'ui/script.js')],
+	outfile: join(dist, 'script/imgmap-editor.js'),
+	bundle: true,
+	format: 'iife',
+	minify: true,
+	banner: { js: banner }
+});
+
 for (const language of languages) {
 	const { default: strings } = await import(join(src, 'lang', `${language}.js`));
 	writeFileSync(
@@ -89,7 +119,7 @@ execFileSync(process.execPath, [tsc, '-p', join(root, 'tsconfig.json')], { stdio
 execFileSync(process.execPath, [tsc, '-p', join(root, 'tsconfig.core.json')], { stdio: 'inherit' });
 copyFileSync(join(src, 'types.d.ts'), join(dist, 'types.d.ts'));
 
-for (const file of ['imgmap.js', 'script/imgmap.js', 'core/index.js', 'script/image-map-editor.js']) {
+for (const file of ['imgmap.js', 'script/imgmap.js', 'core/index.js', 'script/image-map-editor.js', 'ui/index.js', 'script/imgmap-editor.js']) {
 	const code = readFileSync(join(dist, file));
 	console.log(`dist/${file.padEnd(28)} ${code.length} B, ${gzipSync(code, { level: 9 }).length} B gzip`);
 }

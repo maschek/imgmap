@@ -79,7 +79,43 @@ Without a bundler, load the script build, which defines the global `imgmap`:
 ```
 
 ## The new core (experimental)
-Version 3 gets a new core, which can already be tried. Its API may still change, and it has no user interface of its own yet.
+Version 3 gets a new core, which can already be tried. Its API may still change.
+
+### The editor as a tag
+The new user interface is one tag. It is not in 3.0.0-alpha.1 yet; until the next alpha, build it from the sources. It is a field of a form like `<textarea>`: the form sends the markup of the map.
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/@maschek/imgmap@next/dist/script/imgmap-editor.js" defer></script>
+<form method="post">
+  <imgmap-editor name="map" src="photo.jpg" alt="Our office" value="&lt;map name=...>"></imgmap-editor>
+</form>
+```
+
+```js
+import '@maschek/imgmap/ui'; // defines the tag
+import de from '@maschek/imgmap/ui/lang/de'; // optional, English is built in
+
+const element = document.querySelector('imgmap-editor');
+element.strings = de;
+element.addEventListener('change', () => save(element.value)); // a change is complete
+element.editor.getCode('svg'); // the core, for everything else; there once the tag is in the page
+```
+
+| Attribute and property | |
+|---|---|
+| `src` | The image. Another one keeps the areas |
+| `value` | The markup of the map. The attribute is the value at first and after a reset, the property the current one; empty without areas |
+| `alt` | The description of the image, at first like `value`. The form does not send it |
+| `name` | Of the field in a form |
+| `width`, `height` | If the page shows the image in another size than its own |
+| `theme` (attribute only) | `light` or `dark`; by default what the device is set to |
+
+It is 520 pixels high unless the page says otherwise, and its layout follows its own width, so it also works in a dialog.
+Styles of the page do not reach inside. These properties do: `--imgmap-panel`, `--imgmap-stage`, `--imgmap-ink`, `--imgmap-line`, `--imgmap-mark`, `--imgmap-font`.
+Buttons with `slot="actions"` in the tag appear in its toolbar. The script build has all languages (so far English and German) and takes that of the page.
+
+### The core on its own
+For your own user interface:
 
 ```js
 import { ImageMapEditor } from '@maschek/imgmap/core';
@@ -126,7 +162,7 @@ The few texts of the core, for screen readers, are English. Others can be given 
 see `src/core/strings.js`: `new ImageMapEditor(element, { strings: { editor: 'Bildkarten-Editor' } })`.
 
 Where areas overlap, the first one in the map is on top and gets the click, as in browsers.
-`npm run demo` serves a small interface built on it.
+`npm run demo` serves the tag, and a small interface built on the core.
 
 # Building
 
@@ -137,6 +173,7 @@ npm run lint
 npm test                # browser tests; run `npx playwright install` once
 npm run test:unit       # tests of the new core that need no browser
 npm run test:core       # types, unit and browser tests of the new core only
+npm run test:ui         # the same for <imgmap-editor>
 npm run demo            # serves a demo of the new core from src/, needs no build
 npm run check:package   # publint and arethetypeswrong
 npm run test:consumers  # installs the packed package and uses it in several ways

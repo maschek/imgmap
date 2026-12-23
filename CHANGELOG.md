@@ -18,6 +18,7 @@ Version 3.0 (unreleased)
     * Texts can be translated with the option `strings`.
     * `loadImage()` with `keep` leaves the areas, eg. for a new version of the image. `picture` and `updatePicture()` hold its address and description.
     * No bezier areas, no highlighter mode and no conversion between shapes.
+  * New, experimental: the tag `<imgmap-editor>` from `@maschek/imgmap/ui`, the user interface that will replace example 1. It is a field of a form, isolated from the styles of the page, and works on phones and in dialogs. `npm run demo` shows it. In English and German so far.
   * Removed excanvas. The script build needs Chrome/Edge 111, Firefox 114 or Safari 16.4. Build number and date are gone, `version` is what identifies a build.
 
 Version 2.3.2 (unreleased)

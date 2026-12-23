@@ -12,6 +12,14 @@
       "types": "./dist/core/index.d.ts",
       "default": "./dist/core/index.js"
     },
+    "./ui": {
+      "types": "./dist/ui/index.d.ts",
+      "default": "./dist/ui/index.js"
+    },
+    "./ui/lang/*": {
+      "types": "./dist/ui/lang/*.d.ts",
+      "default": "./dist/ui/lang/*.js"
+    },
     "./lang/*": {
       "types": "./dist/lang/*.d.ts",
       "default": "./dist/lang/*.js"
@@ -20,7 +28,9 @@
   },
   "unpkg": "./dist/script/imgmap.js",
   "jsdelivr": "./dist/script/imgmap.js",
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/ui/index.js"
+  ],
   "files": [
     "dist",
     "license_GPL.txt"
@@ -35,6 +45,7 @@
     "test": "playwright test",
     "test:unit": "node --test \"test/core/*.test.mjs\"",
     "test:core": "npm run check:types && npm run test:unit && playwright test test/core --project=chromium --project=firefox --project=webkit",
+    "test:ui": "npm run check:types && playwright test test/ui --project=chromium --project=firefox --project=webkit",
     "demo": "node scripts/demo.mjs",
     "test:consumers": "node test/consumers.mjs"
   },

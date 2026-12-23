@@ -1,0 +1,31 @@
+/** @type {typeof import('./en.js').default} */
+export default {
+	editor: 'Imagemap-Editor', canvas: 'Bild mit Bereichen', area: 'Bereich {id}', place: 'links {left}, oben {top}, Breite {width}, Höhe {height}',
+	noImage: 'Es gibt noch kein Bild.', badImage: 'Das Bild kann nicht geladen werden.',
+	tools: 'Werkzeuge', select: 'Auswählen', rect: 'Rechteck', circle: 'Kreis', poly: 'Polygon',
+	undo: 'Rückgängig', redo: 'Wiederherstellen', finish: 'Fertig', stepBack: 'Letzte Ecke entfernen', cancel: 'Abbrechen',
+	mode: 'Modus', edit: 'Bearbeiten', test: 'Links testen', zoom: 'Zoom', zoomIn: 'Vergrößern', zoomOut: 'Verkleinern', fit: 'Einpassen',
+
+	areas: 'Bereiche', noAreas: 'Noch keine klickbaren Bereiche. Wählen Sie eine Form und zeichnen Sie auf dem Bild.', allAreas: 'Alle Bereiche', rest: 'Übriges Bild',
+	noLink: 'Kein Link', noText: 'Kein Linktext', missingLink: 'Bereich {n} hat keinen Link', missingText: 'Bereich {n} hat keinen Linktext', missingAlt: 'Das Bild hat keine Beschreibung',
+	link: 'Link', linkExample: '/seite oder https://…', linkText: 'Linktext', linkTextHelp: 'Wohin der Link führt',
+	target: 'Öffnen in', targetNone: 'Standard', targetBlank: 'Neuer Tab (_blank)', targetSelf: 'Gleicher Tab oder Frame (_self)', targetParent: 'Übergeordneter Frame (_parent)', targetTop: 'Ganzes Fenster (_top)',
+	targetOther: 'Anderes…', targetName: 'Name des Fensters oder Frames',
+	x: 'X', y: 'Y', width: 'Breite', height: 'Höhe', centerX: 'Mitte X', centerY: 'Mitte Y', radius: 'Radius',
+	corners: 'Ecken', cornersHelp: 'x,y  x,y  x,y – mindestens drei', tooltip: 'Tooltip',
+	remove: 'Löschen', duplicate: 'Duplizieren', moveUp: 'Nach oben verschieben', moveDown: 'Nach unten verschieben',
+	image: 'Bild', imageAlt: 'Beschreibung', imageAltHelp: 'Was das Bild zeigt, für Menschen, die es nicht sehen können.',
+	imageSrc: 'Adresse im HTML', imageSrcHelp: 'Wo das Bild auf Ihrer Website liegen wird.', mapName: 'Name der Imagemap',
+
+	code: 'HTML', format: 'Format', html: 'Imagemap', responsive: 'Imagemap, passt sich der Seitengröße an', svg: 'SVG-Links, ohne Skript', wiki: 'MediaWiki',
+	aboutHtml: 'Standard-HTML. Die Bereiche passen, solange das Bild {width} px breit angezeigt wird. Hier bearbeiten oder eine vorhandene Imagemap einfügen.',
+	aboutResponsive: 'Die Bereiche folgen dem Bild, wenn die Seite es skaliert. Enthält ein kleines Skript.',
+	aboutSvg: 'Links über dem Bild. Sie skalieren mit, ohne Skript.',
+	aboutWiki: 'Für Wikis mit der Erweiterung ImageMap, zum Beispiel Wikipedia. Bereiche ohne Link werden weggelassen.',
+	noMap: 'In diesem Text ist keine <map>, daher sind die Bereiche unverändert.',
+	copy: 'Kopieren', copied: 'Kopiert', copyFailed: 'Der Browser hat das Kopieren nicht erlaubt. Der Text ist markiert: Strg+C oder ⌘C drücken.',
+
+	hintSelect: 'Klicken Sie auf einen Bereich, um ihn zu ändern. Ziehen am Hintergrund verschiebt die Ansicht.', hintDrag: 'Zum Zeichnen ziehen. Die zuletzt gezeichnete Form lässt sich noch verschieben.',
+	hintSecond: 'Klicken Sie auf die gegenüberliegende Ecke. Esc bricht ab.', hintPoly: 'Klicken Sie nacheinander auf die Ecken.', hintPolyMore: 'Zum Abschließen auf die erste Ecke klicken oder Enter drücken.',
+	hintTest: 'So funktioniert die Imagemap auf einer Seite. Links werden hier angezeigt, nicht geöffnet.', goesTo: 'Öffnet {href}', goesToNew: 'Öffnet {href} in einem neuen Tab'
+};

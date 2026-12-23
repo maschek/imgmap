@@ -46,6 +46,9 @@ try {
 	file('core.mjs', `import { ImageMapEditor, formatMap, parseCoords } from '${pkg.name}/core'; console.log(typeof ImageMapEditor, parseCoords('1 2 3 4', 'rect').join(), formatMap({ name: 'm', attributes: {}, areas: [] }))`);
 	assert.equal(run('node', ['core.mjs']).trim(), 'function 1,2,3,4 <map name="m"></map>');
 	ok('Node import of the new core');
+	file('ui.mjs', `import { ImgmapEditorElement } from '${pkg.name}/ui'; import de from '${pkg.name}/ui/lang/de'; console.log(typeof ImgmapEditorElement, de.undo)`);
+	assert.equal(run('node', ['ui.mjs']).trim(), 'function Rückgängig');
+	ok('Node import of the tag');
 	file('cjs.cjs', `const { imgmap } = require('${pkg.name}'); const de = require('${pkg.name}/lang/de').default; console.log(typeof imgmap, de.READY)`);
 	assert.equal(run('node', ['--throw-deprecation', 'cjs.cjs']).trim(), 'function Bereit');
 	ok(`Node require (${process.version})`);
@@ -67,6 +70,16 @@ const points: number | undefined = core.drawing?.points;
 core.addArea({ shape: 'rect', coords: [1, 2, 3, 4] }, { commit: false });
 // @ts-expect-error - not a tool
 core.tool = 'bezier';
+import { ImgmapEditorElement } from '${pkg.name}/ui';
+import uiDe from '${pkg.name}/ui/lang/de';
+const field = new ImgmapEditorElement();
+field.strings = uiDe;
+field.strings = { undo: 'Kumoa' };
+const map: string = field.value;
+field.editor?.undo();
+// @ts-expect-error - not a text
+field.strings = { nope: '' };
+export { map };
 export { points };
 export { html };`;
 	file('use.mts', TS);
@@ -81,6 +94,12 @@ export { html };`;
 	// --- browsers ---
 	file('main.js', MAIN);
 	await build({ entryPoints: [join(app, 'main.js')], bundle: true, minify: true, outfile: join(app, 'esbuild.js'), logLevel: 'warning' });
+	// imported only for its effect, which bundlers must not drop
+	file('tag.js', `import '${pkg.name}/ui';`);
+	await build({ entryPoints: [join(app, 'tag.js')], bundle: true, minify: true, outfile: join(app, 'tag-esbuild.js'), logLevel: 'warning' });
+	const TAG = '<!doctype html><imgmap-editor src="/sample.jpg" value="&lt;map name=m>&lt;area coords=1,2,30,40>&lt;/map>"></imgmap-editor>';
+	file('tag-esbuild.html', `${TAG}<script src="/tag-esbuild.js"></script>`);
+	file('tag-script.html', `${TAG}<script src="/node_modules/${pkg.name}/dist/script/imgmap-editor.js"></script>`);
 	file('esbuild.html', PAGE('<script src="/esbuild.js"></script>'));
 	file('index.html', PAGE('<script type="module" src="./main.js"></script>'));
 	run('node', ['node_modules/vite/bin/vite.js', 'build', '--logLevel', 'warn']);
@@ -117,6 +136,18 @@ export { html };`;
 		assert.equal(bind, true, 'Function.prototype.bind was replaced');
 		assert.deepEqual(problems, []);
 		ok(`Chromium ${url} -> ${html.match(/coords="[^"]*"/)[0]}`);
+		await page.close();
+	}
+	for (const url of ['/tag-esbuild.html', '/tag-script.html']) {
+		const page = await browser.newPage();
+		await page.route('**/*', (route) => {
+			const { pathname } = new URL(route.request().url());
+			return route.fulfill({ path: pathname === '/sample.jpg' ? join(root, 'examples/example_files/sample1.jpg') : join(app, pathname) });
+		});
+		await page.goto(`http://consumer.test${url}`);
+		await page.locator('imgmap-editor .imgmap-area').waitFor();
+		assert.equal(await page.locator('imgmap-editor').evaluate((element) => element.value), '<map name="m"><area shape="rect" coords="1,2,30,40"></map>');
+		ok(`Chromium ${url}`);
 		await page.close();
 	}
 	await browser.close();
