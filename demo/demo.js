@@ -15,6 +15,7 @@ const editor = new ImageMapEditor($('editor'), { label: ({ id, attributes }) => 
 function render() {
 	const { selected } = editor, code = editor.getMapHTML().replaceAll('><', '>\n<');
 	if (document.activeElement !== html) { html.value = code; }
+	$('code').value = editor.imageSize ? editor.getCode($('format').value) : '';
 	form.firstElementChild.disabled = !selected;
 	for (const input of form.querySelectorAll('input')) {
 		const value = selected?.attributes[input.name] ?? '';
@@ -27,6 +28,7 @@ function render() {
 	$('finish').disabled = $('cancel').disabled = !editor.drawing;
 }
 editor.addEventListener('update', render);
+$('format').addEventListener('change', render);
 for (const action of ['undo', 'redo', 'finish', 'cancel']) { $(action).addEventListener('click', () => editor[action]()); }
 
 form.addEventListener('input', ({ target }) => {

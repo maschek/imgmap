@@ -39,6 +39,11 @@
 				</fieldset>
 			</form>
 			<label>HTML <textarea id="html" rows="12" spellcheck="false"></textarea></label>
+			<label>Code for a page <select id="format">
+				<option value="html">HTML</option><option value="responsive">HTML, shrinks with the page</option>
+				<option value="svg">SVG links</option><option value="wiki">MediaWiki</option>
+			</select></label>
+			<textarea id="code" rows="12" readonly aria-label="Code for a page"></textarea>
 		</div>
 	</main>
 	<details open>
