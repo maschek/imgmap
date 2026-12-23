@@ -102,6 +102,19 @@ await editor.loadImage(image); // coordinates refer to the size in which it is s
 editor.setMapHTML(document.querySelector(`map[name="${CSS.escape(image.useMap.split('#')[1])}"]`));
 ```
 
+`getMapHTML()` returns only the map. `getCode()` returns the code for a page, with the image:
+
+```js
+editor.getCode('html', { src: 'photo.jpg', alt: 'Our office' });
+```
+
+| Format | |
+|---|---|
+| `html` | A map as it is |
+| `responsive` | The same with a short script, for an image that shrinks with the page |
+| `svg` | Links in an SVG over the image: shrinks with the page without a script |
+| `wiki` | For the ImageMap extension of MediaWiki |
+
 Where areas overlap, the first one in the map is on top and gets the click, as in browsers.
 `npm run demo` serves a small interface built on it.
 

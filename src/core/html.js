@@ -81,7 +81,7 @@ export function parseMap(source) {
 const ENTITIES = { '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;' };
 
 /** @param {string} tag @param {Record<string, string>} attributes */
-const openTag = (tag, attributes) => `<${tag}${Object.entries(attributes)
+export const openTag = (tag, attributes) => `<${tag}${Object.entries(attributes)
 	.map(([name, value]) => ` ${name}="${value.replace(/[&"<>]/g, (c) => ENTITIES[c])}"`).join('')}>`;
 
 /** @param {Omit<Area, 'id'>} area */

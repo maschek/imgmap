@@ -1,6 +1,7 @@
 /**
  *	The image map editor: holds the areas and is what a page works with.
  */
+import { formats } from './formats.js';
 import { formatMap, parseMap } from './html.js';
 import { Interaction } from './interaction.js';
 import { shapes } from './shapes.js';
@@ -60,6 +61,8 @@ export class ImageMapEditor extends EventTarget {
 	/** @type {number | null} */
 	#selectedId = null;
 	#zoom = 1;
+	/** The image as it was loaded. */
+	#source = { src: '', naturalWidth: 0, naturalHeight: 0 };
 	#loading = new AbortController();
 	#listeners = new AbortController();
 	#view;
@@ -111,6 +114,7 @@ export class ImageMapEditor extends EventTarget {
 		height ||= Math.round(width / ratio);
 		if (!(width > 0 && height > 0)) { throw new Error('The image has no size of its own, so width and height are needed'); }
 		this.clear();
+		this.#source = { src, naturalWidth: image.naturalWidth || width, naturalHeight: image.naturalHeight || height };
 		this.#view.showImage(image, width, height);
 		this.zoom = 1;
 		this.clearHistory();
@@ -280,7 +284,26 @@ export class ImageMapEditor extends EventTarget {
 	}
 
 	/** The markup of the map. */
-	getMapHTML() { return formatMap({ name: this.name, attributes: this.#attributes, areas: this.areas }); }
+	getMapHTML() { return formatMap(this.#map); }
+
+	get #map() { return { name: this.name, attributes: this.#attributes, areas: this.areas }; }
+
+	/**
+	 *	The code for a page, with the image:
+	 *	- `html`: a map as it is
+	 *	- `responsive`: the same with a script, for an image that shrinks with the page
+	 *	- `svg`: links in an SVG over the image, which also shrink, without a script
+	 *	- `wiki`: for the ImageMap extension of MediaWiki; areas without a link are left out
+	 *	@param {import('./formats.js').Format} format
+	 *	@param {{ src?: string, alt?: string }} [image]  `src` is needed if the image was loaded from
+	 *	somewhere else than where the page will have it, like a file on the computer.
+	 */
+	getCode(format, { src = this.#source.src, alt = '' } = {}) {
+		this.#requireImage();
+		if (!Object.hasOwn(formats, format)) { throw new RangeError(`Invalid format: ${format}`); }
+		const { width, height } = this.#view;
+		return formats[format](this.#map, { ...this.#source, src, alt, width, height });
+	}
 
 	/** @param {Omit<Area, 'id'>[]} areas */
 	#replaceAreas(areas) {
