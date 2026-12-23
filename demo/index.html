@@ -9,6 +9,7 @@
 </head>
 <body>
 	<h1>Image map editor</h1>
+	<p>Sample: <a href="./">normal</a> · <a href="?large">large, with a polygon of 500 corners</a></p>
 	<form id="tools">
 		<fieldset>
 			<legend>Tool</legend>
@@ -18,7 +19,7 @@
 			<label><input type="radio" name="tool" value="poly"> Polygon</label>
 		</fieldset>
 		<label>Zoom <select name="zoom">
-			<option value="0.5">50 %</option><option value="1" selected>100 %</option><option value="2">200 %</option>
+			<option value="0.25">25 %</option><option value="0.5">50 %</option><option value="1" selected>100 %</option><option value="2">200 %</option>
 		</select></label>
 		<button type="button" id="undo" disabled>Undo</button>
 		<button type="button" id="redo" disabled>Redo</button>
@@ -48,7 +49,8 @@
 			<li>With a shape, only the selected area can be changed, so that others can be drawn on top; choose Select to change any of them.</li>
 			<li>Drag a round point of a polygon to add a corner, double-click a corner to remove it.</li>
 			<li>Escape cancels, Backspace takes back a corner while drawing. Delete removes the selected area.</li>
-			<li>Keyboard: Tab selects, arrow keys move, Shift + arrow keys resize, Enter picks the next handle to resize with, or the corner that Backspace removes.</li>
+			<li>Keyboard: Tab selects, arrow keys move, Shift + arrow keys resize, Enter picks the next handle to resize with, or the corner that Backspace removes. After resizing, Enter or Escape is done with it.</li>
+			<li>Touch: one finger draws, two fingers scroll the image.</li>
 		</ul>
 	</details>
 </body>

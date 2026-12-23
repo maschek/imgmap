@@ -10,9 +10,11 @@ const root = join(import.meta.dirname, '..'), port = Number(process.argv[2] ?? 8
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg' };
 
 createServer(({ url }, response) => {
-	const { pathname } = new URL(url, 'http://localhost');
+	let pathname;
+	// a malformed address must not end the server
+	try { pathname = decodeURIComponent(new URL(url, 'http://localhost').pathname); } catch { response.writeHead(400).end(); return; }
 	if (pathname === '/') { response.writeHead(302, { location: '/demo/' }).end(); return; }
-	const path = join(root, normalize(decodeURIComponent(pathname)), pathname.endsWith('/') ? 'index.html' : '');
+	const path = join(root, normalize(pathname), pathname.endsWith('/') ? 'index.html' : '');
 	// only what the demo needs, not the whole working directory
 	const allowed = ['demo', 'src', 'examples/example_files'].some((folder) => path.startsWith(join(root, folder) + '/'));
 	if (!allowed || !existsSync(path) || !statSync(path).isFile()) { response.writeHead(404).end(); return; }
