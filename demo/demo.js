@@ -29,6 +29,9 @@ function render() {
 }
 editor.addEventListener('update', render);
 $('format').addEventListener('change', render);
+editor.addEventListener('follow', ({ detail: { area: { attributes: { href, target } } } }) => {
+	$('followed').textContent = `Goes to ${href}${target ? ` in ${target}` : ''}`;
+});
 for (const action of ['undo', 'redo', 'finish', 'cancel']) { $(action).addEventListener('click', () => editor[action]()); }
 
 form.addEventListener('input', ({ target }) => {
@@ -41,6 +44,7 @@ form.addEventListener('submit', (event) => event.preventDefault());
 tools.addEventListener('change', async ({ target }) => {
 	if (target.name === 'tool') { editor.tool = target.value; }
 	if (target.name === 'zoom') { editor.zoom = target.value; }
+	if (target.name === 'preview') { editor.preview = target.checked; $('followed').textContent = target.checked ? 'Click an area' : ''; }
 	if (target.name === 'file') { await open(URL.createObjectURL(target.files[0])); }
 });
 html.addEventListener('change', () => {
@@ -55,7 +59,7 @@ function scrollWithTwoFingers(box) {
 		return { x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 };
 	};
 	let scrolling = false, last, points;
-	const on = (type, listener) => box.addEventListener(type, (event) => { if (event.pointerType === 'touch') { listener(event); } }, { capture: true });
+	const on = (type, listener) => box.addEventListener(type, (event) => { if (event.pointerType === 'touch' && !editor.preview) { listener(event); } }, { capture: true });
 	on('pointerdown', (event) => {
 		if (event.isPrimary) {
 			// Safari does not always tell when fingers are lifted

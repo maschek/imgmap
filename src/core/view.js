@@ -23,7 +23,9 @@ const CSS = `
 :where(.imgmap-handles) { stroke: #05c; stroke-width: 8px; stroke-linecap: square; vector-effect: non-scaling-stroke; }
 :where(.imgmap-between) { stroke: #05c; stroke-width: 6px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 :where(.imgmap-handle) { stroke: #f80; stroke-width: 10px; stroke-linecap: square; vector-effect: non-scaling-stroke; }
-@media (hover: hover) { :where(.imgmap-area:hover) { fill-opacity: .7; } }
+:where(.imgmap-preview .imgmap-area) { fill: #fff; fill-opacity: .15; stroke: #d00; }
+@media (hover: hover) { :where(.imgmap-area:hover) { fill-opacity: .7; } :where(.imgmap-preview .imgmap-area:hover) { fill-opacity: .35; } }
+.imgmap-preview :is(.imgmap-label, .imgmap-between, .imgmap-handles, .imgmap-handle) { display: none; }
 .imgmap-label, .imgmap-between, .imgmap-handles, .imgmap-handle, .imgmap-busy .imgmap-area { pointer-events: none; }`;
 
 /** @param {string} name @param {Record<string, string | number>} attributes @param {Element[]} children */
@@ -60,14 +62,15 @@ export class View {
 	/** @type {Document | ShadowRoot} */
 	#root;
 	#getLabel;
+	#preview = false;
 
 	/** @param {HTMLElement} container @param {(area: Area) => string} getLabel */
 	constructor(container, getLabel) {
 		this.#getLabel = getLabel;
 		this.#box.className = 'imgmap';
 		this.#box.style.position = 'relative';
-		// two fingers still zoom the page, one finger draws
-		this.overlay.style.cssText = 'position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; touch-action: pinch-zoom';
+		this.overlay.style.cssText = 'position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible';
+		this.setPreview(false);
 		this.#status.setAttribute('role', 'status');
 		this.#status.style.cssText = 'position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; pointer-events: none';
 		this.#box.append(this.overlay, this.#status);
@@ -126,8 +129,27 @@ export class View {
 	#describe(area, { group, label }) {
 		const text = this.#getLabel(area), { alt, href } = area.attributes, name = alt || href || `Area ${area.id}`;
 		label.textContent = text;
+		this.#setTitle(area, group);
 		group.setAttribute('aria-label', `${!text || ` ${name} `.includes(` ${text} `) ? name : `${text} ${name}`
 		}, ${area.shape}, ${this.#place(area)}`);
+	}
+
+	/** The tooltip, only in the preview. @param {Area} area @param {SVGElement} group */
+	#setTitle({ attributes: { title } }, group) {
+		group.querySelector('title')?.remove();
+		if (!this.#preview || !title) { return; }
+		const element = svg('title');
+		element.textContent = title;
+		group.append(element);
+	}
+
+	/** To be followed by updateLabels(). @param {boolean} preview */
+	setPreview(preview) {
+		this.#preview = preview;
+		this.overlay.classList.toggle('imgmap-preview', preview);
+		// two fingers still zoom the page, one finger draws
+		this.overlay.style.touchAction = preview ? '' : 'pinch-zoom';
+		this.overlay.style.cursor = preview ? 'default' : '';
 	}
 
 	/** In words. @param {Area} area */

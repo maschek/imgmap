@@ -62,8 +62,9 @@ export class Interaction {
 		for (const type of /** @type {const} */ (['keyup', 'focusout'])) { on(type, () => this.#endNudge()); }
 		on('focusin', (event) => {
 			const id = view.areaAt(event.target);
-			if (id !== undefined && !this.#gesture) { editor.select(id); }
+			if (id !== undefined && !this.#gesture && !editor.preview) { editor.select(id); }
 		});
+		on('click', (event) => { if (editor.preview) { this.#follow(this.#linkAt(event.target)); } });
 	}
 
 	get busy() { return this.#gesture !== null; }
@@ -142,6 +143,19 @@ export class Interaction {
 		return {};
 	}
 
+	/** In the preview, the area with a link that gets a click, like in browsers. @param {EventTarget | null} target */
+	#linkAt(target) {
+		const id = this.#view.areaAt(target);
+		const area = id === undefined ? this.#editor.areas.find(({ shape }) => shape === 'default') : this.#editor.getArea(id);
+		return area?.attributes.href ? area : undefined;
+	}
+
+	/** @param {import('./html.js').Area} [area] @returns {boolean} whether there is a link */
+	#follow(area) {
+		if (area) { this.#editor.emit('follow', { area }); }
+		return area !== undefined;
+	}
+
 	/** The nearest handle of the selected area. @param {ShownArea} area @param {number} x @param {number} y @param {number} reach */
 	#handleAt({ id, shape, coords }, x, y, reach) {
 		const [left, top, right, bottom] = shapes[shape].bounds(coords);
@@ -153,12 +167,12 @@ export class Interaction {
 	}
 
 	/** Whether pressing here would change an area. @param {PointerEvent} event */
-	isGrabbable(event) { return this.busy || this.#hit(event).area !== undefined; }
+	isGrabbable(event) { return !this.#editor.preview && (this.busy || this.#hit(event).area !== undefined); }
 
 	/** On a corner of a polygon it removes that. @param {PointerEvent} event */
 	#doubleClick(event) {
 		const area = this.#clickedId !== undefined && this.#editor.getArea(this.#clickedId);
-		if (!area) { return; }
+		if (!area || this.#editor.preview) { return; }
 		const { area: hit, handle } = this.#hit(event);
 		if (hit === area && handle && handle.insert === undefined && this.#removeCorner(hit, handle)) { return; }
 		this.#editor.emit('areadblclick', { area });
@@ -175,7 +189,7 @@ export class Interaction {
 
 	/** @param {PointerEvent} event */
 	#press(event) {
-		if (event.button !== 0 || !event.isPrimary) { return; }
+		if (event.button !== 0 || !event.isPrimary || this.#editor.preview) { return; }
 		// keeps the pointer when it leaves the image, or is released outside of it
 		this.#view.overlay.setPointerCapture(event.pointerId);
 		this.#clickedId = undefined;
@@ -216,6 +230,10 @@ export class Interaction {
 
 	/** @param {PointerEvent} event */
 	#move(event) {
+		if (this.#editor.preview) {
+			this.#view.overlay.style.cursor = this.#linkAt(event.target) ? 'pointer' : 'default';
+			return;
+		}
 		const gesture = this.#gesture;
 		if (!gesture) {
 			const { area, handle } = this.#hit(event);
@@ -331,15 +349,19 @@ export class Interaction {
 			else if (event.key === 'Backspace' && gesture.type === 'draw') { this.stepBack(); }
 			else { return; }
 		}
-		else if (!(event.key === 'Tab' ? this.#tab(event) : this.#keyOnArea(event))) { return; }
+		else if (!(event.key === 'Tab' ? this.#tab(event) : this.#editor.preview ? this.#keyInPreview(event) : this.#keyOnArea(event))) { return; }
 		event.preventDefault();
 		// a dialog around the editor must not close as well
 		event.stopPropagation();
 	}
 
-	/** Goes to the next area in the order of the markup. @param {KeyboardEvent} event @returns {boolean} false to leave the editor */
+	/** @param {KeyboardEvent} event @returns {boolean} whether the key does something */
+	#keyInPreview({ key, target }) { return key === 'Enter' && this.#follow(this.#linkAt(target)); }
+
+	/** Goes to the next area in the order of the markup, in the preview only to links. @param {KeyboardEvent} event @returns {boolean} false to leave the editor */
 	#tab({ target, shiftKey }) {
-		const ids = this.#editor.areas.filter(({ shape, coords }) => shape !== 'default' && coords.length).map(({ id }) => id);
+		const { areas, preview } = this.#editor;
+		const ids = areas.filter(({ shape, coords, attributes }) => shape !== 'default' && coords.length && (!preview || attributes.href)).map(({ id }) => id);
 		const current = this.#view.areaAt(target), index = current === undefined ? -1 : ids.indexOf(current);
 		const next = index + (shiftKey ? -1 : 1);
 		if (next < -1 || next >= ids.length) { return false; }
