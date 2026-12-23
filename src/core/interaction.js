@@ -169,7 +169,7 @@ export class Interaction {
 		const rest = shapes[shape].removeHandle?.(coords, name);
 		if (!rest) { return false; }
 		this.resetHandle();
-		this.#editor.updateArea(id, { coords: rest });
+		this.#view.announce(this.#editor.updateArea(id, { coords: rest }));
 		return true;
 	}
 
@@ -293,7 +293,9 @@ export class Interaction {
 				const others = this.#editor.areas.filter((area) => area.id !== id);
 				this.#editor.moveArea(id, placeFor({ shape, coords: result }, others), { commit: false });
 			}
-			this.#editor.updateArea(id, { coords: result });
+			const changed = this.#editor.updateArea(id, { coords: result });
+			// a new one gets the focus, and is read out because of that
+			if (!isDrawing) { this.#view.announce(changed); }
 		}
 		const area = this.#editor.getArea(id);
 		this.#view.focus(area && id);
@@ -349,6 +351,8 @@ export class Interaction {
 		if (!this.#nudged) { return; }
 		this.#nudged = false;
 		this.#editor.commit();
+		const { selected } = this.#editor;
+		if (selected?.coords.length) { this.#view.announce(selected); }
 	}
 
 	/** @param {KeyboardEvent} event @returns {boolean} whether the key does something */

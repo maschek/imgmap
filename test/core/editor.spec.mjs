@@ -410,6 +410,29 @@ test.describe('keyboard', () => {
 		expect(await page.evaluate(() => window.keys.map(String))).toEqual(['a,false', 'Escape,false']);
 	});
 
+	test('screen readers are told the new place, once it is final', async ({ editor, page }) => {
+		const status = page.getByRole('status');
+		await editor.setMap(RECT);
+		await editor.set('tool', 'select');
+		await page.keyboard.press('Tab');// the image
+		await page.keyboard.press('Tab');
+		await expect(status).toHaveText('');
+		await page.keyboard.down('ArrowRight');
+		await expect(status).toHaveText('');
+		await page.keyboard.up('ArrowRight');
+		await expect(status).toHaveText('left 101, top 100, width 100, height 80');
+		await page.keyboard.press('Shift+ArrowDown');
+		await expect(status).toHaveText('left 101, top 100, width 100, height 81');
+		await editor.drag([150, 140], [160, 150]);
+		await expect(status).toHaveText('left 111, top 110, width 100, height 81');
+		// the same place again is also read out
+		const text = () => status.evaluate((element) => element.textContent), before = await text();
+		await editor.call('undo');
+		await editor.drag([150, 140], [160, 150]);
+		expect(await text()).not.toBe(before);
+		await expect(status).toHaveText('left 111, top 110, width 100, height 81');
+	});
+
 	test('H8: areas have a role, a name and a description of their place', async ({ editor, page }) => {
 		await editor.setMap(`<area shape="rect" coords="10,20,60,50" href="/a" alt="Home">${CIRCLE}`);
 		await expect(page.getByRole('application', { name: 'Image map editor' })).toBeVisible();
