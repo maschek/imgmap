@@ -66,9 +66,14 @@ export class Viewport {
 
 	/** @param {1 | -1} direction */
 	step(direction) {
-		const { zoom } = this.#editor;
-		const next = direction > 0 ? STEPS.find((step) => step > zoom * 1.01) : STEPS.filter((step) => step < zoom * .99).at(-1);
+		const next = this.next(direction);
 		if (next) { this.zoomTo(next); }
+	}
+
+	/** The zoom after a step, if there is one. @param {1 | -1} direction */
+	next(direction) {
+		const { zoom } = this.#editor;
+		return direction > 0 ? STEPS.find((step) => step > zoom * 1.01) : STEPS.filter((step) => step < zoom * .99).at(-1);
 	}
 
 	/** @param {number} clientX @param {number} clientY */

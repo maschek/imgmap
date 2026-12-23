@@ -17,6 +17,7 @@ const test = base.extend({
 			const url = new URL(route.request().url());
 			if (url.protocol === 'blob:') { return route.continue(); }
 			if (url.href === PHOTO) { return route.fulfill({ contentType: 'image/svg+xml', body: svg(500, 300) }); }
+			if (url.pathname === '/large.svg') { return route.fulfill({ contentType: 'image/svg+xml', body: svg(1760, 1120) }); }
 			if (url.hostname === 'photos.test') { return route.fulfill({ status: 404 }); }
 			if (url.origin !== new URL(SITE).origin) { problems.push(`asked ${url}`); return route.abort(); }
 			const { status, headers, body } = answer(files, url.pathname);
@@ -69,23 +70,77 @@ test('the example comes back after a reload, until another image is opened', asy
 	await expect(address).toBeHidden();
 	await expect(another).toBeFocused();
 	await another.click();
+	const question = page.getByRole('dialog', { name: 'Keep the areas?' }), remove = page.getByRole('button', { name: 'Remove areas' });
 	await address.fill(PHOTO);
-	page.once('dialog', (dialog) => dialog.dismiss());
 	await address.press('Enter');
+	await question.getByRole('button', { name: 'Cancel' }).click();
+	await expect(question).toBeHidden();
 	await expect(areas(page)).toHaveCount(2);
 	// the map stays if the image is missing
 	await address.fill('https://photos.test/missing.jpg');
-	page.once('dialog', (dialog) => dialog.accept());
 	await address.press('Enter');
+	await remove.click();
 	await expect(page.getByText('cannot be loaded from this address')).toBeVisible();
 	await expect(areas(page)).toHaveCount(2);
 	await address.fill(PHOTO);
-	page.once('dialog', (dialog) => dialog.accept());
 	await address.press('Enter');
+	await remove.click();
 	await expect(areas(page)).toHaveCount(0);
 	expect(await picture(page)).toEqual({ src: PHOTO, alt: '', width: 500 });
 	await expect(address).toBeHidden();
 	await expect.poll(async () => (await saved(page))?.value).toBe('');
+});
+
+const MAP = '<img src="/pics/a.svg" alt="Pic" usemap="#mine"><map name="mine"><area shape="rect" coords="1,2,100,90" href="/x" alt="X"></map>';
+const value = (page) => page.evaluate(() => document.getElementById('editor').value);
+
+test('a map that was imported first is for the image from the web, and the example asks before', async ({ page }) => {
+	await open(page);
+	await page.getByRole('button', { name: 'Already have a map? Import it' }).click();
+	await page.locator('#editor .code').fill(MAP);
+	await page.locator('#editor .code').blur();
+	await page.getByRole('button', { name: 'Try an example' }).click();
+	const question = page.getByRole('dialog', { name: 'Replace your map?' });
+	await expect(question.getByRole('button', { name: 'Keep areas' })).toBeHidden();
+	await question.getByRole('button', { name: 'Cancel' }).click();
+	await page.getByLabel('or from the web').fill(PHOTO);
+	await page.getByRole('button', { name: 'Open', exact: true }).click();
+	await expect(areas(page)).toHaveCount(1);
+	expect(await value(page)).toContain('name="mine"');
+	expect(await picture(page)).toEqual({ src: '/pics/a.svg', alt: 'Pic', width: 500 });
+	await expect.poll(async () => (await saved(page))?.value).toContain('/x');
+});
+
+test('an image from the web can keep the areas, and ends the test of the links', async ({ page }) => {
+	await open(page);
+	await page.getByRole('button', { name: 'Try an example' }).click();
+	await expect(areas(page)).toHaveCount(3);
+	const address = page.getByLabel('or from the web'), another = page.getByRole('button', { name: 'Open image' }).first();
+	await page.keyboard.press('t');
+	await another.click();
+	await address.fill('https://photos.test/large.svg');
+	await address.press('Enter');
+	await page.getByRole('button', { name: 'Keep areas' }).click();
+	await expect.poll(async () => (await picture(page)).width).toBe(1760);
+	expect(await value(page)).toContain('coords="100,80,760,560"');// twice as large
+	await expect(page.getByRole('radio', { name: 'Edit' })).toBeChecked();
+	await expect(page.getByRole('radio', { name: 'Rectangle' })).toBeEnabled();
+});
+
+test('the settings close with Escape or when they are left, and their keys are not for the editor', async ({ page }) => {
+	await open(page);
+	await page.getByRole('button', { name: 'Try an example' }).click();
+	await page.locator('#editor .list li').first().click();
+	const cog = page.locator('#settings summary'), menu = page.locator('#settings .themes'), chosen = page.locator('#editor .list [aria-selected=true]');
+	await cog.click();
+	await page.keyboard.press('r');
+	await page.keyboard.press('Escape');
+	await expect(menu).toBeHidden();
+	await expect(chosen).toHaveCount(1);
+	await expect(page.getByRole('radio', { name: 'Select' })).toBeChecked();
+	await cog.click();
+	await page.getByRole('button', { name: 'Help' }).focus();
+	await expect(menu).toBeHidden();
 });
 
 test('a file from the computer is kept with its image', async ({ page }) => {
@@ -182,6 +237,7 @@ test('one row at the top has everything, at any width', async ({ page }) => {
 	await open(page);
 	await page.getByRole('button', { name: 'Try an example' }).click();
 	await expect(areas(page)).toHaveCount(3);
+	await expect(page.locator('#editor .empty')).toBeHidden();// it fades out
 	for (const [width, height] of [[1280, 720], [1100, 720], [960, 600], [844, 390], [560, 700], [390, 844], [320, 640]]) {
 		await page.setViewportSize({ width, height });
 		for (const part of [page.getByRole('button', { name: 'Open image' }), page.getByRole('radio', { name: 'Polygon' }), page.getByRole('button', { name: 'Help' }), page.locator('#settings summary')]) {

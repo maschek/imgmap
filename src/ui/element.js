@@ -3,7 +3,7 @@
  *
  *	  <imgmap-editor name="map" src="photo.jpg" value="&lt;map name=...>"></imgmap-editor>
  */
-import { scaleMap } from './code.js';
+import { fitAreas } from './code.js';
 import en from './lang/en.js';
 import { createPanel } from './panel.js';
 import { css } from './style.js';
@@ -154,7 +154,7 @@ export class ImgmapEditorElement extends Base {
 	#adopt() {
 		const { editor } = this, panel = this.#panel, before = this.#size;
 		if (!editor?.imageSize || !panel) { return; }
-		const { width, height } = this.#size = editor.imageSize;
+		this.#size = editor.imageSize;
 		// not if the page has loaded one with the core
 		const opened = editor.picture.src === this.#address ? this.#wanted : null, isNew = opened !== this.#shown;
 		this.#wanted = this.#shown = opened;
@@ -164,8 +164,7 @@ export class ImgmapEditorElement extends Base {
 				editor.clear();
 				editor.updatePicture({ alt: '' });
 			}
-			// the same picture in another size; if it was cut or extended, nobody knows where
-			else if (isNew && before && Math.abs(before.height * width / before.width - height) <= Math.max(1, width / before.width)) { scaleMap(editor, width / before.width); }
+			else if (isNew) { fitAreas(editor, before); }
 			// the address in the page is not known, but the name is likely
 			editor.updatePicture({ src: opened.file.name.replace(/[%?#]/g, encodeURIComponent) });
 			// a name that somebody has chosen stays, because the image in the page may refer to it
@@ -188,6 +187,12 @@ export class ImgmapEditorElement extends Base {
 	 *	@param {File} file
 	 */
 	openImage(file) { this.#panel?.ask(file); }
+
+	/** The same question for an image that the page opens in another way. @internal @param {(keep: boolean) => void} run @param {boolean} [canKeep] */
+	askToReplace(run, canKeep) { this.#panel?.askToReplace(run, canKeep); }
+
+	/** Whether the user has written a map that waits for its image. @internal */
+	get isWaiting() { return this.#panel?.isWaiting() ?? false; }
 
 	/** The image that the user has opened, eg. to upload it; null as long as it is that of `src`. */
 	get file() { return this.#shown?.file ?? null; }

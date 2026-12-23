@@ -23,6 +23,7 @@ Version 3.0 (unreleased)
     * A map can also be imported from the file of a page, chosen in the HTML tab or dropped on the editor, and the code can be downloaded as a page.
     * With a mouse, the size of the image and the position in it are shown on large screens.
     * The list shows the part of the image that each area covers, with its outline. Icons move when they are used, unless the system asks for less motion.
+    * Works on phones held sideways. The keys are for the image again after a click on a tool.
   * Removed excanvas. The script build needs Chrome/Edge 111, Firefox 114 or Safari 16.4. Build number and date are gone, `version` is what identifies a build.
 
 Version 2.3.2 (unreleased)

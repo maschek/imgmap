@@ -4,8 +4,8 @@ const de = {
 	'show-help': 'Hilfe', theme: 'Hell oder dunkel', light: 'Hell', dark: 'Dunkel', auto: 'Wie das Gerät', 'help-title': 'Hilfe', close: 'Schließen'
 };
 const messages = {
-	en: { confirm: 'This replaces your map. Continue?', badAddress: 'The image cannot be loaded from this address. Save it on your computer and open it from there.' },
-	de: { confirm: 'Das ersetzt Ihre Imagemap. Fortfahren?', badAddress: 'Das Bild kann von dieser Adresse nicht geladen werden. Speichern Sie es auf Ihrem Computer und öffnen Sie es von dort.' }
+	en: { badAddress: 'The image cannot be loaded from this address. Save it on your computer and open it from there.' },
+	de: { badAddress: 'Das Bild kann von dieser Adresse nicht geladen werden. Speichern Sie es auf Ihrem Computer und öffnen Sie es von dort.' }
 };
 
 /** Translates the page. Icons have their text in the tooltip. @param {string} language */
@@ -18,5 +18,6 @@ export function translate(language) {
 		element.title = text;
 		(element.querySelector('input') ?? element).setAttribute('aria-label', text);
 	}
+	document.querySelector('.themes')?.setAttribute('aria-label', de.theme);
 	return messages.de;
 }

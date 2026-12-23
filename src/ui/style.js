@@ -44,19 +44,23 @@ button, select, input[type=radio] { cursor: pointer; }
 .icon { inline-size: 20px; block-size: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-inline-size: 34px; block-size: 34px; padding: 0 7px;
 	border: 0; border-radius: 6px; background: none; white-space: nowrap; }
-.button:hover:not(:disabled) { background: var(--hover); }
 .button:disabled, .choice input:disabled + .button { color: var(--muted); opacity: .55; }
 .icon path { transform-box: fill-box; transform-origin: center; transition: transform .2s; }
 /* while it is smaller it is above the field of a choice, which has to get the click */
 .icon { transition: scale .12s, rotate .25s; pointer-events: none; }
 .button:active:not(:disabled) .icon, .choice:active .icon { scale: .86; }
-/* what is gone with the click moves before it */
+/* not for fingers, where it would stay after the tap. What is gone with the click moves before it */
 @media (hover: hover) {
+	.button:hover:not(:disabled), .secondary:hover, .list li:hover { background: var(--hover); }
+	:is(.primary, .drawing .button:first-child):hover:not(:disabled) { background: color-mix(in srgb, var(--solid) 84%, var(--panel)); }
+	.tabs button:hover { color: var(--ink); }
+	.link:hover { text-decoration-thickness: 2px; }
 	.button:hover [data-icon=close] { rotate: 90deg; }
 	.button:hover:not(:disabled) [data-icon=remove] path:last-child { transform: translateY(-2px) rotate(-10deg); }
 }
 .text { display: none; }
-.drawing .button:first-child { background: var(--solid); color: var(--on-solid); }
+.drawing .button:first-child { background: var(--solid); color: var(--on-solid); font-weight: 600; }
+.drawing .button:first-child:disabled { background: var(--hover); color: var(--muted); opacity: 1; }
 .drawing .button:first-child .text, .modes .text { display: inline; }
 .choice { position: relative; }
 .choice input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; opacity: 0; }
@@ -111,11 +115,12 @@ button, select, input[type=radio] { cursor: pointer; }
 		radial-gradient(circle, color-mix(in srgb, var(--ink) 16%, transparent) 1px, transparent 1.5px) 50% 50% / 22px 22px, var(--stage); }
 /* in the middle, but nothing is cut off if there is no room */
 .welcome { margin: auto; display: flex; flex-direction: column; align-items: center; gap: 12px; }
-.ways { display: flex; flex-direction: column; align-items: center; gap: 12px; min-inline-size: 0; }
+.ways { display: flex; flex-direction: column; align-items: center; gap: 12px; min-inline-size: 0; max-inline-size: 430px; }
 .starts { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; }
 .empty h2 { font-size: 24px; line-height: 1.2; font-weight: 700; letter-spacing: -.015em; text-wrap: balance; }
 .empty .primary { min-block-size: 44px; padding-inline: 20px; background: var(--mark); color: var(--panel); transition: translate .15s, box-shadow .15s; }
-.empty .primary:hover { translate: 0 -1px; box-shadow: 0 5px 14px color-mix(in srgb, var(--mark) 35%, transparent); }
+/* the class twice, because it is also a button like the others */
+.empty .primary.primary:hover { background: var(--mark); translate: 0 -1px; box-shadow: 0 5px 14px color-mix(in srgb, var(--mark) 35%, transparent); }
 .empty .primary:active { translate: none; box-shadow: none; }
 .primary:hover [data-icon=open] path:last-child { transform: translateY(-2px); }
 .stay { position: absolute; inset: 10px 10px auto auto; }
@@ -177,7 +182,6 @@ button, select, input[type=radio] { cursor: pointer; }
 .list:focus-visible { outline-offset: -2px; }
 .list li { position: relative; display: grid; grid-template: "thumb name" "thumb note" / 52px minmax(0, 1fr); column-gap: 12px; padding: 8px 12px; cursor: pointer; }
 .list li + li { border-block-start: 1px solid var(--line); }
-.list li:hover { background: var(--hover); }
 .list li[aria-selected=true] { background: var(--mark-soft); }
 .thumb { grid-area: thumb; position: relative; block-size: 40px; border-radius: 6px; background: var(--stage); transition: scale .2s cubic-bezier(.3, 1.6, .5, 1); }
 .thumb canvas, .thumb svg { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; border-radius: inherit; }
@@ -188,7 +192,7 @@ button, select, input[type=radio] { cursor: pointer; }
 .number { position: absolute; inset: 3px auto auto 5px; min-inline-size: 18px; block-size: 18px; padding: 0 4px; border-radius: 9px; background: var(--solid); color: var(--on-solid);
 	box-shadow: 0 0 0 2px var(--panel); font-size: 11px; font-weight: 600; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
 .list li[aria-selected=true] .number { background: var(--mark); color: var(--panel); box-shadow: 0 0 0 2px var(--mark-soft); }
-.list li[aria-selected=true] .thumb path { stroke: var(--pick); stroke-width: 2.5px; animation: trace .5s ease-in-out; }
+.list li[aria-selected=true] .thumb path { stroke: var(--pick); stroke-width: 2.5px; }
 .name, .note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .name { grid-area: name; align-self: end; }
 .note { grid-area: note; font-size: 12px; color: var(--muted); }
@@ -208,6 +212,7 @@ button, select, input[type=radio] { cursor: pointer; }
 textarea { display: block; resize: vertical; font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 13px; }
 .numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 8px; align-items: end; }
 .link { padding: 4px 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; text-align: start; }
+.field :disabled { color: var(--muted); }
 .code-foot { display: grid; gap: 6px; background: var(--panel); }
 .foot { flex: none; padding: 8px 12px; border-block-start: 1px solid var(--line); }
 
@@ -276,14 +281,21 @@ textarea { display: block; resize: vertical; font-family: ui-monospace, "Cascadi
 @container view (min-width: 720px) {
 	.welcome { flex-direction: row; gap: clamp(32px, 7cqi, 88px); }
 	.scene { inline-size: clamp(280px, 36cqi, 400px); }
-	.ways { max-inline-size: 430px; align-items: flex-start; text-align: start; gap: 14px; }
+	.ways { align-items: flex-start; text-align: start; gap: 14px; }
 	.starts { justify-content: flex-start; }
 	.empty h2 { font-size: 30px; }
 }
 @container view (max-width: 719px) and (max-height: 439px) { .scene { display: none; } }
+/* so that all ways to start are in view on a phone on its side */
+@container view (max-height: 359px) {
+	.empty { padding-block: 12px; }
+	.empty h2 { font-size: 22px; }
+	.welcome .ways { gap: 8px; }
+}
 @media (pointer: coarse) {
 	@container ui (min-width: 620px) {
-		.layout { grid-template-rows: 52px minmax(0, 1fr); }
+		/* the title of an area beside its four buttons */
+		.layout { grid-template-rows: 52px minmax(0, 1fr); grid-template-columns: clamp(272px, 30cqi, 340px) minmax(0, 1fr); }
 		.bar .button { min-inline-size: 44px; block-size: 44px; }
 		.modes .button { block-size: 40px; }
 		.zoom .button, .head .button { min-inline-size: 40px; block-size: 40px; }
@@ -294,7 +306,11 @@ textarea { display: block; resize: vertical; font-family: ui-monospace, "Cascadi
 	.has-selection .list, .has-selection .foot { display: none; }
 	.has-selection .back { display: inline-flex; }
 	.list { max-block-size: none; }
-	.form .back + h2 { display: none; }
+	.form .back + h2, .back-text { display: none; }
+	.back { min-inline-size: 40px; }
+	.panel { overflow: auto; }
+	.code-panel { flex: 1 0 auto; padding-block-end: 0; }
+	.code-foot { position: sticky; inset-block-end: 0; padding-block: 8px 12px; }
 }
 /* Phones: the image above, list or properties below, and larger targets */
 @container ui (max-width: 559px) {
@@ -321,12 +337,31 @@ textarea { display: block; resize: vertical; font-family: ui-monospace, "Cascadi
 	.form h2 { flex: 1; }
 	.head .button { min-inline-size: 40px; block-size: 40px; padding: 0; }
 	.list li { padding-block: 9px; }
-	.code-panel { flex: none; padding-block-end: 0; }
+	.code-panel { flex: 1 0 auto; padding-block-end: 0; }
 	/* the button that all the work was for is always there */
 	.code-foot { position: sticky; inset-block-end: 0; padding-block: 8px 12px; }
 	.is-starting .layout { grid-template: "bar" 52px "view" minmax(0, 1fr) / 100%; }
+	.field input, select, textarea { font-size: 16px; min-block-size: 40px; }
+}
+/* Small phones: no room for the title and the whole way back */
+@container ui (max-width: 389px) {
+	.back-text { display: none; }
+	.back { min-inline-size: 40px; }
+}
+/* there is only the button to import then; above the field, so that both are in view on phones */
+.code-panel.is-waiting { padding-block-end: 12px; }
+.code-panel.is-waiting .code-foot { position: static; order: -1; padding: 0; }
+.is-waiting .help { order: -2; }
+@container ui (max-width: 559px) { .code-panel.is-waiting { gap: 6px; padding-block: 8px; } .is-waiting .code { block-size: 42px; min-block-size: 0; flex: 1 0 auto; } }
+.is-waiting .code { min-block-size: 48px; }
+.code-panel.is-waiting .button .text { display: inline; }
+.code-panel.is-waiting .button .icon { display: none; }
+@media (pointer: coarse) {
 	/* smaller text makes Safari on the iPhone zoom in */
 	.field input, select, textarea { font-size: 16px; min-block-size: 40px; }
+	.stay { min-inline-size: 44px; block-size: 44px; }
+	.link { min-block-size: 40px; }
+	.primary, .secondary, .code-actions .button { min-block-size: 44px; }
 }
 /* nothing to drop or paste with a finger */
 @media (hover: none) { .empty p { display: none; } }

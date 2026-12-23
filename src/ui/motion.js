@@ -5,7 +5,7 @@
 /** @typedef {import('./dom.js').IconName} IconName */
 
 /** Draws the lines as with a pen. */
-const TRACE = [{ strokeDasharray: '0 1' }, { strokeDasharray: '1 0' }];
+export const TRACE = [{ strokeDasharray: '0 1' }, { strokeDasharray: '1 0' }];
 
 /** What the last part of an icon does. Those that turn end where they look the same as before. @type {Partial<Record<IconName, string[] | typeof TRACE>>} */
 const MOTIONS = {

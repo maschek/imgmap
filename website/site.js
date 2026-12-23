@@ -1,5 +1,6 @@
 /** The website: an <imgmap-editor> with the last map, an example and help around it. */
 import { define, ImgmapEditorElement } from '../src/ui/element.js';
+import { fitAreas } from '../src/ui/code.js';
 import de from '../src/ui/lang/de.js';
 import { load, save } from './storage.js';
 import { translate } from './texts.js';
@@ -27,24 +28,35 @@ const queue = (action) => saving = saving.then(action).then(() => {}, () => {});
 /** The map as it is now. */
 const current = () => ({ value: element.value, alt: element.alt, src: element.editor?.picture.src ?? '' });
 
-/** What to show with the image that is loading. @type {{ isFile: boolean, value: string, alt: string, src: string, focus?: boolean } | null} */
+/**
+ *	What to show with the image that is loading; with `keep` the areas that are there, which are for an image of that size.
+ *	@type {{ isFile: boolean, value: string, alt: string, src: string, focus?: boolean, keep?: { width: number, height: number } | null } | null}
+ */
 let next = null;
+let hasImage = false;
 element.addEventListener('load', () => {
 	const { editor } = element;
 	page.classList.add('working');
 	// not if a file was opened while another image was loading
 	if (editor && next && next.isFile === (element.file !== null)) {
-		element.value = next.value;
-		element.alt = next.alt;
-		if (!next.value) { editor.name = `imgmap${Date.now()}`; }// the old name was for the old image
+		// a map that was imported before is for this image, and the editor has just read it
+		const isImported = !hasImage && !next.value && element.value !== '';
+		if (next.keep) { fitAreas(editor, next.keep); }
+		else if (!isImported) {
+			element.value = next.value;
+			element.alt = next.alt;
+		}
+		if (!element.value) { editor.name = `imgmap${Date.now()}`; }// the old name was for the old image
 		// the address in the code may be another one than that of the image
-		editor.updatePicture({ src: next.src });
+		if (!isImported) { editor.updatePicture({ src: next.src }); }
 		editor.clearHistory();
+		editor.preview = false;
 		editor.tool = editor.areas.length ? 'select' : 'rect';
 	}
 	// the button that was pressed is gone, and the keys are for drawing now
 	if (next?.focus) { editor?.focus(); }
 	next = null;
+	hasImage = true;
 	const { file, src } = element, map = current();
 	queue(async () => save(map, file ? { bytes: await file.arrayBuffer(), name: file.name, type: file.type } : { url: src }));
 });
@@ -66,9 +78,13 @@ element.addEventListener('error', (event) => {
 
 /** Opens an image by its address. The map that is there stays until it is loaded. @param {string} url @param {typeof EXAMPLE} map */
 function openAddress(url, map) {
-	if (element.value && !confirm(texts.confirm)) { return; }
-	next = { isFile: false, focus: true, ...map };
-	element.src = url;
+	const open = (keep = false) => {
+		next = { isFile: false, focus: true, ...map, keep: keep ? element.editor?.imageSize : null };
+		element.src = url;
+	};
+	// the example has areas of its own
+	if (element.value || (map.value && element.isWaiting)) { element.askToReplace(open, !map.value); }
+	else { open(); }
 }
 $('address').addEventListener('submit', (event) => {
 	event.preventDefault();
@@ -135,6 +151,14 @@ settings.addEventListener('change', ({ target }) => {
 });
 document.addEventListener('pointerdown', (event) => {
 	if (!event.composedPath().includes(settings)) { settings.open = false; }
+});
+// left with the keyboard
+settings.addEventListener('focusout', ({ relatedTarget }) => {
+	if (relatedTarget && !settings.contains(/** @type {Node} */ (relatedTarget))) { settings.open = false; }
+});
+// these buttons are in the toolbar of the editor, but their keys are not for its tools
+$('icons').addEventListener('keydown', (event) => {
+	if (!event.ctrlKey && !event.metaKey && !event.altKey) { event.stopPropagation(); }
 });
 settings.addEventListener('keydown', ({ key }) => {
 	if (key !== 'Escape' || !settings.open) { return; }

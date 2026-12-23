@@ -10,9 +10,21 @@ import { play } from './motion.js';
 const scale = (areas, factor) => factor === 1 ? areas : areas.map((area) => ({ ...area, coords: area.coords.map((v) => Math.round(v * factor)) }));
 
 /** The same for all of the map. @param {ImageMapEditor} editor @param {number} factor */
-export function scaleMap(editor, factor) {
+function scaleMap(editor, factor) {
 	const map = parseMap(editor.getMapHTML());
 	if (map && factor !== 1) { editor.setMapHTML(formatMap({ ...map, areas: scale(map.areas, factor) })); }
+}
+
+/**
+ *	After another image was loaded: if it is the same picture in another size, the areas are fitted
+ *	to it. If it was cut or extended, nobody knows where.
+ *	@param {ImageMapEditor} editor @param {{ width: number, height: number } | null} before  The size of the last image.
+ */
+export function fitAreas(editor, before) {
+	const { imageSize: now } = editor;
+	if (!now || !before) { return; }
+	const factor = now.width / before.width;
+	if (Math.abs(before.height * factor - now.height) <= Math.max(1, factor)) { scaleMap(editor, factor); }
 }
 
 /**
@@ -110,13 +122,16 @@ export function createCode(editor, t, canOpen, goToIssue) {
 	};
 	format.addEventListener('change', reset);
 	editor.addEventListener('change', reset);
+	/** When the button says again what it does. */
+	let timer = 0;
 	copy.addEventListener('click', async () => {
 		try {
 			await navigator.clipboard.writeText(code.value);
 			const done = icon('check');
 			copy.replaceChildren(done, t.copied);
 			play(done);
-			setTimeout(() => { copy.textContent = t.copy; }, 1800);
+			clearTimeout(timer);
+			timer = window.setTimeout(() => { copy.textContent = t.copy; }, 1800);
 		} catch {// not allowed, or the page has no HTTPS
 			code.focus();
 			code.select();
@@ -124,13 +139,16 @@ export function createCode(editor, t, canOpen, goToIssue) {
 		}
 	});
 
-	const element = h('div', { class: 'code-panel' }, field(t.format, format), about, code, problem,
+	const formatField = field(t.format, format);
+	const element = h('div', { class: 'code-panel' }, formatField, about, code, problem,
 		h('div', { class: 'code-foot' }, issue, h('div', { class: 'code-actions' }, load, save, copy)), file);
 
 	function render() {
 		const has = editor.imageSize !== null, chosen = /** @type {Format} */ (format.value);
 		about.textContent = has ? fill(formats[chosen][1], { width: editor.imageSize?.width ?? '' }) : canOpen() ? t.pasteFirst : '';
-		format.disabled = copy.disabled = save.disabled = !has;
+		// without an image a map can only be brought here
+		formatField.hidden = copy.hidden = save.hidden = !has;
+		element.classList.toggle('is-waiting', !has);
 		code.disabled = load.disabled = !has && !canOpen();
 		code.readOnly = chosen !== 'html';
 		// writing it takes time, and nobody sees it in the other tab
@@ -139,6 +157,8 @@ export function createCode(editor, t, canOpen, goToIssue) {
 
 	return {
 		element, render, importText, focus: () => code.focus(),
+		/** Whether there is a map that waits for its image. */
+		isWaiting: () => parseMap(waiting) !== null,
 		/** @param {string} text  What is missing, or nothing. */
 		showIssue(text) {
 			issue.textContent = text;

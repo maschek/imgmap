@@ -25,7 +25,7 @@ export function createOpener(element, t, { isAllowed, hasAreas, isText, open, op
 		input.value = '';// so that the same file can be chosen again
 	});
 
-	/** The file that the question is about. @type {File | undefined} */
+	/** What the question is about. @type {((keep: boolean) => void) | undefined} */
 	let waiting;
 	/** @param {string} value @param {string} label @param {string} look */
 	const answer = (value, label, look) => {
@@ -33,23 +33,38 @@ export function createOpener(element, t, { isAllowed, hasAreas, isText, open, op
 		button.addEventListener('click', () => dialog.close(value));
 		return button;
 	};
+	const title = h('h2', { id: 'keep-title' }), text = h('p', { id: 'keep-text' });
+	const keepButton = answer('keep', t.keep, 'primary'), removeButton = answer('remove', '', 'secondary');
 	const dialog = h('dialog', { class: 'dialog', 'aria-labelledby': 'keep-title', 'aria-describedby': 'keep-text' },
-		h('h2', { id: 'keep-title' }, t.keepTitle), h('p', { id: 'keep-text' }, t.keepText),
-		h('div', { class: 'answers' }, answer('keep', t.keep, 'primary'), answer('remove', t.removeAreas, 'secondary'), answer('', t.cancel, 'secondary')));
+		title, text, h('div', { class: 'answers' }, keepButton, removeButton, answer('', t.cancel, 'secondary')));
 	dialog.addEventListener('close', () => {
-		const file = waiting;
+		const run = waiting;
 		waiting = undefined;
-		if (file && dialog.returnValue) { open(file, dialog.returnValue === 'keep'); }
+		if (run && dialog.returnValue) { run(dialog.returnValue === 'keep'); }
 	});
+
+	/**
+	 *	Asks before the areas are replaced.
+	 *	@param {(keep: boolean) => void} run  With the answer, but not if it is to cancel.
+	 *	@param {boolean} [canKeep]  False if what comes has areas of its own.
+	 */
+	function askToReplace(run, canKeep = true) {
+		waiting = run;// another one while the question is open takes the place of the first
+		title.textContent = canKeep ? t.keepTitle : t.replaceTitle;
+		text.textContent = canKeep ? t.keepText : t.replaceText;
+		keepButton.hidden = !canKeep;
+		removeButton.textContent = canKeep ? t.removeAreas : t.replace;
+		removeButton.className = canKeep ? 'secondary' : 'primary';
+		if (dialog.open) { return; }
+		dialog.returnValue = '';// stays that with Escape
+		dialog.showModal();
+	}
 
 	/** Opens a file, but asks before if there are areas. @param {File} file */
 	function ask(file) {
 		if (file.type === 'text/html' || /\.html?$/i.test(file.name)) { openMap(file); return; }
-		if (!hasAreas()) { open(file, false); return; }
-		waiting = file;// another one while the question is open takes the place of the first
-		if (dialog.open) { return; }
-		dialog.returnValue = '';// stays that with Escape
-		dialog.showModal();
+		if (hasAreas()) { askToReplace((keep) => open(file, keep)); }
+		else { open(file, false); }
 	}
 
 	/** @param {DragEvent} event */
@@ -87,5 +102,5 @@ export function createOpener(element, t, { isAllowed, hasAreas, isText, open, op
 	element.addEventListener('focusin', () => document.addEventListener('paste', paste));
 	element.addEventListener('focusout', release);
 
-	return { elements: [input, dialog], ask, choose: () => input.click(), /** When the editor is taken out of the page, which is no `focusout`. */ release };
+	return { elements: [input, dialog], ask, askToReplace, choose: () => input.click(), /** When the editor is taken out of the page, which is no `focusout`. */ release };
 }

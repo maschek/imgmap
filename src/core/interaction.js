@@ -21,6 +21,7 @@ import { clamp, limitMove, placeFor, shapes } from './shapes.js';
  *	@property {Handle} [handle]  The one that is dragged.
  *	@property {Point} start  Where the button was pressed, in the image
  *	@property {Point} pressed  and on the screen.
+ *	@property {string} pointerType  Of the last press.
  *	@property {boolean} dragged  Whether the pointer has moved far enough since to be sure that it is meant.
  */
 
@@ -210,7 +211,7 @@ export class Interaction {
 			const { id, shape, coords } = area;
 			// dragging the middle of a side adds a corner there
 			const original = handle?.insert === undefined ? coords : [...coords.slice(0, handle.insert), handle.x, handle.y, ...coords.slice(handle.insert)];
-			this.#gesture = { type: handle ? 'resize' : 'move', id, shape, original, handle, start, pressed, dragged: false };
+			this.#gesture = { type: handle ? 'resize' : 'move', id, shape, original, handle, start, pressed, pointerType: event.pointerType, dragged: false };
 			return;
 		}
 		if (this.#editor.tool === 'select') {
@@ -224,7 +225,7 @@ export class Interaction {
 		this.#select(id);
 		this.#view.focus();
 		this.#view.setBusy(true);
-		this.#gesture = { type: 'draw', id, shape, original, start, pressed, dragged: false };
+		this.#gesture = { type: 'draw', id, shape, original, start, pressed, pointerType: event.pointerType, dragged: false };
 		this.#editor.emit('update');
 	}
 
@@ -273,6 +274,7 @@ export class Interaction {
 		const closes = isAt(0) || isAt(points.length - 2);
 		if (!closes) { gesture.original = coords; }
 		gesture.pressed = { x: event.clientX, y: event.clientY };
+		gesture.pointerType = event.pointerType;
 		// a mouse has shown the corner by moving there, a finger has not
 		this.#setCoords(gesture, gesture.original);
 		if ((closes || event.shiftKey) && gesture.original.length >= 6) { this.#finish(gesture, event.pointerType); }
@@ -299,7 +301,7 @@ export class Interaction {
 	}
 
 	/** @param {Gesture} gesture @param {string} [pointerType] */
-	#finish(gesture, pointerType = 'mouse') {
+	#finish(gesture, pointerType = gesture.pointerType) {
 		const { type, shape, id, original } = gesture, isDrawing = type === 'draw', { coords } = this.#select(id);
 		// the point at the cursor does not belong to the polygon
 		const result = isDrawing && shape === 'poly' ? original : coords;

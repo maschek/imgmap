@@ -72,6 +72,7 @@ export function createPanel(root, t, openFile) {
 
 	/** Without other ways than a file there is nothing to choose from. */
 	function chooseAnother() {
+		message.textContent = '';
 		if (!more.assignedElements().length) { opener.choose(); return; }
 		if (isChoosing) { stopChoosing(); return; }
 		isChoosing = true;
@@ -79,9 +80,15 @@ export function createPanel(root, t, openFile) {
 		start.focus();
 	}
 	function stopChoosing() {
+		returnToImage();
+		openButton.focus();
+	}
+	/** Whatever is done with the map has to be seen, and what was said about a file is over. */
+	function returnToImage() {
+		message.textContent = '';
+		if (!isChoosing) { return; }
 		isChoosing = false;
 		render();
-		openButton.focus();
 	}
 
 	// --- toolbar ---
@@ -99,9 +106,11 @@ export function createPanel(root, t, openFile) {
 		input.addEventListener('change', () => { editor.preview = preview; });
 		return { preview, input, element };
 	});
-	const bar = h('div', { class: 'bar' }, h('slot', { name: 'title' }), openButton, h('div', { class: 'group' }, undo, redo),
-		h('div', { class: 'group tools', role: 'radiogroup', 'aria-label': t.tools }, ...tools.map(({ element }) => element)), drawing, h('span', { class: 'space' }),
-		h('div', { class: 'group modes', role: 'radiogroup', 'aria-label': t.mode }, ...modes.map(({ element }) => element)), h('slot', { name: 'actions' }));
+	const history = h('div', { class: 'group' }, undo, redo);
+	const toolGroup = h('div', { class: 'group tools', role: 'radiogroup', 'aria-label': t.tools }, ...tools.map(({ element }) => element));
+	const modeGroup = h('div', { class: 'group modes', role: 'radiogroup', 'aria-label': t.mode }, ...modes.map(({ element }) => element));
+	const bar = h('div', { class: 'bar' }, h('slot', { name: 'title' }), openButton, history, toolGroup, drawing, h('span', { class: 'space' }),
+		modeGroup, h('slot', { name: 'actions' }));
 
 	// --- image ---
 	const hint = h('p', { class: 'hint' }), message = h('p', { class: 'message', role: 'alert' });
@@ -121,6 +130,17 @@ export function createPanel(root, t, openFile) {
 	const zoomOut = button('minus', t.zoomOut, () => viewport.step(-1), '-'), zoomIn = button('plus', t.zoomIn, () => viewport.step(1), '+');
 	const zoom = h('div', { class: 'group zoom', role: 'group', 'aria-label': t.zoom }, h('span', { class: 'measures' }, size, position),
 		zoomOut, percent, zoomIn);
+	// after a click with the mouse the keys are for the image, eg. Space and Enter; with the keyboard the focus stays
+	let isPressed = false;
+	for (const group of [history, toolGroup, modeGroup, zoom]) {
+		group.addEventListener('pointerdown', () => { isPressed = true; });
+		group.addEventListener('keydown', () => { isPressed = false; });
+		group.addEventListener('click', () => {
+			if (group !== zoom) { returnToImage(); }
+			if (isPressed && editor.imageSize) { editor.focus(); }
+			isPressed = false;
+		});
+	}
 	const view = h('div', { class: 'view' }, stage, empty, hint, zoom, message, h('div', { class: 'drop' }, icon('open'), t.drop));
 	/** Where the area goes that was clicked in the preview. */
 	let followed = '';
@@ -181,6 +201,7 @@ export function createPanel(root, t, openFile) {
 
 	/** @param {number} id */
 	function choose(id) {
+		returnToImage();
 		if (!editor.preview) { editor.tool = 'select'; }
 		editor.select(id);
 		const bounds = editor.selected && boundsOf(editor.selected);
@@ -200,12 +221,16 @@ export function createPanel(root, t, openFile) {
 		return { select: editor.areas.length ? t.hintSelect : t.hintNone, rect: t.hintDrag, circle: t.hintDrag, poly: t.hintPoly }[tool];
 	}
 
+	/** Where the list was before the form took its place, which it does on phones. */
+	let listTop = 0;
 	let order = '';
 	/** The tool and mode whose icon has moved. */
 	const moved = { tool: '', mode: '' };
 	function render() {
 		const focused = root.activeElement;// old versions of Chrome take the focus from a button as soon as it is disabled
 		const { areas: all, selected, preview, drawing: drawn } = editor, has = editor.imageSize !== null, isPolygon = drawn?.shape === 'poly';
+		const [{ panel: areasPanel }] = tabs, hadSelection = element.classList.contains('has-selection'), isOther = hadSelection !== (selected !== null);
+		if (isOther && !hadSelection) { listTop = areasPanel.scrollTop; }
 		element.classList.toggle('has-image', has);
 		element.classList.toggle('has-selection', selected !== null);
 		element.classList.toggle('is-drawing-polygon', isPolygon);
@@ -243,6 +268,8 @@ export function createPanel(root, t, openFile) {
 		size.textContent = editor.imageSize ? `${editor.imageSize.width} × ${editor.imageSize.height} px` : '';
 		zoom.hidden = !has || !empty.hidden;
 		const shown = `${Math.round(editor.zoom * 100)} %`, next = viewport.fits ? '100 %' : t.fit;
+		zoomIn.disabled = !viewport.next(1);
+		zoomOut.disabled = !viewport.next(-1);
 		percent.textContent = shown;
 		percent.title = next;
 		percent.setAttribute('aria-label', `${shown}, ${next}`);
@@ -262,12 +289,14 @@ export function createPanel(root, t, openFile) {
 		// the labels are the numbers in the list
 		const ids = all.map(({ id }) => id).join();
 		if (ids !== order) { order = ids; editor.updateLabels(); }
-		// eg. Undo after the last step: a button that is disabled gets no keys
-		if (focused?.matches(':disabled')) { element.focus({ preventScroll: true }); }
+		if (isOther) { areasPanel.scrollTop = hadSelection ? listTop : 0; }
+		// eg. Undo after the last step, or the form of an area that is gone: they get no keys
+		if (focused?.matches(':disabled') || focused?.closest('[hidden]')) { element.focus({ preventScroll: true }); }
 	}
 
 	editor.addEventListener('update', render);
-	editor.addEventListener('load', () => { message.textContent = ''; state.loading = isChoosing = false; viewport.fit(); areas.redraw(); });
+	editor.addEventListener('change', () => { followed = ''; returnToImage(); });
+	editor.addEventListener('load', () => { followed = message.textContent = ''; state.loading = isChoosing = false; viewport.fit(); areas.redraw(); });
 	editor.addEventListener('follow', (event) => {
 		followed = destination(/** @type {CustomEvent} */ (event).detail.area.attributes);
 		render();
@@ -294,8 +323,9 @@ export function createPanel(root, t, openFile) {
 		const field = /** @type {HTMLInputElement} */ (target), isText = field.matches(TEXT), name = key.toLowerCase();
 		if (!editor.imageSize || altKey) { return false; }
 		if (isChoosing && name === 'escape') { stopChoosing(); return true; }
+		if (isChoosing && isText && target.closest('[slot]')) { return false; }
 		if (ctrlKey || metaKey) {
-			if (name === 'd' && !isText && editor.selected) { duplicate(editor); return true; }
+			if (name === 'd' && !isText && editor.selected && !editor.drawing) { duplicate(editor); return true; }
 			// in a text the browser takes back the typing first
 			if ((name !== 'z' && name !== 'y') || (isText && field.value !== before)) { return false; }
 			(name === 'y' || shiftKey ? redo : undo).click();// nothing if it is disabled
@@ -305,9 +335,18 @@ export function createPanel(root, t, openFile) {
 		// out of the field, so that the keys are for the tools again; a dialog closes with the next one
 		if (isText && name === 'escape') { editor.focus(); return true; }
 		if (isText) { return false; }
+		// also if the focus is not on the image
+		if (editor.drawing && (name === 'escape' || name === 'backspace' || (name === 'enter' && !target.closest('button')))) {
+			if (name === 'escape') { editor.cancel(); }
+			else if (name === 'enter') { editor.finish(); }
+			else { editor.stepBack(); }
+			if (name !== 'enter' || editor.drawing) { editor.focus(); }
+			return true;
+		}
 		if (name === 'escape' && editor.preview) { editor.preview = false; return true; }
 		if (name === 'escape' && editor.selected) { editor.select(null); return true; }
 		if (!Object.hasOwn(keys, name)) { return false; }
+		returnToImage();
 		keys[name]();
 		return true;
 	}
@@ -326,7 +365,8 @@ export function createPanel(root, t, openFile) {
 
 	render();
 	return {
-		element, editor, /** Opens a file, but asks before if there are areas. */ ask: opener.ask, release: opener.release, readWaiting: code.readWaiting,
+		element, editor, /** Opens a file, but asks before if there are areas. */ ask: opener.ask, askToReplace: opener.askToReplace, release: opener.release,
+		readWaiting: code.readWaiting, isWaiting: code.isWaiting,
 		/** @param {Partial<typeof state>} changes */
 		update(changes) {
 			Object.assign(state, changes);

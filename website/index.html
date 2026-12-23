@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 	<meta charset="utf-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>Image Map Editor: make parts of an image clickable</title>
 	<meta name="description" content="Free online image map editor. Draw clickable areas on an image and copy the HTML. No account, no adverts, and your image is not uploaded.">
 	<meta name="color-scheme" content="light dark">
@@ -46,7 +46,7 @@
 					<li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 4.5h6v5h-6zM14.5 3.5a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM6 12l4.5 2-1.5 3.5H3.5L2.5 14z"/></svg><h3>Three shapes</h3><p>Rectangles, circles and polygons. Drag corners and sides, or type exact numbers.</p></li>
 					<li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM10 2v5M10 13v5M2 10h5M13 10h5"/></svg><h3>Always to the pixel</h3><p>The size of the image and the position of the mouse are in view while you draw.</p></li>
 					<li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 6l-4 4 4 4M13 6l4 4-4 4M11.2 4.5L8.8 15.5"/></svg><h3>Four formats</h3><p>A plain image map, one that resizes with the page, SVG links, and MediaWiki.</p></li>
-					<li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 12l4-4M8.5 6l1.8-1.8a3.9 3.9 0 0 1 5.5 5.5L14 11.5M11.5 14l-1.8 1.8a3.9 3.9 0 0 1-5.5-5.5L6 8.5"/></svg><h3>Test the links</h3><p>Try the areas before you publish, and see which ones still need a link or a text.</p></li>
+					<li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 12l4-4M8.5 6l1.8-1.8a3.9 3.9 0 0 1 5.5 5.5L14 11.5M11.5 14l-1.8 1.8a3.9 3.9 0 0 1-5.5-5.5L6 8.5"/></svg><h3>Test the links</h3><p>Try the areas before you publish, and see which ones still need a link or a link text.</p></li>
 					<li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 15.5v-11h5l1.5 2H17v9zM10 13.5V9M8 11l2-2 2 2"/></svg><h3>Import and go on</h3><p>Open the page with your old map and change it. Attributes that the editor does not know stay.</p></li>
 					<li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 9h10v7.5H5zM7 9V6.5a3 3 0 0 1 6 0V9"/></svg><h3>Stays with you</h3><p>Images are not uploaded. Your last map is kept in your browser and is there when you return.</p></li>
 				</ul>
@@ -55,7 +55,7 @@
 				<h2>How it works</h2>
 				<ol class="steps">
 					<li><h3>Open an image</h3><p>Drop it on the editor, paste it, choose a file, or give its web address. Or start with the example.</p></li>
-					<li><h3>Draw the areas</h3><p>Pick a shape and drag on the image. Then type where the link goes, and a text for people who cannot see the image.</p></li>
+					<li><h3>Draw the areas</h3><p>Pick a shape and drag on the image. Then type the link, and a link text for people who cannot see the image.</p></li>
 					<li><h3>Copy the code</h3><p>Choose a format in the HTML tab, copy the code into your page, and put the image next to it.</p></li>
 				</ol>
 			</section>
@@ -96,7 +96,7 @@
 			<div id="pages">
 				<section id="help-start">
 					<h2>Quick start</h2>
-					<ol><li>Open an image: drop it, paste it, choose a file, or give its web address.</li><li>Pick Rectangle, Circle or Polygon and draw on the image.</li><li>Type the link of the area and its text in the panel.</li><li>Open the HTML tab, choose a format and press Copy or Download.</li></ol><p>Your last map and its image are kept in this browser and come back when you return.</p>
+					<ol><li>Open an image: drop it, paste it, choose a file, or give its web address.</li><li>Pick Rectangle, Circle or Polygon and draw on the image.</li><li>Type the link and the link text of the area in the panel.</li><li>Open the HTML tab, choose a format and press Copy or Download.</li></ol><p>Your last map and its image are kept in this browser and come back when you return.</p>
 				</section>
 				<section id="help-draw">
 					<h2>Draw areas</h2>
@@ -120,7 +120,7 @@
 				</section>
 				<section id="help-formats">
 					<h2>Which format?</h2>
-					<dl><dt>Image map, fixed size</dt><dd>Plain HTML that every browser understands. Right if the page always shows the image at the same size. This is the format that can be edited in the HTML tab.</dd><dt>Image map, resizes with the page</dt><dd>The same, with a short script that fits the areas to the image. Right for most sites today.</dd><dt>SVG links</dt><dd>Links in an SVG on top of the image. They scale without a script, for sites that do not allow one.</dd><dt>MediaWiki</dt><dd>For wikis with the ImageMap extension, such as Wikipedia. Areas without a link are left out.</dd></dl><p>Copy takes the code for your page. Download saves it as a page of its own, which works if you put the image next to it. The two image map formats can be imported again.</p>
+					<dl><dt>Image map, fixed size</dt><dd>Plain HTML that every browser understands. Right if the page always shows the image at the same size. This is the format that can be edited in the HTML tab.</dd><dt>Image map, resizes with the page</dt><dd>The same, with a short script that fits the areas to the image. Right for most sites today.</dd><dt>SVG links</dt><dd>Links in an SVG on top of the image. They scale without a script, for sites that do not allow one.</dd><dt>MediaWiki</dt><dd>For wikis with the ImageMap extension, such as Wikipedia. Areas without a link are left out.</dd></dl><p>Copy takes the code for your page. Download saves it as a page of its own, which works if you put the image next to it; for MediaWiki it is a text file. The two image map formats can be imported again.</p>
 				</section>
 				<section id="help-keys">
 					<h2>Keyboard</h2>

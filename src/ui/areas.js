@@ -1,7 +1,7 @@
 /** The list of areas, the form for the selected one, and without one the form for the image. */
 import { boundsOf, parseCoords } from '../core/index.js';
 import { button, field, fill, h, icon, setValue } from './dom.js';
-import { animate } from './motion.js';
+import { animate, TRACE } from './motion.js';
 import { createThumbs } from './thumbs.js';
 
 /** @typedef {import('../core/index.js').ImageMapEditor} ImageMapEditor */
@@ -135,8 +135,9 @@ export function createAreas(editor, t, choose, getImage) {
 	const up = button('up', t.moveUp, () => move(-1)), down = button('down', t.moveDown, () => move(1));
 	const copy = button('duplicate', t.duplicate, () => duplicate(editor));
 	const remove = button('remove', t.remove, () => { if (editor.selected) { editor.removeArea(editor.selected.id); editor.focus(); } });
-	const back = h('button', { type: 'button', class: 'back' }, icon('back'), t.allAreas);
-	back.addEventListener('click', () => { editor.select(null); list.focus(); });
+	const back = h('button', { type: 'button', class: 'back' }, icon('back'), h('span', { class: 'back-text' }, t.allAreas));
+	back.setAttribute('aria-label', t.allAreas);
+	back.addEventListener('click', () => { editor.select(null); list.focus({ preventScroll: true }); });
 	const title = h('h2', { id: 'area-title' });
 	const targetField = field(t.target, target);
 	fields.target.id = 'target';
@@ -185,7 +186,10 @@ export function createAreas(editor, t, choose, getImage) {
 			const isSelected = each === selected;
 			if (row.getAttribute('aria-selected') !== String(isSelected)) {
 				row.setAttribute('aria-selected', String(isSelected));
-				if (isSelected) { row.scrollIntoView({ block: 'nearest' }); }
+				if (isSelected) {
+					row.scrollIntoView({ block: 'nearest' });
+					animate(/** @type {Element} */ (thumb.querySelector('path')), TRACE, 500);
+				}
 			}
 			// areas are never modified, so the same object needs no update
 			if (known.area === each) { return; }
@@ -216,9 +220,12 @@ export function createAreas(editor, t, choose, getImage) {
 			const { target: goal = '' } = attributes, isOther = !Object.hasOwn(targets, goal) || (!goal && otherFor === selected.id);
 			setValue(target, isOther ? 'other' : goal);
 			fields.target.hidden = !isOther;
-			up.disabled = index === 0;
-			down.disabled = index === areas.length - 1;
-			copy.disabled = !coords.length;
+			// a change that is complete would give up what is being drawn
+			const isDrawing = editor.drawing !== null;
+			up.disabled = isDrawing || index === 0;
+			down.disabled = isDrawing || index === areas.length - 1;
+			copy.disabled = isDrawing || !coords.length;
+			for (const each of [target, corners, ...numbers.map(({ element }) => element)]) { each.disabled = isDrawing; }
 			numberFields.hidden = !values.length;
 			numbers.forEach(({ element, whole, label }, i) => {
 				whole.hidden = !values[i];
