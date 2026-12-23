@@ -1,0 +1,14 @@
+# The website, see website/README.md. Netlify also builds a preview for each pull request.
+[build]
+	command = "npm run build:website"
+	publish = "build/website"
+	# no deploy if nothing of the website has changed; a repeated deploy of the same commit always runs
+	ignore = '[ "$CACHED_COMMIT_REF" != "$COMMIT_REF" ] && git diff --quiet "$CACHED_COMMIT_REF" "$COMMIT_REF" -- website src/ui src/core scripts/website.mjs package-lock.json netlify.toml'
+
+[build.environment]
+	NODE_VERSION = "24"
+
+[[redirects]]
+	from = "/"
+	to = "/imagemap/"
+	status = 302

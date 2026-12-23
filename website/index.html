@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+	<title>Image Map Editor: make parts of an image clickable</title>
+	<meta name="description" content="Free online image map editor. Draw clickable areas on an image and copy the HTML. No account, no adverts, and your image is not uploaded.">
+	<meta name="color-scheme" content="light dark">
+	<link rel="canonical" href="https://www.maschek.hu/imagemap/">
+	<link rel="icon" href="/imagemap/icon.svg" type="image/svg+xml">
+	<script src="/imagemap/theme.js"></script>
+	<link rel="stylesheet" href="/imagemap/site.css">
+	<script type="module" src="/imagemap/site.js"></script>
+</head>
+<body>
+	<p id="restored" class="note" role="status" hidden>Your last map is back.</p>
+	<main>
+		<imgmap-editor id="editor" openable>
+			<h1 slot="title"><img src="/imagemap/icon.svg" alt="" width="26" height="26"> <span>Image Map Editor</span></h1>
+			<noscript>The editor needs JavaScript.</noscript>
+			<div class="icons" id="icons" slot="actions">
+				<button type="button" id="show-help" class="icon" title="Help" aria-label="Help"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15zM7.8 8a2.2 2.2 0 1 1 3.3 1.9c-.8.5-1.1.9-1.1 1.7M10 14v.1"/></svg></button>
+				<details id="settings">
+					<summary id="theme" class="icon" title="Light or dark" aria-label="Light or dark"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8.6 4.6L8.8 2.3L11.2 2.3L11.4 4.6L12.8 5.2L14.6 3.7L16.3 5.4L14.8 7.2L15.4 8.6L17.7 8.8L17.7 11.2L15.4 11.4L14.8 12.8L16.3 14.6L14.6 16.3L12.8 14.8L11.4 15.4L11.2 17.7L8.8 17.7L8.6 15.4L7.2 14.8L5.4 16.3L3.7 14.6L5.2 12.8L4.6 11.4L2.3 11.2L2.3 8.8L4.6 8.6L5.2 7.2L3.7 5.4L5.4 3.7L7.2 5.2zM10 7.4a2.6 2.6 0 1 1 0 5.2 2.6 2.6 0 0 1 0-5.2z"/></svg></summary>
+					<div class="themes" role="radiogroup" aria-label="Light or dark">
+					<label id="light" title="Light"><input type="radio" name="theme" value="light" aria-label="Light"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 6.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zM10 2v1.8M10 16.2V18M2 10h1.8M16.2 10H18M4.3 4.3l1.3 1.3M14.4 14.4l1.3 1.3M4.3 15.7l1.3-1.3M14.4 5.6l1.3-1.3"/></svg></label>
+					<label id="dark" title="Dark"><input type="radio" name="theme" value="dark" aria-label="Dark"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 11.8A7 7 0 0 1 8.2 3.5a7 7 0 1 0 8.3 8.3z"/></svg></label>
+					<label id="auto" title="Like the device"><input type="radio" name="theme" value="auto" aria-label="Like the device"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14z"/><path class="half" d="M10 3a7 7 0 0 1 0 14z"/></svg></label>
+					</div>
+				</details>
+			</div>
+			<button type="button" id="example" slot="start">Try an example</button>
+			<form id="address" slot="start">
+				<label id="url-label" for="url">or from the web</label>
+				<input id="url" type="url" required placeholder="https://…" autocomplete="off" aria-describedby="problem">
+				<button id="open">Open</button>
+				<p id="problem" role="alert" hidden></p>
+			</form>
+		</imgmap-editor>
+		<article id="front">
+			<p class="coffee"><a id="donate" class="pill" href="https://www.paypal.com/donate/?hosted_button_id=9AWAGUKKADEMN"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7.5h10v5a3.5 3.5 0 0 1-3.5 3.5h-3A3.5 3.5 0 0 1 4 12.5zM14 8.5h1.2a2 2 0 0 1 0 4H14M7 5V3.5M11 5V3.5"/></svg> Buy me a coffee</a></p>
+			<section>
+				<h2>Make parts of an image clickable</h2>
+				<p class="lead">Draw areas on a picture, give each one a link, and copy the HTML into your page. The editor is free, open source and works entirely in your browser.</p>
+				<ul class="features">
+					<li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 4.5h6v5h-6zM14.5 3.5a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM6 12l4.5 2-1.5 3.5H3.5L2.5 14z"/></svg><h3>Three shapes</h3><p>Rectangles, circles and polygons. Drag corners and sides, or type exact numbers.</p></li>
+					<li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM10 2v5M10 13v5M2 10h5M13 10h5"/></svg><h3>Always to the pixel</h3><p>The size of the image and the position of the mouse are in view while you draw.</p></li>
+					<li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 6l-4 4 4 4M13 6l4 4-4 4M11.2 4.5L8.8 15.5"/></svg><h3>Four formats</h3><p>A plain image map, one that resizes with the page, SVG links, and MediaWiki.</p></li>
+					<li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 12l4-4M8.5 6l1.8-1.8a3.9 3.9 0 0 1 5.5 5.5L14 11.5M11.5 14l-1.8 1.8a3.9 3.9 0 0 1-5.5-5.5L6 8.5"/></svg><h3>Test the links</h3><p>Try the areas before you publish, and see which ones still need a link or a text.</p></li>
+					<li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 15.5v-11h5l1.5 2H17v9zM10 13.5V9M8 11l2-2 2 2"/></svg><h3>Import and go on</h3><p>Open the page with your old map and change it. Attributes that the editor does not know stay.</p></li>
+					<li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 9h10v7.5H5zM7 9V6.5a3 3 0 0 1 6 0V9"/></svg><h3>Stays with you</h3><p>Images are not uploaded. Your last map is kept in your browser and is there when you return.</p></li>
+				</ul>
+			</section>
+			<section>
+				<h2>How it works</h2>
+				<ol class="steps">
+					<li><h3>Open an image</h3><p>Drop it on the editor, paste it, choose a file, or give its web address. Or start with the example.</p></li>
+					<li><h3>Draw the areas</h3><p>Pick a shape and drag on the image. Then type where the link goes, and a text for people who cannot see the image.</p></li>
+					<li><h3>Copy the code</h3><p>Choose a format in the HTML tab, copy the code into your page, and put the image next to it.</p></li>
+				</ol>
+			</section>
+			<section>
+				<h2>Questions and answers</h2>
+				<div class="faq">
+					<div><h3>What is an image map?</h3><p>An image with several links. Each clickable area is a rectangle, a circle or a polygon, written with the HTML tags <code>&lt;map&gt;</code> and <code>&lt;area&gt;</code>, which all browsers understand. Typical uses are floor plans, maps of regions, product photos and diagrams.</p></div>
+					<div><h3>Is it free?</h3><p>Yes, without an account, adverts or a limit on areas. The editor is open source. Companies that want to build it into closed software can buy a <a href="https://github.com/maschek/imgmap#commercial-license">licence</a>.</p></div>
+					<div><h3>Are my images uploaded?</h3><p>No. Drawing and writing the code happen in your browser. If you open an image by its web address, your browser asks that website for it.</p></div>
+					<div><h3>Why do my areas not fit on phones?</h3><p>The numbers in an image map are pixels of the image at one size. If the page shrinks the image, the areas stay where they were. Choose “Image map, resizes with the page” or “SVG links”, which follow the image.</p></div>
+					<div><h3>How do I draw a polygon?</h3><p>Choose Polygon or press <kbd>P</kbd>, and click the corners one after the other. To finish, click the first corner again or press <kbd>Enter</kbd>. <kbd>Backspace</kbd> takes back the last corner.</p></div>
+					<div><h3>Can I change a map I already have?</h3><p>Yes. Open its image, then paste the HTML in the HTML tab or import the file of the page. The first map in it is read, with all its links.</p></div>
+					<div><h3>Which images can I open?</h3><p>PNG, JPEG, GIF, WebP, AVIF and SVG: whatever your browser can show. Drop a file, paste it, choose it, or give its web address.</p></div>
+					<div><h3>Where does the image go?</h3><p>The code only names the image. Upload it to your own website and write where it is under “Address in the HTML”.</p></div>
+				</div>
+			</section>
+			<footer>
+				<p>By Adam Maschek: <a href="/">maschek.hu</a></p>
+				<p><a href="https://github.com/maschek/imgmap">Source code on GitHub</a> · <a href="https://github.com/maschek/imgmap#readme">Use the editor in your project</a> · <a href="https://github.com/maschek/imgmap/issues">Report a problem</a></p>
+			</footer>
+		</article>
+	</main>
+	<dialog id="help-dialog" aria-labelledby="help-title"><form method="dialog"><strong id="help-title">Help</strong> <button id="close" class="icon" title="Close" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button></form>
+		<div class="help">
+			<nav id="topics" aria-label="Topics">
+				<a href="#help-start">Quick start</a>
+				<a href="#help-draw">Draw areas</a>
+				<a href="#help-change">Change areas</a>
+				<a href="#help-links">Links and texts</a>
+				<a href="#help-image">Image and view</a>
+				<a href="#help-import">Import a map</a>
+				<a href="#help-formats">Which format?</a>
+				<a href="#help-keys">Keyboard</a>
+				<a href="#help-tips">Tips</a>
+				<a href="#help-privacy">Privacy</a>
+				<a href="#help-about">About</a>
+			</nav>
+			<div id="pages">
+				<section id="help-start">
+					<h2>Quick start</h2>
+					<ol><li>Open an image: drop it, paste it, choose a file, or give its web address.</li><li>Pick Rectangle, Circle or Polygon and draw on the image.</li><li>Type the link of the area and its text in the panel.</li><li>Open the HTML tab, choose a format and press Copy or Download.</li></ol><p>Your last map and its image are kept in this browser and come back when you return.</p>
+				</section>
+				<section id="help-draw">
+					<h2>Draw areas</h2>
+					<dl><dt>Rectangle</dt><dd>Drag from one corner to the opposite one, or click both corners. Hold <kbd>Shift</kbd> for a square.</dd><dt>Circle</dt><dd>Drag diagonally, as if you drew the square around it. A drag straight to the side draws nothing.</dd><dt>Polygon</dt><dd>Click the corners one after the other. To finish, click the first corner, double-click, press <kbd>Enter</kbd> or the Finish button. Undo or <kbd>Backspace</kbd> takes back the last corner, <kbd>Esc</kbd> gives up.</dd></dl><p>The shape stays chosen, so you can draw the next area at once. The one you drew last can still be moved and resized; to change others, choose Select.</p>
+				</section>
+				<section id="help-change">
+					<h2>Change areas</h2>
+					<ul><li>Click an area on the image or in the list to select it. Drag it to move it.</li><li>Drag a corner or side to resize it.</li><li>Polygons: drag the dot in the middle of a side to add a corner. Double-click a corner to remove it.</li><li>For exact numbers, use the fields under the link in the panel.</li><li>The buttons above the fields duplicate and delete the area, or move it up and down in the list.</li></ul><p>Where areas overlap, the one higher in the list gets the click, as in browsers. A new area is put above those it covers, so its number may not be the last one.</p>
+				</section>
+				<section id="help-links">
+					<h2>Links and texts</h2>
+					<dl><dt>Link</dt><dd>A page of your site such as <code>/contact</code>, or a full address with <code>https://</code>.</dd><dt>Link text</dt><dd>Says where the link goes. Screen readers read it out, and it is shown if the image is missing.</dd><dt>Open in</dt><dd>“New tab” keeps your page open.</dd><dt>Tooltip</dt><dd>Appears when the mouse rests on the area. Not needed for most areas.</dd></dl><p>If something is missing, a link at the bottom of the panel takes you to it. “Test links” shows where each area goes, without opening it.</p>
+				</section>
+				<section id="help-image">
+					<h2>Image and view</h2>
+					<p>Without a selected area the panel shows the image: its description, the address it will have on your site, and the name of the map.</p><p>“Open image” replaces the image. If it is a new version of the same picture, keep the areas: they are scaled to its size.</p><p>With a mouse, the size of the image and the position of the pointer are shown below the image. They are pixels of the image at full size, the same as in the code, at any zoom.</p><p>Zoom with the buttons, two fingers, or the wheel with <kbd>Ctrl</kbd>. A click on the percentage changes between 100 % and the whole image. To move the view, drag beside the areas with Select, or hold <kbd>Space</kbd> and drag.</p>
+				</section>
+				<section id="help-import">
+					<h2>Import a map</h2>
+					<p>Paste the HTML of a map in the HTML tab, or press Import and choose the page it is in. You can also drop the file on the editor. The first map in it is read; nothing in the file is run.</p><p>You can import before or after opening the image. If the code has the image with a <code>width</code>, the areas are scaled to the image you opened. Attributes that the editor does not know are kept. An import can be undone.</p>
+				</section>
+				<section id="help-formats">
+					<h2>Which format?</h2>
+					<dl><dt>Image map, fixed size</dt><dd>Plain HTML that every browser understands. Right if the page always shows the image at the same size. This is the format that can be edited in the HTML tab.</dd><dt>Image map, resizes with the page</dt><dd>The same, with a short script that fits the areas to the image. Right for most sites today.</dd><dt>SVG links</dt><dd>Links in an SVG on top of the image. They scale without a script, for sites that do not allow one.</dd><dt>MediaWiki</dt><dd>For wikis with the ImageMap extension, such as Wikipedia. Areas without a link are left out.</dd></dl><p>Copy takes the code for your page. Download saves it as a page of its own, which works if you put the image next to it. The two image map formats can be imported again.</p>
+				</section>
+				<section id="help-keys">
+					<h2>Keyboard</h2>
+					<p>The keys work while the editor has the focus and you are not typing. On a Mac, use <kbd>⌘</kbd> for <kbd>Ctrl</kbd>.</p><table><tbody><tr><th scope="row"><kbd>V</kbd></th><td>Select</td></tr><tr><th scope="row"><kbd>R</kbd></th><td>Rectangle</td></tr><tr><th scope="row"><kbd>C</kbd></th><td>Circle</td></tr><tr><th scope="row"><kbd>P</kbd></th><td>Polygon</td></tr><tr><th scope="row"><kbd>T</kbd></th><td>Test links on or off</td></tr><tr><th scope="row"><kbd>Ctrl</kbd> + <kbd>Z</kbd></th><td>Undo</td></tr><tr><th scope="row"><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd></th><td>Redo</td></tr><tr><th scope="row"><kbd>Ctrl</kbd> + <kbd>D</kbd></th><td>Duplicate the area</td></tr><tr><th scope="row"><kbd>Delete</kbd></th><td>Delete the area</td></tr><tr><th scope="row"><kbd>Tab</kbd></th><td>Next area</td></tr><tr><th scope="row"><kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd></th><td>Move the area by one pixel</td></tr><tr><th scope="row"><kbd>Shift</kbd> + <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd></th><td>Resize it; Enter goes to the next corner</td></tr><tr><th scope="row"><kbd>＋</kbd> or <kbd>−</kbd></th><td>Zoom in or out</td></tr><tr><th scope="row"><kbd>0</kbd></th><td>Show the whole image</td></tr><tr><th scope="row"><kbd>1</kbd></th><td>Show it at 100 %</td></tr><tr><th scope="row"><kbd>Esc</kbd></th><td>Cancel, or select nothing</td></tr></tbody></table>
+				</section>
+				<section id="help-tips">
+					<h2>Tips</h2>
+					<ul><li>Give every area a link text. Without it, many people cannot tell where the link goes.</li><li>Make areas large enough for a finger, about 44 pixels as shown on the phone.</li><li>For complicated outlines, zoom in first and draw a polygon with few corners. Add more where they are needed.</li><li>If your page shrinks images on phones, do not use the format with the fixed size.</li><li>Test the finished page too: the image has to be at the address that is in the code.</li></ul>
+				</section>
+				<section id="help-privacy">
+					<h2>Privacy</h2>
+					<p>Images and maps never leave your device. The last map and its image are kept in this browser, so that they are there when you come back. Another image takes their place, and deleting the data of this website in your browser removes them. A choice of light or dark is kept there as well.</p><p>The editor sets no cookies and does not count visitors. As on every website, the server receives your IP address when the page loads. If you open an image from the web, your browser asks that website for it.</p>
+				</section>
+				<section id="help-about">
+					<h2>About</h2>
+					<p>Made by Adam Maschek: <a href="/">maschek.hu</a>. The editor is one HTML tag that you can use in your own project, and free software under the GNU GPL, version 2 or later.</p><ul><li><a href="https://github.com/maschek/imgmap">Source code on GitHub</a></li><li><a href="https://github.com/maschek/imgmap#readme">How to use it in your project</a></li><li><a href="https://github.com/maschek/imgmap#commercial-license">Commercial licence</a></li><li><a href="https://github.com/maschek/imgmap/issues">Report a problem</a></li></ul><p><a class="pill" href="https://www.paypal.com/donate/?hosted_button_id=9AWAGUKKADEMN"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7.5h10v5a3.5 3.5 0 0 1-3.5 3.5h-3A3.5 3.5 0 0 1 4 12.5zM14 8.5h1.2a2 2 0 0 1 0 4H14M7 5V3.5M11 5V3.5"/></svg> Buy me a coffee</a></p>
+				</section>
+			</div>
+		</div>
+	</dialog>
+</body>
+</html>

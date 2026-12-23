@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="560" viewBox="0 0 880 560" font-family="system-ui, sans-serif" font-size="20" text-anchor="middle">
+	<rect width="880" height="560" fill="#e4ead9"/>
+	<!-- terrace -->
+	<path d="M600 300h230v150l-70 70H600z" fill="#d9c7a8" stroke="#a48f6c" stroke-width="3"/>
+	<path d="M600 335h230M600 370h230M600 405h230M600 440h230M600 475h205" stroke="#c3ae8a" stroke-width="2"/>
+	<!-- floors -->
+	<path d="M50 40h330v240H50z" fill="#f3e3cf"/>
+	<path d="M380 40h450v260H380z" fill="#d7e4ea"/>
+	<path d="M50 280h330v240H50z" fill="#e9dcea"/>
+	<path d="M380 300h220v220H380z" fill="#f7f4ec"/>
+	<!-- kitchen -->
+	<path d="M62 52h306v44H106v120H62z" fill="#c98f5f"/>
+	<rect x="150" y="58" width="60" height="32" rx="4" fill="#eef1f2"/>
+	<g fill="none" stroke="#4b4f57" stroke-width="3"><circle cx="262" cy="74" r="10"/><circle cx="298" cy="74" r="10"/></g>
+	<!-- living room -->
+	<rect x="440" y="62" width="180" height="56" rx="12" fill="#5d8495"/>
+	<rect x="452" y="80" width="76" height="34" rx="6" fill="#83a6b4"/><rect x="532" y="80" width="76" height="34" rx="6" fill="#83a6b4"/>
+	<circle cx="725" cy="170" r="62" fill="#a9714b"/><circle cx="725" cy="170" r="50" fill="#bb835b"/>
+	<g fill="#6c4a33"><circle cx="725" cy="88" r="14"/><circle cx="725" cy="252" r="14"/><circle cx="643" cy="170" r="14"/><circle cx="807" cy="170" r="14"/></g>
+	<!-- bedroom -->
+	<rect x="70" y="372" width="150" height="130" rx="8" fill="#8a6a93"/><rect x="82" y="386" width="40" height="46" rx="6" fill="#fff"/><rect x="82" y="442" width="40" height="46" rx="6" fill="#fff"/>
+	<!-- plants -->
+	<g fill="#5f8a4e"><circle cx="410" cy="272" r="16"/><circle cx="790" cy="335" r="18"/><circle cx="352" cy="494" r="15"/></g>
+	<!-- walls, with doors -->
+	<g fill="none" stroke="#33363d" stroke-width="12" stroke-linecap="square">
+		<path d="M50 40h780v260h-60M680 300H380M380 40v80M380 190v90M50 40v480h380M510 520h90V300M50 280h210M330 280h50v90M380 440v80"/>
+	</g>
+	<g fill="#33363d"><text x="235" y="215">Kitchen</text><text x="530" y="220">Living room</text><text x="285" y="350">Bedroom</text><text x="490" y="415">Hall</text><text x="690" y="466">Terrace</text></g>
+</svg>

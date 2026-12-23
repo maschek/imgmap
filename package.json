@@ -47,6 +47,8 @@
     "test:core": "npm run check:types && npm run test:unit && playwright test test/core --project=chromium --project=firefox --project=webkit",
     "test:ui": "npm run check:types && playwright test test/ui --project=chromium --project=firefox --project=webkit",
     "demo": "node scripts/demo.mjs",
+    "website": "node scripts/website.mjs --serve",
+    "build:website": "node scripts/website.mjs",
     "test:consumers": "node test/consumers.mjs"
   },
   "repository": {

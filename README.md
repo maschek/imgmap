@@ -185,6 +185,7 @@ npm run test:unit       # tests of the new core that need no browser
 npm run test:core       # types, unit and browser tests of the new core only
 npm run test:ui         # the same for <imgmap-editor>
 npm run demo            # serves a demo of the new core from src/, needs no build
+npm run website         # serves the website, see website/README.md
 npm run check:package   # publint and arethetypeswrong
 npm run test:consumers  # installs the packed package and uses it in several ways
 ```
