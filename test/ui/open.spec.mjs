@@ -50,6 +50,46 @@ test('the map and description set by the page are for the first image', async ({
 	expect(await ui.log()).toEqual([]);
 });
 
+test('a map can be pasted before its image is there', async ({ ui, page }) => {
+	await openEmpty(ui);
+	await ui.button('Already have a map? Paste its HTML').click();
+	const code = ui.host.locator('.code'), status = ui.host.locator('.problem');
+	await expect(code).toBeFocused();
+	await code.fill('nothing');
+	await code.blur();
+	await expect(status).toContainText('There is no <map>');
+	await code.fill(`<img src="/pics/tools.jpg" alt="Tools" width="350" usemap="#m">${MAP}`);
+	await code.blur();
+	await expect(status).toHaveText('The map is ready. Now open its image.');
+	await choose(ui, FILE);
+	const log = [];
+	await expect.poll(async () => { log.push(...await ui.log()); return log.join(); }).toMatch(/load,change$/);// Playwright sends one more `change` to Firefox before
+	await expect(ui.host.locator('.imgmap-area')).toHaveCount(2);
+	expect(await ui.coords()).toEqual(['40,40,320,260', '800,180,100']);// it was for half the size
+	expect(await shown(page)).toEqual([700, '/pics/tools.jpg', 'sample1.jpg']);
+	expect(await ui.get('alt')).toBe('Tools');
+	expect(await ui.get('value')).toContain('name="m"');
+	await expect(status).toBeEmpty();
+	await expect(code).toHaveValue(/^<img src="\/pics\/tools\.jpg"/);
+	await expect(ui.button('Undo')).toBeDisabled();
+	await expect(ui.host.getByRole('radio', { name: 'Select' })).toBeChecked();
+});
+
+test('the map is named after the file, unless it has a name', async ({ ui, page }) => {
+	await openEmpty(ui);
+	const name = () => page.evaluate(() => document.getElementById('a').editor.name);
+	await choose(ui, svg(300, 200, 'Büro Plan (2).svg'));
+	await expect.poll(name).toBe('büro-plan-2');
+	await choose(ui, svg(300, 200, 'Next.svg'));
+	await expect.poll(name).toBe('next');
+	await ui.field('Map name').fill('mine');
+	await ui.field('Map name').press('Enter');
+	await ui.log();
+	await choose(ui, svg(400, 200));
+	await loaded(ui);
+	expect(await name()).toBe('mine');
+});
+
 test('asks whether to keep the areas', async ({ ui, page }) => {
 	await ui.open(tag(MAP, 'openable alt="Tools"'));
 	await ui.log();

@@ -123,6 +123,8 @@ button, select, input[type=radio] { cursor: pointer; }
 .details { flex: 1; min-block-size: 0; overflow: auto; padding: 10px 12px 14px; }
 .form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .head { display: flex; align-items: center; justify-content: space-between; min-block-size: 34px; }
+.head .group { gap: 0; }
+.head h2 { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .back { display: none; align-items: center; gap: 4px; min-block-size: 40px; padding: 0 8px 0 0; border: 0; background: none; white-space: nowrap; }
 .muted { color: var(--muted); font-size: 13px; }
 .field { display: grid; gap: 4px; min-inline-size: 0; }
@@ -141,6 +143,7 @@ textarea { display: block; resize: vertical; font-family: ui-monospace, "Cascadi
 .code[aria-invalid=true] { border-color: var(--warn); }
 .code[readonly] { background: var(--panel); }
 .problem { color: var(--warn); }
+.problem.is-ready { color: var(--ink); }
 .problem:empty { display: none; }
 .primary { min-block-size: 38px; padding: 0 16px; border: 0; border-radius: 6px; font-weight: 600; background: var(--solid); color: var(--on-solid); }
 .secondary { min-block-size: 38px; padding: 0 16px; border: 1px solid var(--edge); border-radius: 6px; background: none; }
@@ -157,7 +160,7 @@ textarea { display: block; resize: vertical; font-family: ui-monospace, "Cascadi
 	.bar .button { padding-inline: 9px; }
 }
 /* Narrow: the buttons for drawing take the place of the tools */
-@container ui (max-width: 959px) {
+@container ui (max-width: 1099px) {
 	.is-drawing-polygon .tools { display: none; }
 }
 /* Low: list or properties, not both */
@@ -187,7 +190,7 @@ textarea { display: block; resize: vertical; font-family: ui-monospace, "Cascadi
 	.details { flex: none; overflow: visible; }
 	.has-selection .list, .has-selection .foot { display: none; }
 	.has-selection .back { display: inline-flex; }
-	.form h2 { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.form h2 { flex: 1; }
 	.head .button { min-inline-size: 40px; block-size: 40px; padding: 0; }
 	.list li { padding-block: 9px; }
 	.code-panel { flex: none; }

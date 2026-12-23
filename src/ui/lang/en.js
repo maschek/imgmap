@@ -3,6 +3,7 @@ export default {
 	editor: 'Image map editor', canvas: 'Image with areas', area: 'Area {id}', place: 'left {left}, top {top}, width {width}, height {height}',
 	noImage: 'There is no image yet.', badImage: 'The image cannot be loaded.',
 	openImage: 'Open image', emptyTitle: 'Open an image to start', emptyText: 'Drop it here, paste it, or choose a file.', drop: 'Drop to open',
+	haveMap: 'Already have a map? Paste its HTML', pasteFirst: 'Paste your map here, then open its image.', mapReady: 'The map is ready. Now open its image.',
 	badFile: 'This file cannot be shown as an image. PNG, JPEG, GIF, WebP, AVIF and SVG work.',
 	keepTitle: 'Keep the areas?', keepText: 'Keep them if this is a new version of the same picture. Opening an image cannot be undone.', keep: 'Keep areas', removeAreas: 'Remove areas',
 	tools: 'Tools', select: 'Select', rect: 'Rectangle', circle: 'Circle', poly: 'Polygon',

@@ -3,6 +3,7 @@ export default {
 	editor: 'Imagemap-Editor', canvas: 'Bild mit Bereichen', area: 'Bereich {id}', place: 'links {left}, oben {top}, Breite {width}, Höhe {height}',
 	noImage: 'Es gibt noch kein Bild.', badImage: 'Das Bild kann nicht geladen werden.',
 	openImage: 'Bild öffnen', emptyTitle: 'Öffnen Sie zuerst ein Bild', emptyText: 'Ziehen Sie es hierher, fügen Sie es ein oder wählen Sie eine Datei.', drop: 'Zum Öffnen loslassen',
+	haveMap: 'Schon eine Imagemap? HTML einfügen', pasteFirst: 'Fügen Sie hier Ihre Imagemap ein und öffnen Sie dann das Bild dazu.', mapReady: 'Die Imagemap ist bereit. Öffnen Sie jetzt das Bild dazu.',
 	badFile: 'Diese Datei lässt sich nicht als Bild anzeigen. PNG, JPEG, GIF, WebP, AVIF und SVG funktionieren.',
 	keepTitle: 'Bereiche behalten?', keepText: 'Behalten Sie sie, wenn es eine neue Fassung desselben Bildes ist. Das Öffnen lässt sich nicht rückgängig machen.', keep: 'Bereiche behalten', removeAreas: 'Bereiche entfernen',
 	tools: 'Werkzeuge', select: 'Auswählen', rect: 'Rechteck', circle: 'Kreis', poly: 'Polygon',

@@ -53,7 +53,9 @@ export function createPanel(root, t, openFile) {
 	});
 	const openButton = button('open', t.openImage, opener.choose), start = h('button', { type: 'button', class: 'primary' }, t.openImage);
 	start.addEventListener('click', opener.choose);
-	const empty = h('div', { class: 'empty' }, h('h2', {}, t.emptyTitle), h('p', {}, t.emptyText), start);
+	const haveMap = h('button', { type: 'button', class: 'link' }, t.haveMap);
+	haveMap.addEventListener('click', () => { openTab('code'); code.focus(); });
+	const empty = h('div', { class: 'empty' }, h('h2', {}, t.emptyTitle), h('p', {}, t.emptyText), start, haveMap);
 
 	// --- toolbar ---
 	const tools = TOOLS.map(([tool, key]) => {
@@ -86,7 +88,7 @@ export function createPanel(root, t, openFile) {
 	let followed = '';
 
 	// --- side ---
-	const areas = createAreas(editor, t, choose), code = createCode(editor, t), count = h('span', { class: 'count' });
+	const areas = createAreas(editor, t, choose), code = createCode(editor, t, () => state.openable), count = h('span', { class: 'count' });
 	const issue = h('button', { type: 'button', class: 'link issue' });
 	issue.addEventListener('click', () => {
 		const found = findIssue(editor, t);
@@ -139,6 +141,7 @@ export function createPanel(root, t, openFile) {
 
 	let order = '';
 	function render() {
+		const focused = root.activeElement;// old versions of Chrome take the focus from a button as soon as it is disabled
 		const { areas: all, selected, preview, drawing: drawn } = editor, has = editor.imageSize !== null, isPolygon = drawn?.shape === 'poly';
 		element.classList.toggle('has-image', has);
 		element.classList.toggle('has-selection', selected !== null);
@@ -181,7 +184,7 @@ export function createPanel(root, t, openFile) {
 		const ids = all.map(({ id }) => id).join();
 		if (ids !== order) { order = ids; editor.updateLabels(); }
 		// eg. Undo after the last step: a button that is disabled gets no keys
-		if (root.activeElement?.matches(':disabled')) { element.focus({ preventScroll: true }); }
+		if (focused?.matches(':disabled')) { element.focus({ preventScroll: true }); }
 	}
 
 	editor.addEventListener('update', render);
@@ -208,8 +211,8 @@ export function createPanel(root, t, openFile) {
 	let before = '';
 	element.addEventListener('focusin', ({ target }) => { before = /** @type {HTMLInputElement} */ (target).value; });
 
-	/** @param {KeyboardEvent} event @returns {boolean} whether it did something */
-	function handleKey({ key, ctrlKey, metaKey, altKey, shiftKey, target }) {
+	/** @param {KeyboardEvent} event @param {Element} target @returns {boolean} whether it did something */
+	function handleKey({ key, ctrlKey, metaKey, altKey, shiftKey }, target) {
 		const field = /** @type {HTMLInputElement} */ (target), isText = field.matches(TEXT), name = key.toLowerCase();
 		if (!editor.imageSize || altKey) { return false; }
 		if (ctrlKey || metaKey) {
@@ -231,19 +234,21 @@ export function createPanel(root, t, openFile) {
 		return true;
 	}
 	element.addEventListener('keydown', (event) => {
+		// Firefox 115 sometimes says that the target is the whole editor
+		const target = /** @type {Element} */ (event.composedPath()[0]);
 		// the question has only the keys of the browser
-		if (/** @type {Element} */ (event.target).closest('dialog')) { return; }
-		if (handleKey(event)) {
+		if (target.closest('dialog')) { return; }
+		if (handleKey(event, target)) {
 			event.preventDefault();
 			event.stopPropagation();
 		}
 		// typing is not for the shortcuts of the page, which cannot see that it is in a field
-		else if (/** @type {Element} */ (event.target).matches(TEXT) && !event.ctrlKey && !event.metaKey && !event.altKey && !/^(Escape|Tab)$/.test(event.key)) { event.stopPropagation(); }
+		else if (target.matches(TEXT) && !event.ctrlKey && !event.metaKey && !event.altKey && !/^(Escape|Tab)$/.test(event.key)) { event.stopPropagation(); }
 	});
 
 	render();
 	return {
-		element, editor, /** Opens a file, but asks before if there are areas. */ ask: opener.ask, release: opener.release,
+		element, editor, /** Opens a file, but asks before if there are areas. */ ask: opener.ask, release: opener.release, readWaiting: code.readWaiting,
 		/** @param {Partial<typeof state>} changes */
 		update(changes) {
 			Object.assign(state, changes);

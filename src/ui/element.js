@@ -15,6 +15,9 @@ import { css } from './style.js';
 /** One for all elements, made when the first one appears. @type {CSSStyleSheet | undefined} */
 let sheet;
 
+/** A name for the map of a file, or nothing if it has no letters or digits. @param {string} file */
+const mapName = (file) => file.replace(/\.\w+$/, '').replace(/[^\p{L}\d]+/gu, '-').replace(/^-|-$/g, '').toLowerCase();
+
 /** In Node, where pages can be prepared but not shown, the class only has to exist. */
 const Base = globalThis.HTMLElement ?? /** @type {typeof HTMLElement} */ (class {});
 
@@ -58,6 +61,8 @@ export class ImgmapEditorElement extends Base {
 	#address = '';
 	/** Of the image, for areas that are kept for the next one. @type {{ width: number, height: number } | null} */
 	#size = null;
+	/** The name that the map got from a file. */
+	#mapName = '';
 	/** While something is set from outside, which is no `change`. */
 	#quiet = false;
 
@@ -104,13 +109,16 @@ export class ImgmapEditorElement extends Base {
 		});
 		let isFirst = true;
 		editor.addEventListener('load', () => {
-			if (isFirst) {
-				isFirst = false;
+			const wasFirst = isFirst;
+			isFirst = false;
+			if (wasFirst) {
 				this.#show(this.#pending);
 				editor.tool = editor.areas.length ? 'select' : 'rect';
 			}
 			const { value, alt } = this;
 			this.#adopt();
+			// last, because it may say what the address of the image is
+			if (wasFirst) { this.#silently(() => { if (this.#panel?.readWaiting()) { editor.tool = 'select'; } }); }
 			this.dispatchEvent(new Event('load'));
 			if (value !== this.value || alt !== this.alt) { this.#notify(); }
 		});
@@ -148,8 +156,7 @@ export class ImgmapEditorElement extends Base {
 		const opened = editor.picture.src === this.#address ? this.#wanted : null, isNew = opened !== this.#shown;
 		this.#wanted = this.#shown = opened;
 		if (!opened) { return; }
-		this.#quiet = true;
-		try {
+		this.#silently(() => {
 			if (isNew && !opened.keep) {
 				editor.clear();
 				editor.updatePicture({ alt: '' });
@@ -158,14 +165,15 @@ export class ImgmapEditorElement extends Base {
 			else if (isNew && before && Math.abs(before.height * width / before.width - height) <= Math.max(1, width / before.width)) { scaleMap(editor, width / before.width); }
 			// the address in the page is not known, but the name is likely
 			editor.updatePicture({ src: opened.file.name.replace(/[%?#]/g, encodeURIComponent) });
+			// a name that somebody has chosen stays, because the image in the page may refer to it
+			if (!editor.areas.length && (/^imgmap\d+$/.test(editor.name) || editor.name === this.#mapName)) {
+				editor.name = this.#mapName = mapName(opened.file.name) || editor.name;
+			}
 			if (isNew) {
 				editor.preview = false;
 				editor.tool = editor.areas.length ? 'select' : 'rect';
 			}
-			editor.clearHistory();
-		}
-		finally { this.#quiet = false; }
-		this.#internals?.setFormValue(this.value);
+		});
 		// the button that was pressed may be gone, and the keys are for drawing now
 		if (isNew) { panel.element.focus({ preventScroll: true }); }
 	}
@@ -185,11 +193,18 @@ export class ImgmapEditorElement extends Base {
 	#show({ value, alt }) {
 		const { editor } = this;
 		if (!editor) { return; }
-		this.#quiet = true;
-		try {
+		this.#silently(() => {
 			if (value !== undefined && !editor.setMapHTML(value)) { editor.clear(); }
 			if (alt !== undefined) { editor.updatePicture({ alt }); }
-			editor.clearHistory();
+		});
+	}
+
+	/** Changes the map without an event, and with nothing to undo. @param {() => void} change */
+	#silently(change) {
+		this.#quiet = true;
+		try {
+			change();
+			this.editor?.clearHistory();
 		}
 		finally { this.#quiet = false; }
 		this.#internals?.setFormValue(this.value);

@@ -277,10 +277,11 @@ test('the image does not move when areas are drawn or selected', async ({ ui, pa
 	}
 });
 
-for (const [lang, width] of [['en', 320], ['de', 320], ['de', 560], ['de', 960]]) {
+for (const [lang, width] of [['en', 320], ['de', 320], ['de', 560], ['de', 960], ['de', 1100]]) {
 	test(`everything fits: ${lang}, ${width} pixels`, async ({ ui, page }) => {
 		await page.setViewportSize({ width, height: 700 });
-		await ui.open(tag(MAP), false);
+		// the font of the system may be a wide one
+		await ui.open(`<style>#a { --imgmap-font: 'DejaVu Sans', Verdana, sans-serif; }</style>${tag(MAP, 'openable')}`, false);
 		if (lang === 'de') { await page.evaluate(async () => { document.getElementById('a').strings = (await import('/src/ui/lang/de.js')).default; }); }
 		await ui.define();
 		await ui.ready();

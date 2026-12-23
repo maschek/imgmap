@@ -111,7 +111,7 @@ element.editor.getCode('svg'); // the core, for everything else; there once the 
 | `openable` | The user can open other images from the computer: choose, drop or paste them |
 | `theme` (attribute only) | `light` or `dark`; by default what the device is set to |
 
-With `openable` the tag can also start without `src`. If there are areas, the user is asked whether to keep them; kept areas
+With `openable` the tag can also start without `src`, and a map can be pasted before its image is opened. If there are areas, the user is asked whether to keep them; kept areas
 grow with a larger version of the same picture. The form does not send the image, so the page has to take care of it:
 
 ```js
