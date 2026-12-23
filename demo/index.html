@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width">
+	<title>Image map editor</title>
+	<link rel="stylesheet" href="demo.css">
+	<script type="module" src="demo.js"></script>
+</head>
+<body>
+	<h1>Image map editor</h1>
+	<form id="tools">
+		<fieldset>
+			<legend>Tool</legend>
+			<label><input type="radio" name="tool" value="select"> Select</label>
+			<label><input type="radio" name="tool" value="rect" checked> Rectangle</label>
+			<label><input type="radio" name="tool" value="circle"> Circle</label>
+			<label><input type="radio" name="tool" value="poly"> Polygon</label>
+		</fieldset>
+		<label>Zoom <select name="zoom">
+			<option value="0.5">50 %</option><option value="1" selected>100 %</option><option value="2">200 %</option>
+		</select></label>
+		<button type="button" id="undo" disabled>Undo</button>
+		<button type="button" id="redo" disabled>Redo</button>
+		<button type="button" id="finish" disabled>Finish drawing</button>
+		<button type="button" id="cancel" disabled>Cancel drawing</button>
+		<label>Image <input type="file" name="file" accept="image/*"></label>
+	</form>
+	<main>
+		<div id="editor"></div>
+		<div id="side">
+			<form id="area">
+				<fieldset disabled>
+					<legend>Selected area</legend>
+					<label>Link <input name="href"></label>
+					<label>Alternative text <input name="alt"></label>
+					<label>Title <input name="title"></label>
+				</fieldset>
+			</form>
+			<label>HTML <textarea id="html" rows="12" spellcheck="false"></textarea></label>
+		</div>
+	</main>
+	<details open>
+		<summary>Help</summary>
+		<ul>
+			<li>Draw by dragging, or with two clicks. Shift makes a square.</li>
+			<li>Polygon: click each corner; click the first one, double-click or press Enter to finish.</li>
+			<li>With a shape, only the selected area can be changed, so that others can be drawn on top; choose Select to change any of them.</li>
+			<li>Drag a round point of a polygon to add a corner, double-click a corner to remove it.</li>
+			<li>Escape cancels, Backspace takes back a corner while drawing. Delete removes the selected area.</li>
+			<li>Keyboard: Tab selects, arrow keys move, Shift + arrow keys resize, Enter picks the next handle to resize with, or the corner that Backspace removes.</li>
+		</ul>
+	</details>
+</body>
+</html>

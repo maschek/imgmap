@@ -27,6 +27,7 @@ jobs:
       - run: npm run lint
       - name: Build, including the type check
         run: npm run build
+      - run: npm run test:unit
       - run: npm run check:package
       - run: npx playwright install --with-deps chromium
       - name: Use the packed package as its users do

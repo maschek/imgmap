@@ -6,6 +6,9 @@
  *	  dist/script/imgmap.js                 minified, for a <script> tag / CDN
  *	  dist/script/lang_*.js                 languages for the script build
  *
+ *	  dist/core/index.js, *.d.ts            the rewritten core as one ES module, with types
+ *	  dist/script/image-map-editor.js       the same for a <script> tag, as the global imgmap3
+ *
  *	Usage: npm run build
  */
 import { execFileSync } from 'node:child_process';
@@ -53,6 +56,26 @@ await build({
 	banner: { js: banner }
 });
 
+// The rewritten core, on its own until it replaces imgmap.js
+await build({
+	...common,
+	entryPoints: [join(src, 'core/index.js')],
+	outfile: join(dist, 'core/index.js'),
+	bundle: true,
+	format: 'esm',
+	banner: { js: banner }
+});
+await build({
+	...common,
+	entryPoints: [join(src, 'core/index.js')],
+	outfile: join(dist, 'script/image-map-editor.js'),
+	bundle: true,
+	format: 'iife',
+	globalName: 'imgmap3',
+	minify: true,
+	banner: { js: banner }
+});
+
 for (const language of languages) {
 	const { default: strings } = await import(join(src, 'lang', `${language}.js`));
 	writeFileSync(
@@ -63,9 +86,10 @@ for (const language of languages) {
 
 const tsc = join(dirname(createRequire(import.meta.url).resolve('typescript/package.json')), 'bin/tsc');
 execFileSync(process.execPath, [tsc, '-p', join(root, 'tsconfig.json')], { stdio: 'inherit' });
+execFileSync(process.execPath, [tsc, '-p', join(root, 'tsconfig.core.json')], { stdio: 'inherit' });
 copyFileSync(join(src, 'types.d.ts'), join(dist, 'types.d.ts'));
 
-for (const file of ['imgmap.js', 'script/imgmap.js']) {
+for (const file of ['imgmap.js', 'script/imgmap.js', 'core/index.js', 'script/image-map-editor.js']) {
 	const code = readFileSync(join(dist, file));
-	console.log(`dist/${file.padEnd(20)} ${code.length} B, ${gzipSync(code, { level: 9 }).length} B gzip`);
+	console.log(`dist/${file.padEnd(28)} ${code.length} B, ${gzipSync(code, { level: 9 }).length} B gzip`);
 }

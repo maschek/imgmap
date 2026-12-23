@@ -43,6 +43,9 @@ try {
 	file('esm.mjs', `import * as m from '${pkg.name}'; import de from '${pkg.name}/lang/de'; console.log(Object.keys(m).join(), typeof m.imgmap, de.READY)`);
 	assert.equal(run('node', ['esm.mjs']).trim(), 'imgmap,imgmap_spawnObjects function Bereit');
 	ok('Node import');
+	file('core.mjs', `import { ImageMapEditor, formatMap, parseCoords } from '${pkg.name}/core'; console.log(typeof ImageMapEditor, parseCoords('1 2 3 4', 'rect').join(), formatMap({ name: 'm', attributes: {}, areas: [] }))`);
+	assert.equal(run('node', ['core.mjs']).trim(), 'function 1,2,3,4 <map name="m"></map>');
+	ok('Node import of the new core');
 	file('cjs.cjs', `const { imgmap } = require('${pkg.name}'); const de = require('${pkg.name}/lang/de').default; console.log(typeof imgmap, de.READY)`);
 	assert.equal(run('node', ['--throw-deprecation', 'cjs.cjs']).trim(), 'function Bereit');
 	ok(`Node require (${process.version})`);
@@ -57,6 +60,14 @@ const html: string = editor.getMapHTML();
 new imgmap({ mode: 'nope' });
 // @ts-expect-error - no such method
 editor.nope();
+import { ImageMapEditor } from '${pkg.name}/core';
+const core = new ImageMapEditor(document.body, { label: (area) => area.attributes.alt ?? '' });
+core.tool = 'select';
+const points: number | undefined = core.drawing?.points;
+core.addArea({ shape: 'rect', coords: [1, 2, 3, 4] }, { commit: false });
+// @ts-expect-error - not a tool
+core.tool = 'bezier';
+export { points };
 export { html };`;
 	file('use.mts', TS);
 	file('use.cts', TS);

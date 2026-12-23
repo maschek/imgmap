@@ -5,6 +5,14 @@ Version 3.0 (unreleased)
   * `imgmap_packed.js` is no longer in the repository; it is now `dist/script/imgmap.js`, with the `lang_*.js` files next to it.
   * `imgmap` is a class: it must be called with `new`.
   * Added config option `strings` for translations.
+  * New, experimental: `ImageMapEditor` from `@maschek/imgmap/core`, the rewritten core that will replace `imgmap` before 3.0. `npm run demo` shows it. Compared with `imgmap`:
+    * Areas are plain data and are drawn in one SVG, which is faster, sharp at every zoom, and works with touch and keyboard.
+    * Undo and redo are built in.
+    * Where areas overlap, the first one is on top, as in browsers; 2.x shows the last one. A new area is put before those that it covers.
+    * With the `select` tool any area can be changed; with a shape only the selected one, so that others can be drawn on top.
+    * Corners of polygons can be added and removed.
+    * Attributes and valid coordinates are written as they were read; nothing is added.
+    * No drawing of bezier areas and no highlighter mode. Not there yet: importing bezier areas, conversion between shapes, translations and preview.
   * Removed excanvas. The script build needs Chrome/Edge 111, Firefox 114 or Safari 16.4. Build number and date are gone, `version` is what identifies a build.
 
 Version 2.3.2 (unreleased)
