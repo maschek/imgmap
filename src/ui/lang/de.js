@@ -23,14 +23,14 @@ export default {
 	imageSrc: 'Adresse im HTML', imageSrcHelp: 'Wo das Bild auf Ihrer Website liegen wird.', mapName: 'Name der Imagemap',
 
 	code: 'HTML', format: 'Format', html: 'Imagemap, feste Größe', responsive: 'Imagemap, passt sich der Seitengröße an', svg: 'SVG-Links, ohne Skript', wiki: 'MediaWiki',
-	aboutHtml: 'Standard-HTML. Die Bereiche passen, solange das Bild {width} px breit angezeigt wird. Hier bearbeiten oder eine vorhandene Imagemap einfügen.',
+	aboutHtml: 'Standard-HTML. Die Bereiche passen, solange das Bild {width} px breit angezeigt wird. Bearbeiten Sie es hier oder fügen Sie eine vorhandene Imagemap ein.',
 	aboutResponsive: 'Die Bereiche folgen dem Bild, wenn die Seite es skaliert. Enthält ein kleines Skript.',
 	aboutSvg: 'Links über dem Bild. Sie skalieren mit, ohne Skript.',
 	aboutWiki: 'Für Wikis mit der Erweiterung ImageMap, zum Beispiel Wikipedia. Bereiche ohne Link werden weggelassen.',
 	noMap: 'In diesem Text ist keine <map>. Es wurde nichts importiert.',
-	importFile: 'Import', download: 'Download', copy: 'Kopieren', copied: 'Kopiert', copyFailed: 'Der Browser hat das Kopieren nicht erlaubt. Der Text ist markiert: Strg+C oder ⌘C drücken.',
+	importFile: 'Importieren', download: 'Download', copy: 'Kopieren', copied: 'Kopiert', copyFailed: 'Der Browser hat das Kopieren nicht erlaubt. Der Text ist markiert: Drücken Sie Strg+C oder ⌘C.',
 
-	hintSelect: 'Bereich anklicken, um ihn zu ändern. Ziehen am Hintergrund verschiebt die Ansicht.', hintDrag: 'Zum Zeichnen ziehen. Die zuletzt gezeichnete Form lässt sich noch verschieben.',
-	hintNone: 'Wählen Sie eine Form, um einen Bereich zu zeichnen.', hintSecond: 'An der gegenüberliegenden Ecke loslassen oder klicken. Esc bricht ab.', hintPoly: 'Klicken Sie nacheinander auf die Ecken.', hintPolyMore: 'Zum Abschließen auf die erste Ecke oder „Fertig“ klicken.',
+	hintSelect: 'Klicken Sie auf einen Bereich, um ihn zu ändern. Ziehen Sie am Hintergrund, um die Ansicht zu verschieben.', hintDrag: 'Ziehen Sie, um zu zeichnen. Die zuletzt gezeichnete Form lässt sich noch verschieben.',
+	hintNone: 'Wählen Sie eine Form, um einen Bereich zu zeichnen.', hintSecond: 'Lassen Sie an der gegenüberliegenden Ecke los oder klicken Sie dort. Esc bricht ab.', hintPoly: 'Klicken Sie nacheinander auf die Ecken.', hintPolyMore: 'Klicken Sie zum Abschließen auf die erste Ecke oder „Fertig“.',
 	hintTest: 'Klicken Sie auf einen Bereich, um seinen Link zu sehen. Hier wird nichts geöffnet.', goesTo: 'Öffnet {href}', goesToNew: 'Öffnet {href} in einem neuen Tab'
 };

@@ -2,7 +2,7 @@
  *	The look. A string and not a file, so that nobody forgets to load it, and it is allowed by
  *	strict content security policies as a constructed style sheet.
  *
- *	The one strong colour marks what is selected, on the image and in the list. On the image it is
+ *	The one strong colour marks what is selected, on the image and in the list, and the main button. On the image it is
  *	the same in both themes and always has a white edge, so that it can be seen on any photo.
  */
 const LIGHT = `
@@ -52,14 +52,14 @@ button, select, input[type=radio] { cursor: pointer; }
 /* not for fingers, where it would stay after the tap. What is gone with the click moves before it */
 @media (hover: hover) {
 	.button:hover:not(:disabled), .secondary:hover, .list li:hover { background: var(--hover); }
-	:is(.primary, .drawing .button:first-child):hover:not(:disabled) { background: color-mix(in srgb, var(--solid) 84%, var(--panel)); }
+	:is(.primary, .drawing .button:first-child):hover:not(:disabled) { background: color-mix(in srgb, var(--mark) 86%, var(--ink)); }
 	.tabs button:hover { color: var(--ink); }
 	.link:hover { text-decoration-thickness: 2px; }
 	.button:hover [data-icon=close] { rotate: 90deg; }
 	.button:hover:not(:disabled) [data-icon=remove] path:last-child { transform: translateY(-2px) rotate(-10deg); }
 }
 .text { display: none; }
-.drawing .button:first-child { background: var(--solid); color: var(--on-solid); font-weight: 600; }
+.drawing .button:first-child { background: var(--mark); color: var(--panel); font-weight: 600; }
 .drawing .button:first-child:disabled { background: var(--hover); color: var(--muted); opacity: 1; }
 .drawing .button:first-child .text, .modes .text { display: inline; }
 .choice { position: relative; }
@@ -118,9 +118,8 @@ button, select, input[type=radio] { cursor: pointer; }
 .ways { display: flex; flex-direction: column; align-items: center; gap: 12px; min-inline-size: 0; max-inline-size: 430px; }
 .starts { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; }
 .empty h2 { font-size: 24px; line-height: 1.2; font-weight: 700; letter-spacing: -.015em; text-wrap: balance; }
-.empty .primary { min-block-size: 44px; padding-inline: 20px; background: var(--mark); color: var(--panel); transition: translate .15s, box-shadow .15s; }
-/* the class twice, because it is also a button like the others */
-.empty .primary.primary:hover { background: var(--mark); translate: 0 -1px; box-shadow: 0 5px 14px color-mix(in srgb, var(--mark) 35%, transparent); }
+.empty .primary { min-block-size: 44px; padding-inline: 20px; transition: translate .15s, box-shadow .15s; }
+.empty .primary:hover { translate: 0 -1px; box-shadow: 0 5px 14px color-mix(in srgb, var(--mark) 35%, transparent); }
 .empty .primary:active { translate: none; box-shadow: none; }
 .primary:hover [data-icon=open] path:last-child { transform: translateY(-2px); }
 .stay { position: absolute; inset: 10px 10px auto auto; }
@@ -223,14 +222,14 @@ textarea { display: block; resize: vertical; font-family: ui-monospace, "Cascadi
 .code-actions .button { block-size: 38px; padding-inline: 10px; border: 1px solid var(--edge); }
 .code-actions .text { display: inline; }
 .code-actions .button .icon { display: none; }
-.code-actions .primary { flex: 1; padding-inline: 10px; }
+.code-actions .primary { flex: 1; gap: 4px; padding-inline: 10px; }
 .code { flex: 1; min-block-size: 80px; resize: none; }
 .code[aria-invalid=true] { border-color: var(--warn); }
 .code[readonly] { background: var(--panel); }
 .problem { color: var(--warn); }
 .problem.is-ready { color: var(--ink); }
 .problem:empty { display: none; }
-.primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-block-size: 38px; padding: 0 16px; border: 0; border-radius: 6px; font-weight: 600; background: var(--solid); color: var(--on-solid); }
+.primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-block-size: 38px; padding: 0 16px; border: 0; border-radius: 6px; font-weight: 600; background: var(--mark); color: var(--panel); }
 .secondary { min-block-size: 38px; padding: 0 16px; border: 1px solid var(--edge); border-radius: 6px; background: none; }
 .primary:disabled { background: var(--hover); color: var(--muted); }
 
@@ -265,7 +264,7 @@ textarea { display: block; resize: vertical; font-family: ui-monospace, "Cascadi
 	}
 }
 /* The side is narrow */
-@container ui (min-width: 560px) and (max-width: 919px) {
+@container ui (min-width: 560px) and (max-width: 1099px) {
 	.code-actions .text { display: none; }
 	.code-actions .button .icon { display: block; }
 }
