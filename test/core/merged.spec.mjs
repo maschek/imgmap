@@ -51,6 +51,19 @@ test.describe('undo', () => {
 		expect(await ids(editor)).toEqual([0, 1, 2, 3]);
 	});
 
+	test('ids start again when the last area is removed, and stay unique with undo', async ({ editor }) => {
+		await editor.setMap(LARGE + SMALL);
+		await editor.call('removeArea', 0);
+		await editor.call('removeArea', 1);
+		await editor.call('addArea', { shape: 'rect', coords: [1, 1, 9, 9] });
+		expect(await ids(editor)).toEqual([0]);
+		for (let i = 0; i < 3; i++) { await editor.call('undo'); }
+		expect(await ids(editor)).toEqual([0, 1]);
+		expect(await editor.coords()).toEqual(['100,100,400,300', '200,150,300,250']);
+		await editor.call('addArea', { shape: 'rect', coords: [1, 1, 9, 9] });
+		expect(await ids(editor)).toEqual([0, 1, 2]);
+	});
+
 	test('changes that are not complete are one step, and are not lost', async ({ editor }) => {
 		await editor.setMap(LARGE);
 		await editor.clearEvents();
@@ -215,6 +228,25 @@ test.describe('tools', () => {
 		await editor.drag([260, 270], [270, 280]);// its corner, from the inside
 		expect((await editor.coords())[0]).toBe('160,170,270,280');
 		expect(await editor.areas()).toHaveLength(2);
+	});
+
+	test('another one ends the drawing: a polygon with three corners is kept, else nothing is', async ({ editor }) => {
+		await editor.set('tool', 'poly');
+		for (const point of [[100, 100], [200, 100]]) { await editor.click(...point); }
+		await editor.set('tool', 'select');
+		expect([await editor.get('busy'), await editor.coords()]).toEqual([false, []]);
+		await editor.set('tool', 'poly');
+		for (const point of [[100, 100], [200, 100], [200, 200]]) { await editor.click(...point); }
+		await editor.move(300, 300);
+		await editor.set('tool', 'poly');// the same one changes nothing
+		expect(await editor.get('busy')).toBe(true);
+		await editor.set('tool', 'select');
+		expect([await editor.get('busy'), await editor.get('tool'), await editor.coords()]).toEqual([false, 'select', ['100,100,200,100,200,200']]);
+		await editor.set('tool', 'rect');
+		await editor.click(300, 50);
+		await editor.move(400, 90);
+		await editor.set('tool', 'circle');
+		expect([await editor.get('busy'), await editor.coords()]).toEqual([false, ['100,100,200,100,200,200']]);
 	});
 
 	test('anything else is an error', async ({ editor }) => {

@@ -35,6 +35,10 @@ export class Interaction {
 	#gesture = null;
 	/** Index of the handle that the keyboard moves. */
 	#handleIndex = -1;
+	/** Whether that handle is shown, so that Enter or Escape can end resizing. */
+	#handleShown = false;
+	/** Whether it has been moved since it was chosen. */
+	#handleMoved = false;
 	/** Whether an arrow key is held that has changed something. */
 	#nudged = false;
 	/** The area that the last click was on; not set by clicks that draw. @type {number | undefined} */
@@ -78,7 +82,10 @@ export class Interaction {
 	}
 
 	/** To be called when another area is selected. */
-	resetHandle() { this.#handleIndex = -1; }
+	resetHandle() {
+		this.#handleIndex = -1;
+		this.#handleShown = this.#handleMoved = false;
+	}
 
 	/** @param {ShownArea} area @returns {Handle} */
 	#keyboardHandle(area) {
@@ -88,6 +95,13 @@ export class Interaction {
 	#showKeyboardHandle() {
 		const area = /** @type {ShownArea} */ (this.#editor.selected);
 		this.#view.select(area, this.#keyboardHandle(area));
+		this.#handleShown = true;
+	}
+
+	/** Ends resizing with the keyboard. The next Enter goes on with the next handle. */
+	#hideKeyboardHandle() {
+		this.#view.select(this.#editor.selected);
+		this.#handleShown = this.#handleMoved = false;
 	}
 
 	/** Selects the shown area with this id. @param {number} id */
@@ -342,10 +356,14 @@ export class Interaction {
 		const area = /** @type {ShownArea | null} */ (this.#editor.selected);
 		if (!area?.coords.length) { return false; }
 		const { id, coords } = area, shape = shapes[area.shape];
-		if (key === 'Backspace' && this.#handleIndex >= 0 && this.#removeCorner(area, this.#keyboardHandle(area))) { return true; }
+		if (key === 'Backspace' && this.#handleShown && this.#handleIndex >= 0 && this.#removeCorner(area, this.#keyboardHandle(area))) { return true; }
 		if (key === 'Delete' || key === 'Backspace') {
 			this.#editor.removeArea(id);
 			this.#view.focus();
+			return true;
+		}
+		if (this.#handleShown && (key === 'Escape' || (key === 'Enter' && this.#handleMoved))) {
+			this.#hideKeyboardHandle();
 			return true;
 		}
 		if (key === 'Enter') {
@@ -359,8 +377,10 @@ export class Interaction {
 			const { name, x, y } = this.#keyboardHandle(area);
 			this.#editor.updateArea(id, { coords: shape.resize(coords, name, clamp(x + dx, 0, width), clamp(y + dy, 0, height), false) }, { commit: false });
 			this.#showKeyboardHandle();
+			this.#handleMoved = true;
 		} else {
 			this.#editor.updateArea(id, { coords: shape.move(coords, ...limitMove(shape.bounds(coords), dx, dy, width, height)) }, { commit: false });
+			this.#hideKeyboardHandle();
 		}
 		this.#nudged = true;
 		return true;
