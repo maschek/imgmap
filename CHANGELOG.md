@@ -22,6 +22,7 @@ Version 3.0 (unreleased)
     * With `openable` images from the computer can be opened: chosen, dropped or pasted. It asks whether to keep the areas. A map can be pasted before its image is there. The slot `start` is for more ways to start, such as an example.
     * A map can also be imported from the file of a page, chosen in the HTML tab or dropped on the editor, and the code can be downloaded as a page.
     * With a mouse, the size of the image and the position in it are shown on large screens.
+    * The list shows the part of the image that each area covers, with its outline. Icons move when they are used, unless the system asks for less motion.
   * Removed excanvas. The script build needs Chrome/Edge 111, Firefox 114 or Safari 16.4. Build number and date are gone, `version` is what identifies a build.
 
 Version 2.3.2 (unreleased)

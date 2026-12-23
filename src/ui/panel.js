@@ -8,7 +8,9 @@ import { boundsOf, ImageMapEditor } from '../core/index.js';
 import { createAreas, duplicate, findIssue } from './areas.js';
 import { createCode } from './code.js';
 import { button, fill, h, icon } from './dom.js';
+import { play } from './motion.js';
 import { createOpener } from './open.js';
+import { createScene } from './scene.js';
 import { Viewport } from './viewport.js';
 
 /** @typedef {typeof import('./lang/en.js').default} Strings */
@@ -58,13 +60,15 @@ export function createPanel(root, t, openFile) {
 			code.importText(await file.text());
 		}
 	});
-	const openButton = button('open', t.openImage, chooseAnother), start = h('button', { type: 'button', class: 'primary' }, t.openImage);
-	start.addEventListener('click', opener.choose);
+	const openButton = button('open', t.openImage, chooseAnother), start = h('button', { type: 'button', class: 'primary' }, icon('open'), t.openImage);
+	const scene = createScene();
+	for (const each of [start, scene]) { each.addEventListener('click', opener.choose); }
 	const haveMap = h('button', { type: 'button', class: 'link' }, t.haveMap);
 	haveMap.addEventListener('click', () => { openTab('code'); code.focus(); });
-	const more = h('slot', { name: 'start' }), emptyTitle = h('h2'), stay = h('button', { type: 'button', class: 'link' }, t.cancel);
-	stay.addEventListener('click', stopChoosing);
-	const empty = h('div', { class: 'empty' }, emptyTitle, h('p', {}, t.emptyText), h('div', { class: 'starts' }, start, more), haveMap, stay);
+	const more = h('slot', { name: 'start' }), emptyTitle = h('h2'), stay = button('close', t.cancel, stopChoosing, 'Esc');
+	stay.classList.add('stay');
+	const empty = h('div', { class: 'empty' }, h('div', { class: 'welcome' }, scene, h('div', { class: 'ways' },
+		emptyTitle, h('p', {}, t.emptyText), h('div', { class: 'starts' }, start, more), haveMap)), stay);
 
 	/** Without other ways than a file there is nothing to choose from. */
 	function chooseAnother() {
@@ -114,9 +118,10 @@ export function createPanel(root, t, openFile) {
 	// not through render(), which would be too much for every move; before the core, which stops some
 	stage.addEventListener('pointermove', showPosition, { capture: true });
 	stage.addEventListener('pointerleave', () => showPosition());
+	const zoomOut = button('minus', t.zoomOut, () => viewport.step(-1), '-'), zoomIn = button('plus', t.zoomIn, () => viewport.step(1), '+');
 	const zoom = h('div', { class: 'group zoom', role: 'group', 'aria-label': t.zoom }, h('span', { class: 'measures' }, size, position),
-		button('minus', t.zoomOut, () => viewport.step(-1), '-'), percent, button('plus', t.zoomIn, () => viewport.step(1), '+'));
-	const view = h('div', { class: 'view' }, stage, empty, hint, zoom, message, h('div', { class: 'drop' }, t.drop));
+		zoomOut, percent, zoomIn);
+	const view = h('div', { class: 'view' }, stage, empty, hint, zoom, message, h('div', { class: 'drop' }, icon('open'), t.drop));
 	/** Where the area goes that was clicked in the preview. */
 	let followed = '';
 	/** The area under the mouse in the preview. @type {number | null} */
@@ -133,7 +138,7 @@ export function createPanel(root, t, openFile) {
 	const destination = ({ href, target }) => href ? fill(target === '_blank' ? t.goesToNew : t.goesTo, { href }) : t.noLink;
 
 	// --- side ---
-	const areas = createAreas(editor, t, choose), code = createCode(editor, t, () => state.openable, () => goToIssue()), count = h('span', { class: 'count' });
+	const areas = createAreas(editor, t, choose, () => frame.querySelector('img')), code = createCode(editor, t, () => state.openable, () => goToIssue()), count = h('span', { class: 'count' });
 	const issue = h('button', { type: 'button', class: 'link issue' });
 	issue.addEventListener('click', goToIssue);
 	function goToIssue() {
@@ -196,6 +201,8 @@ export function createPanel(root, t, openFile) {
 	}
 
 	let order = '';
+	/** The tool and mode whose icon has moved. */
+	const moved = { tool: '', mode: '' };
 	function render() {
 		const focused = root.activeElement;// old versions of Chrome take the focus from a button as soon as it is disabled
 		const { areas: all, selected, preview, drawing: drawn } = editor, has = editor.imageSize !== null, isPolygon = drawn?.shape === 'poly';
@@ -206,6 +213,13 @@ export function createPanel(root, t, openFile) {
 		element.classList.toggle('is-starting', state.openable && !has && !isSideOpen);
 		for (const { tool, input } of tools) { input.checked = tool === editor.tool; input.disabled = !has || preview; }
 		for (const each of modes) { each.input.checked = each.preview === preview; each.input.disabled = !has; }
+		const now = { tool: has && !preview ? editor.tool : '', mode: has ? String(preview) : '' };
+		for (const { input, element } of [...tools, ...modes]) {
+			const name = /** @type {'tool' | 'mode'} */ (input.name), svg = element.querySelector('svg');
+			// also with the keys, but not at first
+			if (svg && moved[name] && moved[name] !== now[name] && input.value === now[name]) { play(svg); }
+		}
+		Object.assign(moved, now);
 		stage.dataset.tool = preview ? 'preview' : editor.tool;
 		undo.disabled = !editor.canUndo;
 		// that is what it does then
@@ -253,7 +267,7 @@ export function createPanel(root, t, openFile) {
 	}
 
 	editor.addEventListener('update', render);
-	editor.addEventListener('load', () => { message.textContent = ''; state.loading = isChoosing = false; viewport.fit(); });
+	editor.addEventListener('load', () => { message.textContent = ''; state.loading = isChoosing = false; viewport.fit(); areas.redraw(); });
 	editor.addEventListener('follow', (event) => {
 		followed = destination(/** @type {CustomEvent} */ (event).detail.area.attributes);
 		render();
@@ -268,7 +282,7 @@ export function createPanel(root, t, openFile) {
 	/** @type {Record<string, () => void>} */
 	const keys = {
 		...Object.fromEntries(TOOLS.map(([tool, key]) => [key.toLowerCase(), () => { editor.preview = false; editor.tool = tool; }])),
-		t: () => { editor.preview = !editor.preview; }, '+': () => viewport.step(1), '=': () => viewport.step(1), '-': () => viewport.step(-1),
+		t: () => { editor.preview = !editor.preview; }, '+': () => zoomIn.click(), '=': () => zoomIn.click(), '-': () => zoomOut.click(),
 		0: () => viewport.fit(), 1: () => viewport.zoomTo(1)
 	};
 	/** The text of a field when it was entered, or last changed by undo. */
@@ -284,8 +298,7 @@ export function createPanel(root, t, openFile) {
 			if (name === 'd' && !isText && editor.selected) { duplicate(editor); return true; }
 			// in a text the browser takes back the typing first
 			if ((name !== 'z' && name !== 'y') || (isText && field.value !== before)) { return false; }
-			if (name === 'y' || shiftKey) { editor.redo(); }
-			else { editor.undo(); }
+			(name === 'y' || shiftKey ? redo : undo).click();// nothing if it is disabled
 			before = field.value;
 			return true;
 		}

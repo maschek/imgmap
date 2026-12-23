@@ -1,6 +1,7 @@
 /** The code for a page, in all formats. HTML can be edited, and a map pasted there. */
 import { formatMap, parseMap } from '../core/index.js';
-import { button, field, fill, h, setValue } from './dom.js';
+import { button, field, fill, h, icon, setValue } from './dom.js';
+import { play } from './motion.js';
 
 /** @typedef {import('../core/index.js').ImageMapEditor} ImageMapEditor */
 /** @typedef {Parameters<ImageMapEditor['getCode']>[0]} Format */
@@ -112,7 +113,9 @@ export function createCode(editor, t, canOpen, goToIssue) {
 	copy.addEventListener('click', async () => {
 		try {
 			await navigator.clipboard.writeText(code.value);
-			copy.textContent = t.copied;
+			const done = icon('check');
+			copy.replaceChildren(done, t.copied);
+			play(done);
 			setTimeout(() => { copy.textContent = t.copy; }, 1800);
 		} catch {// not allowed, or the page has no HTTPS
 			code.focus();

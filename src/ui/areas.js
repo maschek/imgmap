@@ -1,6 +1,8 @@
 /** The list of areas, the form for the selected one, and without one the form for the image. */
 import { boundsOf, parseCoords } from '../core/index.js';
 import { button, field, fill, h, icon, setValue } from './dom.js';
+import { animate } from './motion.js';
+import { createThumbs } from './thumbs.js';
 
 /** @typedef {import('../core/index.js').ImageMapEditor} ImageMapEditor */
 /** @typedef {NonNullable<ImageMapEditor['selected']>} Area */
@@ -29,11 +31,15 @@ export function duplicate(editor) {
 	editor.focus();
 }
 
-/** @param {ImageMapEditor} editor @param {Strings} t @param {(id: number) => void} choose  Selects an area and shows it. */
-export function createAreas(editor, t, choose) {
+/**
+ *	@param {ImageMapEditor} editor @param {Strings} t @param {(id: number) => void} choose  Selects an area and shows it.
+ *	@param {() => HTMLImageElement | null} getImage
+ */
+export function createAreas(editor, t, choose, getImage) {
+	const thumbs = createThumbs(editor, getImage);
 	const list = h('ul', { class: 'list', role: 'listbox', tabindex: 0, 'aria-label': t.areas });
 	const none = h('p', { class: 'none' }, t.noAreas);
-	/** @type {Map<number, { row: HTMLElement, number: HTMLElement, name: HTMLElement, note: HTMLElement, area?: Area }>} */
+	/** @type {Map<number, { row: HTMLElement, thumb: HTMLElement, number: HTMLElement, name: HTMLElement, note: HTMLElement, area?: Area }>} */
 	let rows = new Map();
 
 	list.addEventListener('click', ({ target }) => {
@@ -119,7 +125,12 @@ export function createAreas(editor, t, choose) {
 	/** @param {number} step */
 	const move = (step) => {
 		const { areas, selected } = editor;
-		if (selected) { editor.moveArea(selected.id, areas.indexOf(selected) + step); }
+		if (!selected) { return; }
+		const other = areas[areas.indexOf(selected) + step], pair = [selected, other].flatMap((area) => rows.get(area?.id)?.row ?? []);
+		const before = pair.map(({ offsetTop }) => offsetTop);
+		editor.moveArea(selected.id, areas.indexOf(selected) + step);
+		// they change places
+		pair.forEach((row, i) => animate(row, [{ transform: `translateY(${before[i] - row.offsetTop}px)` }, { transform: 'none' }], 220));
 	};
 	const up = button('up', t.moveUp, () => move(-1)), down = button('down', t.moveDown, () => move(1));
 	const copy = button('duplicate', t.duplicate, () => duplicate(editor));
@@ -157,14 +168,20 @@ export function createAreas(editor, t, choose) {
 		rows = new Map(areas.map(({ id }) => {
 			const known = old.get(id);
 			if (known) { return [id, known]; }
-			const number = h('span', { class: 'number' }), name = h('span', { class: 'name' }), note = h('span', { class: 'note' });
-			return [id, { number, name, note, row: h('li', { role: 'option', id: `row-${id}`, 'data-id': id }, number, name, note) }];
+			const thumb = thumbs.create(), number = h('span', { class: 'number' }), name = h('span', { class: 'name' }), note = h('span', { class: 'note' });
+			return [id, { thumb, number, name, note, row: h('li', { role: 'option', id: `row-${id}`, 'data-id': id }, thumb, number, name, note) }];
 		}));
-		for (const [id, { row }] of old) { if (!rows.has(id)) { row.remove(); } }
+		for (const [id, { row, thumb }] of old) {
+			if (rows.has(id)) { continue; }
+			thumbs.remove(thumb);
+			row.remove();
+		}
 		areas.forEach((each, i) => {
-			const known = /** @type {NonNullable<ReturnType<typeof rows.get>>} */ (rows.get(each.id)), { row, number, name, note } = known;
+			const known = /** @type {NonNullable<ReturnType<typeof rows.get>>} */ (rows.get(each.id)), { row, thumb, number, name, note } = known, isNew = !row.isConnected;
 			if (list.children[i] !== row) { list.insertBefore(row, list.children[i] ?? null); }
 			if (number.textContent !== String(i + 1)) { number.textContent = String(i + 1); }
+			// one that was drawn, not a whole map
+			if (isNew && areas.length === old.size + 1) { animate(row, [{ opacity: 0, transform: 'translateX(-24px)' }, { opacity: 1, transform: 'none' }]); }
 			const isSelected = each === selected;
 			if (row.getAttribute('aria-selected') !== String(isSelected)) {
 				row.setAttribute('aria-selected', String(isSelected));
@@ -177,8 +194,8 @@ export function createAreas(editor, t, choose) {
 			name.textContent = alt || href || (shape === 'default' ? t.rest : t[shape]);
 			note.textContent = !href ? t.noLink : !alt ? t.noText : href;
 			row.classList.toggle('is-incomplete', !href || !alt);
-			// the number is in the shape
-			number.dataset.shape = shape;
+			thumb.dataset.shape = shape;
+			thumbs.update(thumb, each);
 			row.title = shape === 'default' ? t.rest : t[shape];
 		});
 		if (selected) { list.setAttribute('aria-activedescendant', `row-${selected.id}`); }
@@ -216,5 +233,9 @@ export function createAreas(editor, t, choose) {
 		size.textContent = imageSize ? `${imageSize.width} × ${imageSize.height} px` : '';
 	}
 
-	return { elements: [none, list, h('div', { class: 'details' }, area, image)], render };
+	return {
+		elements: [none, list, h('div', { class: 'details' }, area, image)], render,
+		/** For another image. */
+		redraw() { for (const { thumb, area } of rows.values()) { if (area) { thumbs.update(thumb, area); } } }
+	};
 }
