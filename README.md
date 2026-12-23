@@ -94,6 +94,14 @@ editor.addEventListener('change', () => save(editor.getMapHTML())); // a change 
 undoButton.onclick = () => editor.undo();
 ```
 
+An image that is already on the page can be used as well, with its map. Neither is changed:
+
+```js
+const image = document.querySelector('img[usemap]');
+await editor.loadImage(image); // coordinates refer to the size in which it is shown; pass { width, height } for another one
+editor.setMapHTML(document.querySelector(`map[name="${CSS.escape(image.useMap.split('#')[1])}"]`));
+```
+
 Where areas overlap, the first one in the map is on top and gets the click, as in browsers.
 `npm run demo` serves a small interface built on it.
 
