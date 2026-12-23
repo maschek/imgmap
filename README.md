@@ -121,6 +121,9 @@ With `editor.preview = true` people can try the areas in the same place. Links a
 editor.addEventListener('follow', ({ detail: { area } }) => { hint.textContent = `Goes to ${area.attributes.href}`; });
 ```
 
+The few texts of the core, for screen readers, are English. Others can be given with the option `strings`,
+see `src/core/strings.js`: `new ImageMapEditor(element, { strings: { editor: 'Bildkarten-Editor' } })`.
+
 Where areas overlap, the first one in the map is on top and gets the click, as in browsers.
 `npm run demo` serves a small interface built on it.
 

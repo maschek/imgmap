@@ -5,6 +5,7 @@ import { formats } from './formats.js';
 import { formatMap, parseMap } from './html.js';
 import { Interaction } from './interaction.js';
 import { shapes } from './shapes.js';
+import { strings as english } from './strings.js';
 import { View } from './view.js';
 
 /** @typedef {import('./html.js').Area} Area */
@@ -12,6 +13,7 @@ import { View } from './view.js';
 /**
  *	@typedef {object} EditorOptions
  *	@property {(area: Area) => string} [label]  The text shown on an area. Default: its id.
+ *	@property {Partial<import('./strings.js').Strings>} [strings]  Translations. What is missing is English.
  */
 
 /**
@@ -71,9 +73,9 @@ export class ImageMapEditor extends EventTarget {
 	#interaction;
 
 	/** @param {HTMLElement} container  The editor is appended to it. @param {EditorOptions} [options] */
-	constructor(container, { label = (area) => String(area.id) } = {}) {
+	constructor(container, { label = (area) => String(area.id), strings = {} } = {}) {
 		super();
-		this.#view = new View(container, label);
+		this.#view = new View(container, label, { ...english, ...strings });
 		this.#interaction = new Interaction(this, this.#view, this.#listeners.signal);
 	}
 

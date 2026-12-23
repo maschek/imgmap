@@ -3,6 +3,7 @@
  *	unscaled image, so that zooming only changes the size of the box around both.
  */
 import { shapes } from './shapes.js';
+import { fill } from './strings.js';
 
 /** @typedef {import('./html.js').Area} Area */
 /** @typedef {{ group: SVGElement, outline: SVGElement, label: SVGElement }} AreaNodes */
@@ -52,7 +53,7 @@ export class View {
 	#handles = svg('path', { class: 'imgmap-handles' });
 	#handle = svg('path', { class: 'imgmap-handle' });
 	overlay = /** @type {SVGSVGElement} */ (svg('svg', {
-		class: 'imgmap-overlay', role: 'application', 'aria-label': 'Image map editor', tabindex: 0, preserveAspectRatio: 'none'
+		class: 'imgmap-overlay', role: 'application', tabindex: 0, preserveAspectRatio: 'none'
 	}, this.#between, this.#handles, this.#handle));
 	/** What screen readers read out when its text changes. */
 	#status = document.createElement('div');
@@ -62,11 +63,14 @@ export class View {
 	/** @type {Document | ShadowRoot} */
 	#root;
 	#getLabel;
+	#strings;
 	#preview = false;
 
-	/** @param {HTMLElement} container @param {(area: Area) => string} getLabel */
-	constructor(container, getLabel) {
+	/** @param {HTMLElement} container @param {(area: Area) => string} getLabel @param {import('./strings.js').Strings} strings */
+	constructor(container, getLabel, strings) {
 		this.#getLabel = getLabel;
+		this.#strings = strings;
+		this.overlay.setAttribute('aria-label', strings.editor);
 		this.#box.className = 'imgmap';
 		this.#box.style.position = 'relative';
 		this.overlay.style.cssText = 'position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible';
@@ -127,11 +131,11 @@ export class View {
 
 	/** Its label, and its name for screen readers, which has to contain the label. @param {Area} area @param {AreaNodes} nodes */
 	#describe(area, { group, label }) {
-		const text = this.#getLabel(area), { alt, href } = area.attributes, name = alt || href || `Area ${area.id}`;
+		const text = this.#getLabel(area), { alt, href } = area.attributes, name = alt || href || fill(this.#strings.area, { id: area.id });
 		label.textContent = text;
 		this.#setTitle(area, group);
 		group.setAttribute('aria-label', `${!text || ` ${name} `.includes(` ${text} `) ? name : `${text} ${name}`
-		}, ${area.shape}, ${this.#place(area)}`);
+		}, ${this.#strings[/** @type {import('./shapes.js').ShapeName} */ (area.shape)]}, ${this.#place(area)}`);
 	}
 
 	/** The tooltip, only in the preview. @param {Area} area @param {SVGElement} group */
@@ -155,7 +159,7 @@ export class View {
 	/** In words. @param {Area} area */
 	#place({ shape, coords }) {
 		const [left, top, right, bottom] = shapes[/** @type {import('./shapes.js').ShapeName} */ (shape)].bounds(coords);
-		return `left ${left}, top ${top}, width ${right - left}, height ${bottom - top}`;
+		return fill(this.#strings.place, { left, top, width: right - left, height: bottom - top });
 	}
 
 	/** Has screen readers read out where an area is now; they do not notice that its name has changed. @param {Area} area */
