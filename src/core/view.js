@@ -2,11 +2,11 @@
  *	Shows the image, and the areas in one SVG on top of it. The SVG uses the coordinates of the
  *	unscaled image, so that zooming only changes the size of the box around both.
  */
-import { shapes } from './shapes.js';
+import { centerOf, shapes } from './shapes.js';
 import { fill } from './strings.js';
 
 /** @typedef {import('./html.js').Area} Area */
-/** @typedef {{ group: SVGElement, outline: SVGElement, line: SVGElement, label: SVGElement }} AreaNodes */
+/** @typedef {{ group: SVGElement, outline: SVGElement, line: SVGElement, badge: SVGElement, label: SVGElement }} AreaNodes */
 
 // :where() has no specificity, so any rule of the page for these classes wins.
 // No `opacity`: it makes WebKit repaint for up to 700 ms with many areas.
@@ -17,6 +17,7 @@ const CSS = `
 :where(.imgmap-area) { fill: #fff; fill-opacity: .5; stroke: #d00; stroke-width: 1.5px; outline: none; }
 :where(.imgmap-area > *) { vector-effect: non-scaling-stroke; }
 :where(.imgmap-line) { display: none; fill: none; }
+:where(.imgmap-badge) { display: none; stroke-linecap: round; }
 :where(.imgmap-area:focus-visible) { stroke-width: 3px; }
 :where(.imgmap-selected) { fill: #cde4ff; stroke: #05c; }
 :where(.imgmap-busy .imgmap-selected) { fill-opacity: .35; }
@@ -27,8 +28,8 @@ const CSS = `
 :where(.imgmap-handle) { stroke: #f80; stroke-width: 10px; stroke-linecap: square; vector-effect: non-scaling-stroke; }
 :where(.imgmap-preview .imgmap-area) { fill: #fff; fill-opacity: .15; stroke: #d00; }
 @media (hover: hover) { :where(.imgmap-area:hover) { fill-opacity: .7; } :where(.imgmap-preview .imgmap-area:hover) { fill-opacity: .35; } }
-.imgmap-preview :is(.imgmap-label, .imgmap-between, .imgmap-handles, .imgmap-handle) { display: none; }
-.imgmap-line, .imgmap-label, .imgmap-between, .imgmap-handles, .imgmap-handle, .imgmap-busy .imgmap-area { pointer-events: none; }`;
+.imgmap-preview :is(.imgmap-badge, .imgmap-label, .imgmap-between, .imgmap-handles, .imgmap-handle) { display: none; }
+.imgmap-line, .imgmap-badge, .imgmap-label, .imgmap-between, .imgmap-handles, .imgmap-handle, .imgmap-busy .imgmap-area { pointer-events: none; }`;
 
 /** @param {string} name @param {Record<string, string | number>} attributes @param {Element[]} children */
 function svg(name, attributes = {}, ...children) {
@@ -116,7 +117,7 @@ export class View {
 	/** Shows an area, or its changes. A new one is below all others. @param {Area} area @returns {boolean} whether it is new */
 	draw(area) {
 		if (area.shape === 'default' || !area.coords.length) { this.remove(area.id); return false; }
-		const { element, svg: outlineOf, bounds } = shapes[area.shape];
+		const { element, svg: outlineOf } = shapes[area.shape];
 		const known = this.#nodes.get(area.id), nodes = known ?? this.#create(area.id, element);
 		if (nodes.outline.localName !== element) {
 			const outline = svg(element), line = svg(element, { class: 'imgmap-line' });
@@ -124,9 +125,10 @@ export class View {
 			nodes.line.replaceWith(line);
 			Object.assign(nodes, { outline, line });
 		}
-		const [left, top, right, bottom] = bounds(area.coords);
+		const [x, y] = centerOf(area.shape, area.coords);
 		for (const node of [nodes.outline, nodes.line]) { setAttributes(node, outlineOf(area.coords)); }
-		setAttributes(nodes.label, { x: (left + right) / 2, y: (top + bottom) / 2 });
+		setAttributes(nodes.badge, { d: dots([{ x, y }]) });
+		setAttributes(nodes.label, { x, y });
 		this.#describe(area, nodes);
 		return !known;
 	}
@@ -181,11 +183,11 @@ export class View {
 
 	/** @param {number} id @param {string} element */
 	#create(id, element) {
-		// the line is not shown, but styles can use it for an outline in two colours, that is seen on any image
-		const outline = svg(element), line = svg(element, { class: 'imgmap-line' }), label = svg('text', { class: 'imgmap-label' });
+		// the line is not shown, but styles can use it for an outline in two colours, that is seen on any image; the badge is a dot behind the label
+		const outline = svg(element), line = svg(element, { class: 'imgmap-line' }), badge = svg('path', { class: 'imgmap-badge' }), label = svg('text', { class: 'imgmap-label' });
 		// not in the tab order, which would be from the last to the first; Interaction handles the Tab key
-		const group = svg('g', { class: 'imgmap-area', 'data-id': id, tabindex: -1, role: 'button' }, outline, line, label);
-		const nodes = { group, outline, line, label };
+		const group = svg('g', { class: 'imgmap-area', 'data-id': id, tabindex: -1, role: 'button' }, outline, line, badge, label);
+		const nodes = { group, outline, line, badge, label };
 		this.#nodes.set(id, nodes);
 		this.overlay.prepend(group);
 		return nodes;

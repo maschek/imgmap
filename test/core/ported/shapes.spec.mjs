@@ -170,7 +170,7 @@ test.describe('styling', { tag: '@changed' }, () => {
 			await expect(editor.outline(id)).toHaveCSS('stroke-width', '1.5px');
 			await expect(editor.outline(id)).toHaveCSS('fill', 'rgb(255, 255, 255)');
 		}
-		await expect(page.locator('.imgmap-area > :not(text, .imgmap-line)')).toHaveCount(3);
+		await expect(page.locator('.imgmap-area > :not(text, .imgmap-line, .imgmap-badge)')).toHaveCount(3);
 		// only for styles that want a second colour
 		for (const line of await page.locator('.imgmap-line').all()) { await expect(line).toBeHidden(); }
 	});

@@ -163,6 +163,27 @@ export const shapes = { rect, circle, poly };
 /** Left, top, right and bottom of an area, or null if it has no coordinates. @param {{ shape: ShapeName | 'default', coords: Coords }} area */
 export const boundsOf = ({ shape, coords }) => shape === 'default' || !coords.length ? null : shapes[shape].bounds(coords);
 
+/**
+ *	Where the label goes: the middle, or for polygons the centre of gravity, as the middle of a
+ *	triangle may be on its side. @param {ShapeName} shape @param {Coords} coords @returns {[number, number]}
+ */
+export function centerOf(shape, coords) {
+	const [left, top, right, bottom] = shapes[shape].bounds(coords);
+	if (shape === 'poly') {
+		let area = 0, x = 0, y = 0;
+		for (let i = 0; i < coords.length; i += 2) {
+			const next = (i + 2) % coords.length, cross = coords[i] * coords[next + 1] - coords[next] * coords[i + 1];
+			area += cross;
+			x += (coords[i] + coords[next]) * cross;
+			y += (coords[i + 1] + coords[next + 1]) * cross;
+		}
+		const center = /** @type {[number, number]} */ ([x / (3 * area), y / (3 * area)]);
+		// not if the sides cross, when it can be anywhere
+		if (center[0] > left && center[0] < right && center[1] > top && center[1] < bottom) { return center; }
+	}
+	return [(left + right) / 2, (top + bottom) / 2];
+}
+
 /** @param {number} value @param {number} min @param {number} max */
 export const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
