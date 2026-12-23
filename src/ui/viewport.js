@@ -57,7 +57,9 @@ export class Viewport {
 	/** @returns {number} 0 if there is nothing to fit, or nowhere */
 	#fitZoom() {
 		const { clientWidth, clientHeight } = this.#stage, size = this.#editor.imageSize, margin = clientWidth < 500 ? 24 : 48;
-		return size && clientWidth ? Math.max(.02, Math.min((clientWidth - margin) / size.width, (clientHeight - margin) / size.height, 1)) : 0;
+		// more than at the top if the hint and the buttons need it
+		const { paddingTop, paddingBottom } = getComputedStyle(this.#stage), strip = parseFloat(paddingBottom) - parseFloat(paddingTop) || 0;
+		return size && clientWidth ? Math.max(.02, Math.min((clientWidth - margin) / size.width, (clientHeight - margin - strip) / size.height, 1)) : 0;
 	}
 
 	toggleFit() { if (this.fits && this.#editor.zoom !== 1) { this.zoomTo(1); } else { this.fit(); } }
@@ -70,7 +72,7 @@ export class Viewport {
 	}
 
 	/** @param {number} clientX @param {number} clientY */
-	#toImage(clientX, clientY) {
+	toImage(clientX, clientY) {
 		const { left, top } = this.#frame.getBoundingClientRect(), { zoom } = this.#editor;
 		return { x: (clientX - left) / zoom, y: (clientY - top) / zoom };
 	}
@@ -83,7 +85,7 @@ export class Viewport {
 		if (!this.#editor.imageSize) { return; }
 		const stage = this.#stage, box = stage.getBoundingClientRect();
 		const x = clientX ?? box.left + box.width / 2, y = clientY ?? box.top + box.height / 2;
-		if (this.fits || this.#anchor.clientX !== x || this.#anchor.clientY !== y) { this.#anchor = { clientX: x, clientY: y, ...this.#toImage(x, y) }; }
+		if (this.fits || this.#anchor.clientX !== x || this.#anchor.clientY !== y) { this.#anchor = { clientX: x, clientY: y, ...this.toImage(x, y) }; }
 		point ??= this.#anchor;
 		this.#fitted = 0;
 		zoom = Math.min(Math.max(zoom, Math.min(.1, this.#fitZoom())), 8);
@@ -143,7 +145,7 @@ export class Viewport {
 		// takes back what the first finger has begun, but not the corners before that
 		if (drawing ? drawing.points !== this.#points : editor.busy) { editor.undo(); }
 		const { x, y, distance } = this.#between();
-		this.#pinch = { distance, zoom: editor.zoom, ...this.#toImage(x, y) };
+		this.#pinch = { distance, zoom: editor.zoom, ...this.toImage(x, y) };
 	}
 
 	/** @param {PointerEvent} event */

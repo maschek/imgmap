@@ -150,3 +150,13 @@ test('works with a strict content security policy, and shows buttons of the page
 	await expect(ui.host.locator('.bar')).toHaveCSS('display', 'flex');
 	expect(problems).toEqual([]);
 });
+
+test('the page can say itself that an image is missing', async ({ ui, page }) => {
+	await ui.open(tag(), false);
+	await page.evaluate(() => document.getElementById('a').addEventListener('error', (event) => event.preventDefault()));
+	await ui.define();
+	await ui.ready();
+	await ui.set({ src: '/missing.jpg' });
+	await expect.poll(() => ui.log()).toContain('error');
+	await expect(ui.host.locator('.message')).toBeEmpty();
+});

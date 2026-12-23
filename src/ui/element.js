@@ -34,9 +34,11 @@ const Base = globalThis.HTMLElement ?? /** @type {typeof HTMLElement} */ (class 
  *
  *	Without `strings` the texts are in the language of the page, if it is in `translations`.
  *
- *	Slot `actions`: more buttons for the toolbar.
+ *	Slot `title`: at the beginning of the toolbar. Slot `actions`: more buttons at its end. Slot `start`:
+ *	more ways to open an image, next to the button for a file.
  *	Events: `change`: a change of the map or the description is complete, also by opening an image,
  *	but not one by setting a property or attribute; `load` and `error`: of the image.
+ *	After `preventDefault()` for `error` the editor says nothing about it.
  */
 export class ImgmapEditorElement extends Base {
 	static formAssociated = true;
@@ -141,8 +143,9 @@ export class ImgmapEditorElement extends Base {
 		catch (error) {
 			if (panel !== this.#panel || /** @type {Error} */ (error).name === 'AbortError') { return; }
 			this.#wanted = this.#shown;
-			panel.showError(wanted !== null);
-			this.dispatchEvent(new Event('error'));
+			panel.update({ loading: false });
+			// not if the page says it, or has another image by now
+			if (this.dispatchEvent(new Event('error', { cancelable: true })) && src === this.#address) { panel.showError(wanted !== null); }
 		}
 		finally { if (wanted) { URL.revokeObjectURL(src); } }
 	}

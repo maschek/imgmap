@@ -19,6 +19,8 @@ const ICONS = {
 	plus: 'M10 4.5v11M4.5 10h11',
 	minus: 'M4.5 10h11',
 	back: 'M12 4.5L6.5 10l5.5 5.5',
+	import: 'M10 12.5v-9M6.5 7L10 3.5 13.5 7M4 12v4.5h12V12',
+	download: 'M10 3.5v9M6.5 9l3.5 3.5L13.5 9M4 12v4.5h12V12',
 	check: 'M4 10.5l4 4 8-9'
 };
 

@@ -3,7 +3,7 @@ export default {
 	editor: 'Image map editor', canvas: 'Image with areas', area: 'Area {id}', place: 'left {left}, top {top}, width {width}, height {height}',
 	noImage: 'There is no image yet.', badImage: 'The image cannot be loaded.',
 	openImage: 'Open image', emptyTitle: 'Open an image to start', emptyText: 'Drop it here, paste it, or choose a file.', drop: 'Drop to open',
-	haveMap: 'Already have a map? Paste its HTML', pasteFirst: 'Paste your map here, then open its image.', mapReady: 'The map is ready. Now open its image.',
+	haveMap: 'Already have a map? Import it', pasteFirst: 'Paste the HTML of your map here or import its file, then open its image.', mapReady: 'The map is ready. Now open its image.',
 	badFile: 'This file cannot be shown as an image. PNG, JPEG, GIF, WebP, AVIF and SVG work.',
 	keepTitle: 'Keep the areas?', keepText: 'Keep them if this is a new version of the same picture. Opening an image cannot be undone.', keep: 'Keep areas', removeAreas: 'Remove areas',
 	tools: 'Tools', select: 'Select', rect: 'Rectangle', circle: 'Circle', poly: 'Polygon',
@@ -21,15 +21,15 @@ export default {
 	image: 'Image', imageAlt: 'Description', imageAltHelp: 'What the image shows, for people who cannot see it.',
 	imageSrc: 'Address in the HTML', imageSrcHelp: 'Where the image will be on your site.', mapName: 'Map name',
 
-	code: 'HTML', format: 'Format', html: 'Image map', responsive: 'Image map, resizes with the page', svg: 'SVG links, no script', wiki: 'MediaWiki',
+	code: 'HTML', format: 'Format', html: 'Image map, fixed size', responsive: 'Image map, resizes with the page', svg: 'SVG links, no script', wiki: 'MediaWiki',
 	aboutHtml: 'Standard HTML. The areas fit as long as the image is shown at {width} px. Edit it here, or paste a map to change it.',
 	aboutResponsive: 'The areas follow the image when the page scales it. Contains a small script.',
 	aboutSvg: 'Links on top of the image. They scale with it, without a script.',
 	aboutWiki: 'For wikis with the ImageMap extension, such as Wikipedia. Areas without a link are left out.',
 	noMap: 'There is no <map> in this text, so the areas have not changed.',
-	copy: 'Copy', copied: 'Copied', copyFailed: 'The browser did not allow copying. The text is selected: press Ctrl+C or ⌘C.',
+	importFile: 'Import', download: 'Download', copy: 'Copy', copied: 'Copied', copyFailed: 'The browser did not allow copying. The text is selected: press Ctrl+C or ⌘C.',
 
 	hintSelect: 'Click an area to change it. Drag the background to move the view.', hintDrag: 'Drag to draw. The shape you drew last can still be moved.',
-	hintSecond: 'Click the opposite corner. Esc cancels.', hintPoly: 'Click the corners one after the other.', hintPolyMore: 'Click the first corner or press Enter to finish.',
-	hintTest: 'This is how the map works on a page. Links are shown here, not opened.', goesTo: 'Opens {href}', goesToNew: 'Opens {href} in a new tab'
+	hintNone: 'Pick a shape to draw an area.', hintSecond: 'Release or click at the opposite corner. Esc cancels.', hintPoly: 'Click the corners one after the other.', hintPolyMore: 'To finish, click the first corner or “Finish”.',
+	hintTest: 'Click an area to see its link. Nothing is opened here.', goesTo: 'Opens {href}', goesToNew: 'Opens {href} in a new tab'
 };

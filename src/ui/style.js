@@ -36,7 +36,7 @@ button, input, select, textarea { font: inherit; letter-spacing: inherit; color:
 button, select, input[type=radio] { cursor: pointer; }
 :disabled { cursor: default !important; }
 .layout { block-size: 100%; min-block-size: inherit; display: grid;
-	grid-template: "bar bar" 48px "view side" minmax(0, 1fr) / minmax(0, 1fr) clamp(236px, 30cqi, 340px); }
+	grid-template: "bar bar" 48px "side view" minmax(0, 1fr) / clamp(236px, 30cqi, 340px) minmax(0, 1fr); position: relative; }
 
 .bar { grid-area: bar; display: flex; align-items: center; gap: 12px; padding: 0 8px; border-block-end: 1px solid var(--line); min-inline-size: 0; }
 .group { display: flex; align-items: center; gap: 2px; }
@@ -52,6 +52,7 @@ button, select, input[type=radio] { cursor: pointer; }
 .choice { position: relative; }
 .choice input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; opacity: 0; }
 .choice input:checked + .button { background: var(--mark-soft); color: var(--mark); }
+.choice input:checked:disabled + .button { background: none; color: var(--muted); }
 .choice input:focus-visible + .button { outline: 2px solid var(--ink); outline-offset: 1px; }
 .modes { border: 1px solid var(--line); border-radius: 8px; padding: 1px; }
 .modes .button { block-size: 30px; }
@@ -73,8 +74,12 @@ button, select, input[type=radio] { cursor: pointer; }
 .imgmap-selected { fill: #d6007c; }
 .imgmap-selected .imgmap-line { stroke: #d6007c; stroke-width: 2px; }
 .imgmap-busy .imgmap-selected { fill-opacity: .1; }
-.imgmap-label { font-family: system-ui, sans-serif; fill: #fff; stroke: #1b1d21; stroke-width: 12px; stroke-linejoin: round; }
-.imgmap-selected .imgmap-label { stroke: #d6007c; }
+.imgmap-badge { display: inline; stroke: #1b1d21; stroke-width: 22px; }
+.imgmap-label { font-family: system-ui, sans-serif; fill: #fff; stroke: none; }
+.imgmap-selected .imgmap-badge { stroke: #d6007c; }
+/* while testing nothing is selected */
+.stage[data-tool=preview] .imgmap-area { fill: #fff; }
+.stage[data-tool=preview] .imgmap-line { stroke: #1b1d21; stroke-width: 1.5px; }
 .imgmap-handles, .imgmap-between { stroke: #d6007c; }
 .imgmap-handles { stroke-width: 9px; }
 .imgmap-between { stroke-width: 7px; }
@@ -84,17 +89,21 @@ button, select, input[type=radio] { cursor: pointer; }
 	background: var(--panel); color: var(--muted); font-size: 13px; pointer-events: none; overflow-wrap: anywhere; }
 .hint.is-strong { color: var(--ink); font-weight: 600; }
 .zoom { position: absolute; inset: auto 10px 10px auto; background: var(--panel); border-radius: 8px; padding: 1px; }
+.measures { display: none; gap: 14px; padding: 0 10px 0 12px; margin-inline-end: 2px; border-inline-end: 1px solid var(--line); color: var(--muted); font-size: 13px; line-height: 24px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.position { display: flex; gap: 10px; color: var(--ink); }
+.position span { min-inline-size: 46px; }
 .percent { min-inline-size: 56px; font-variant-numeric: tabular-nums; }
 .message { position: absolute; inset: 10px 10px auto; margin-inline: auto; inline-size: fit-content; padding: 8px 12px; border-radius: 6px; background: var(--solid); color: var(--on-solid); }
 .message:empty { display: none; }
 .empty { position: absolute; inset: 0; overflow: auto; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 24px; text-align: center; background: var(--stage); }
 /* in the middle, but nothing is cut off if there is no room */
 .empty::before, .empty::after { content: ""; flex: 1; }
+.starts { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; }
 .empty h2 { font-size: 20px; line-height: 1.25; }
 .drop { position: absolute; inset: 0; display: none; place-content: center; border: 3px dashed; background: var(--mark-soft); color: var(--mark); font-size: 18px; font-weight: 600; pointer-events: none; }
 .is-dropping .drop { display: grid; }
 
-.side { grid-area: side; display: flex; flex-direction: column; min-block-size: 0; border-inline-start: 1px solid var(--line); }
+.side { grid-area: side; display: flex; flex-direction: column; min-block-size: 0; border-inline-end: 1px solid var(--line); }
 .tabs { display: flex; gap: 4px; padding: 0 12px; border-block-end: 1px solid var(--line); flex: none; }
 .tabs button { padding: 10px 8px 8px; border: 0; border-block-end: 2px solid transparent; background: none; color: var(--muted); }
 .tabs button[aria-selected=true] { color: var(--ink); font-weight: 600; border-color: var(--ink); }
@@ -134,11 +143,17 @@ button, select, input[type=radio] { cursor: pointer; }
 textarea { display: block; resize: vertical; font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 13px; }
 .numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 8px; align-items: end; }
 .link { padding: 4px 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; text-align: start; }
+.code-foot { display: grid; gap: 6px; background: var(--panel); }
 .foot { flex: none; padding: 8px 12px; border-block-start: 1px solid var(--line); }
 
 .issue { color: var(--warn); }
 
 .code-panel { flex: 1; min-block-size: 0; display: flex; flex-direction: column; padding: 12px; gap: 10px; }
+.code-actions { display: flex; gap: 6px; }
+.code-actions .button { block-size: 38px; padding-inline: 10px; border: 1px solid var(--edge); }
+.code-actions .text { display: inline; }
+.code-actions .icon { display: none; }
+.code-actions .primary { flex: 1; padding-inline: 10px; }
 .code { flex: 1; min-block-size: 80px; resize: none; }
 .code[aria-invalid=true] { border-color: var(--warn); }
 .code[readonly] { background: var(--panel); }
@@ -154,14 +169,51 @@ textarea { display: block; resize: vertical; font-family: ui-monospace, "Cascadi
 .dialog h2 { font-size: 18px; margin-block-end: 8px; }
 .answers { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 16px; }
 
-@container ui (min-width: 960px) {
+@container ui (min-width: 1020px) {
 	.tools .text { display: inline; }
 	.bar { gap: 16px; }
 	.bar .button { padding-inline: 9px; }
 }
 /* Narrow: the buttons for drawing take the place of the tools */
-@container ui (max-width: 1099px) {
+@container ui (max-width: 899px) {
 	.is-drawing-polygon .tools { display: none; }
+}
+@container ui (min-width: 1020px) and (max-width: 1399px) {
+	.is-drawing-polygon .tools .text { display: none; }
+}
+@container ui (max-width: 799px) {
+	.modes .text { display: none; }
+}
+@container ui (min-width: 1240px) {
+	.bar > .button .text { display: inline; }
+}
+/* With a mouse, on large screens: the size of the image, and where the mouse is */
+@media (hover: hover) {
+	@container ui (min-width: 900px) {
+		.measures { display: flex; }
+		.hint { max-inline-size: calc(100% - 420px); }
+	}
+}
+/* The side is narrow */
+@container ui (min-width: 560px) and (max-width: 919px) {
+	.code-actions .text { display: none; }
+	.code-actions .icon { display: block; }
+}
+/* Before there is an image, the side has nothing to show */
+.is-starting .side { display: none; }
+.is-starting .layout { grid-template: "bar" 48px "view" minmax(0, 1fr) / 100%; }
+/* Little room: the hint and the zoom get a strip of their own, if the image is made to fit */
+@container ui (max-width: 559px) or (max-height: 479px) {
+	.stage { padding-block-end: 60px; }
+	.more { display: none; }
+}
+@media (pointer: coarse) {
+	@container ui (min-width: 620px) {
+		.layout { grid-template-rows: 52px minmax(0, 1fr); }
+		.bar .button { min-inline-size: 44px; block-size: 44px; }
+		.modes .button { block-size: 40px; }
+		.zoom .button, .head .button { min-inline-size: 40px; block-size: 40px; }
+	}
 }
 /* Low: list or properties, not both */
 @container ui (max-height: 479px) {
@@ -173,18 +225,20 @@ textarea { display: block; resize: vertical; font-family: ui-monospace, "Cascadi
 /* Phones: the image above, list or properties below, and larger targets */
 @container ui (max-width: 559px) {
 	.layout { grid-template: "bar" 52px "view" minmax(0, 1fr) "side" minmax(0, 46%) / 100%; }
-	.bar { gap: 4px; padding: 0 4px; justify-content: space-between; }
+	.bar { gap: 2px; padding: 0 4px; justify-content: space-between; }
 	.bar .group { gap: 0; }
-	.bar .button { min-inline-size: clamp(30px, 10cqi, 44px); block-size: 44px; padding: 0 2px; }
+	.bar .button { min-inline-size: clamp(30px, 9.4cqi, 44px); block-size: 44px; padding: 0 2px; }
 	.drawing .button:first-child { padding-inline: 8px; }
-	.modes .button { block-size: 38px; }
-	.modes .text { display: none; }
+	/* no room in the toolbar: next to the tabs, which are at the top of the lower part */
+	.modes { position: absolute; z-index: 1; inset: auto 6px calc(46% - 40px) auto; border: 0; }
+	.bar .modes .button { inline-size: 44px; block-size: 38px; }
+	.is-starting .modes { display: none; }
 	.space { display: none; }
 	.zoom .button { block-size: 40px; min-inline-size: 40px; }
 	.hint { inset: auto 8px 8px; max-inline-size: calc(100% - 166px); font-size: 12px; line-height: 1.3; }
 	/* it would cover a part of the image that is being worked on */
-	.has-selection:not(.is-drawing-polygon) .hint:not(.is-strong) { display: none; }
-	.side { border-inline-start: 0; border-block-start: 1px solid var(--line); }
+	.has-selection:not(.is-drawing-polygon, .is-testing) .hint:not(.is-strong) { display: none; }
+	.side { border-inline-end: 0; border-block-start: 1px solid var(--line); }
 	.panel { overflow: auto; }
 	.list { flex: none; max-block-size: none; }
 	.details { flex: none; overflow: visible; }
@@ -193,7 +247,10 @@ textarea { display: block; resize: vertical; font-family: ui-monospace, "Cascadi
 	.form h2 { flex: 1; }
 	.head .button { min-inline-size: 40px; block-size: 40px; padding: 0; }
 	.list li { padding-block: 9px; }
-	.code-panel { flex: none; }
+	.code-panel { flex: none; padding-block-end: 0; }
+	/* the button that all the work was for is always there */
+	.code-foot { position: sticky; inset-block-end: 0; padding-block: 8px 12px; }
+	.is-starting .layout { grid-template: "bar" 52px "view" minmax(0, 1fr) / 100%; }
 	/* smaller text makes Safari on the iPhone zoom in */
 	.field input, select, textarea { font-size: 16px; min-block-size: 40px; }
 }

@@ -47,15 +47,38 @@ export function createPanel(root, t, openFile) {
 	// --- opening images ---
 	/** What the page says: whether the user may open images, and whether one is on its way. */
 	const state = { openable: false, loading: false };
+	/** Whether the ways to start are shown again, to open another image. */
+	let isChoosing = false;
 	const opener = createOpener(element, t, {
 		isAllowed: () => state.openable, hasAreas: () => editor.areas.length > 0,
-		isText: (event) => /** @type {Element} */ (event.composedPath()[0]).matches?.(TEXT) ?? false, open: openFile
+		isText: (event) => /** @type {Element} */ (event.composedPath()[0]).matches?.(TEXT) ?? false, open: openFile,
+		openMap: async (file) => {
+			isChoosing = false;
+			openTab('code');
+			code.importText(await file.text());
+		}
 	});
-	const openButton = button('open', t.openImage, opener.choose), start = h('button', { type: 'button', class: 'primary' }, t.openImage);
+	const openButton = button('open', t.openImage, chooseAnother), start = h('button', { type: 'button', class: 'primary' }, t.openImage);
 	start.addEventListener('click', opener.choose);
 	const haveMap = h('button', { type: 'button', class: 'link' }, t.haveMap);
 	haveMap.addEventListener('click', () => { openTab('code'); code.focus(); });
-	const empty = h('div', { class: 'empty' }, h('h2', {}, t.emptyTitle), h('p', {}, t.emptyText), start, haveMap);
+	const more = h('slot', { name: 'start' }), emptyTitle = h('h2'), stay = h('button', { type: 'button', class: 'link' }, t.cancel);
+	stay.addEventListener('click', stopChoosing);
+	const empty = h('div', { class: 'empty' }, emptyTitle, h('p', {}, t.emptyText), h('div', { class: 'starts' }, start, more), haveMap, stay);
+
+	/** Without other ways than a file there is nothing to choose from. */
+	function chooseAnother() {
+		if (!more.assignedElements().length) { opener.choose(); return; }
+		if (isChoosing) { stopChoosing(); return; }
+		isChoosing = true;
+		render();
+		start.focus();
+	}
+	function stopChoosing() {
+		isChoosing = false;
+		render();
+		openButton.focus();
+	}
 
 	// --- toolbar ---
 	const tools = TOOLS.map(([tool, key]) => {
@@ -72,31 +95,55 @@ export function createPanel(root, t, openFile) {
 		input.addEventListener('change', () => { editor.preview = preview; });
 		return { preview, input, element };
 	});
-	const bar = h('div', { class: 'bar' }, openButton,
-		h('div', { class: 'group tools', role: 'radiogroup', 'aria-label': t.tools }, ...tools.map(({ element }) => element)), drawing,
-		h('div', { class: 'group' }, undo, redo), h('span', { class: 'space' }),
+	const bar = h('div', { class: 'bar' }, h('slot', { name: 'title' }), openButton, h('div', { class: 'group' }, undo, redo),
+		h('div', { class: 'group tools', role: 'radiogroup', 'aria-label': t.tools }, ...tools.map(({ element }) => element)), drawing, h('span', { class: 'space' }),
 		h('div', { class: 'group modes', role: 'radiogroup', 'aria-label': t.mode }, ...modes.map(({ element }) => element)), h('slot', { name: 'actions' }));
 
 	// --- image ---
 	const hint = h('p', { class: 'hint' }), message = h('p', { class: 'message', role: 'alert' });
 	const percent = h('button', { type: 'button', class: 'button percent' });
 	percent.addEventListener('click', () => viewport.toggleFit());
-	const zoom = h('div', { class: 'group zoom', role: 'group', 'aria-label': t.zoom },
+	const size = h('span', { class: 'size' }), position = h('span', { class: 'position' });
+	/** Where the mouse is in the image, in the pixels of the coordinates. @param {PointerEvent} [event] */
+	function showPosition(event) {
+		const { imageSize } = editor, point = event && event.pointerType !== 'touch' && imageSize ? viewport.toImage(event.clientX, event.clientY) : null;
+		const isInside = point && imageSize && point.x >= 0 && point.y >= 0 && point.x <= imageSize.width && point.y <= imageSize.height;
+		position.replaceChildren(...['x', 'y'].map((axis) => h('span', {}, `${axis.toUpperCase()} ${isInside ? Math.round(point[/** @type {'x' | 'y'} */ (axis)]) : '–'}`)));
+	}
+	showPosition();
+	// not through render(), which would be too much for every move; before the core, which stops some
+	stage.addEventListener('pointermove', showPosition, { capture: true });
+	stage.addEventListener('pointerleave', () => showPosition());
+	const zoom = h('div', { class: 'group zoom', role: 'group', 'aria-label': t.zoom }, h('span', { class: 'measures' }, size, position),
 		button('minus', t.zoomOut, () => viewport.step(-1), '-'), percent, button('plus', t.zoomIn, () => viewport.step(1), '+'));
 	const view = h('div', { class: 'view' }, stage, empty, hint, zoom, message, h('div', { class: 'drop' }, t.drop));
 	/** Where the area goes that was clicked in the preview. */
 	let followed = '';
+	/** The area under the mouse in the preview. @type {number | null} */
+	let hovered = null;
+	stage.addEventListener('pointerover', ({ target, pointerType }) => {
+		const id = pointerType === 'touch' ? undefined : /** @type {SVGElement | null} */ (/** @type {Element} */ (target).closest('.imgmap-area'))?.dataset.id;
+		const now = id === undefined ? null : Number(id);
+		if (now === hovered) { return; }
+		hovered = now;
+		if (editor.preview) { render(); }
+	});
+	stage.addEventListener('pointerleave', () => { hovered = null; if (editor.preview) { render(); } });
+	/** @param {Record<string, string>} attributes */
+	const destination = ({ href, target }) => href ? fill(target === '_blank' ? t.goesToNew : t.goesTo, { href }) : t.noLink;
 
 	// --- side ---
-	const areas = createAreas(editor, t, choose), code = createCode(editor, t, () => state.openable), count = h('span', { class: 'count' });
+	const areas = createAreas(editor, t, choose), code = createCode(editor, t, () => state.openable, () => goToIssue()), count = h('span', { class: 'count' });
 	const issue = h('button', { type: 'button', class: 'link issue' });
-	issue.addEventListener('click', () => {
+	issue.addEventListener('click', goToIssue);
+	function goToIssue() {
 		const found = findIssue(editor, t);
 		if (!found) { return; }
+		openTab('areas');
 		if (found.id === null) { editor.select(null); }
 		else { choose(found.id); }
 		root.getElementById(found.field)?.focus();
-	});
+	}
 	const foot = h('div', { class: 'foot' }, issue);
 	const tabs = [
 		{ name: 'areas', content: [t.areas, ' ', count], panel: h('div', { class: 'panel' }, ...areas.elements, foot) },
@@ -108,6 +155,8 @@ export function createPanel(root, t, openFile) {
 		return { name, tab, panel };
 	});
 	let open = 'areas';
+	/** Whether the side was needed before there is an image, which has nothing to show there. */
+	let isSideOpen = false;
 	const tablist = h('div', { class: 'tabs', role: 'tablist' }, ...tabs.map(({ tab }) => tab));
 	tablist.addEventListener('keydown', (event) => {
 		if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') { return; }
@@ -121,6 +170,7 @@ export function createPanel(root, t, openFile) {
 	/** @param {string} name */
 	function openTab(name) {
 		open = name;
+		isSideOpen = true;
 		render();
 	}
 
@@ -132,11 +182,17 @@ export function createPanel(root, t, openFile) {
 		if (bounds) { viewport.show(bounds); }
 	}
 
+	/** Of the area under the mouse, or else the one that was clicked. */
+	function goesTo() {
+		const area = editor.areas.find(({ id }) => id === hovered);
+		return area ? destination(area.attributes) : followed;
+	}
+
 	function hintText() {
 		const { drawing: drawn, tool, preview } = editor;
-		if (preview) { return followed || t.hintTest; }
+		if (preview) { return goesTo() || t.hintTest; }
 		if (drawn) { return drawn.shape !== 'poly' ? t.hintSecond : drawn.points < 3 ? t.hintPoly : t.hintPolyMore; }
-		return { select: t.hintSelect, rect: t.hintDrag, circle: t.hintDrag, poly: t.hintPoly }[tool];
+		return { select: editor.areas.length ? t.hintSelect : t.hintNone, rect: t.hintDrag, circle: t.hintDrag, poly: t.hintPoly }[tool];
 	}
 
 	let order = '';
@@ -146,6 +202,8 @@ export function createPanel(root, t, openFile) {
 		element.classList.toggle('has-image', has);
 		element.classList.toggle('has-selection', selected !== null);
 		element.classList.toggle('is-drawing-polygon', isPolygon);
+		element.classList.toggle('is-testing', preview);
+		element.classList.toggle('is-starting', state.openable && !has && !isSideOpen);
 		for (const { tool, input } of tools) { input.checked = tool === editor.tool; input.disabled = !has || preview; }
 		for (const each of modes) { each.input.checked = each.preview === preview; each.input.disabled = !has; }
 		stage.dataset.tool = preview ? 'preview' : editor.tool;
@@ -157,13 +215,19 @@ export function createPanel(root, t, openFile) {
 		drawing.hidden = !isPolygon;
 		finish.disabled = (drawn?.points ?? 0) < 3;
 		if (!preview) { followed = ''; }
-		hint.textContent = has ? hintText() : t.noImage;
-		hint.classList.toggle('is-strong', followed !== '');
+		const isAddress = preview && goesTo() !== '', [first, ...more] = isAddress ? [goesTo()] : (has ? hintText() : t.noImage).split(/(?<=\.) /);
+		// if there is little room, only the first sentence is shown
+		hint.replaceChildren(first, ...more.length ? [h('span', { class: 'more' }, ` ${more.join(' ')}`)] : []);
+		hint.classList.toggle('is-strong', isAddress);
 		// the button in the middle is enough at first
 		openButton.hidden = !state.openable || !has;
-		empty.hidden = !state.openable || has || state.loading;
+		empty.hidden = !state.openable || (has && !isChoosing) || state.loading;
+		emptyTitle.textContent = has ? t.openImage : t.emptyTitle;
+		haveMap.hidden = has;
+		stay.hidden = !has;
 		hint.hidden = !empty.hidden;
-		zoom.hidden = !has;
+		size.textContent = editor.imageSize ? `${editor.imageSize.width} × ${editor.imageSize.height} px` : '';
+		zoom.hidden = !has || !empty.hidden;
 		const shown = `${Math.round(editor.zoom * 100)} %`, next = viewport.fits ? '100 %' : t.fit;
 		percent.textContent = shown;
 		percent.title = next;
@@ -180,6 +244,7 @@ export function createPanel(root, t, openFile) {
 		const found = findIssue(editor, t);
 		foot.hidden = !found;
 		issue.textContent = found?.text ?? '';
+		code.showIssue(found?.text ?? '');
 		// the labels are the numbers in the list
 		const ids = all.map(({ id }) => id).join();
 		if (ids !== order) { order = ids; editor.updateLabels(); }
@@ -188,10 +253,9 @@ export function createPanel(root, t, openFile) {
 	}
 
 	editor.addEventListener('update', render);
-	editor.addEventListener('load', () => { message.textContent = ''; state.loading = false; viewport.fit(); });
+	editor.addEventListener('load', () => { message.textContent = ''; state.loading = isChoosing = false; viewport.fit(); });
 	editor.addEventListener('follow', (event) => {
-		const { href, target } = /** @type {CustomEvent} */ (event).detail.area.attributes;
-		followed = fill(target === '_blank' ? t.goesToNew : t.goesTo, { href });
+		followed = destination(/** @type {CustomEvent} */ (event).detail.area.attributes);
 		render();
 	});
 	editor.addEventListener('drawn', (event) => {
@@ -215,6 +279,7 @@ export function createPanel(root, t, openFile) {
 	function handleKey({ key, ctrlKey, metaKey, altKey, shiftKey }, target) {
 		const field = /** @type {HTMLInputElement} */ (target), isText = field.matches(TEXT), name = key.toLowerCase();
 		if (!editor.imageSize || altKey) { return false; }
+		if (isChoosing && name === 'escape') { stopChoosing(); return true; }
 		if (ctrlKey || metaKey) {
 			if (name === 'd' && !isText && editor.selected) { duplicate(editor); return true; }
 			// in a text the browser takes back the typing first
@@ -257,7 +322,6 @@ export function createPanel(root, t, openFile) {
 		},
 		/** The image cannot be loaded. @param {boolean} isFile */
 		showError(isFile) {
-			state.loading = false;
 			message.textContent = isFile ? t.badFile : t.badImage;
 			render();
 		}

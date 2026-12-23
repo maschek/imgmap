@@ -1,4 +1,4 @@
-/** Opening an image from the computer: chosen, dropped or pasted, and what happens to the areas then. */
+/** Opening an image from the computer: chosen, dropped or pasted, and what happens to the areas then. Also a page with a map. */
 import { h } from './dom.js';
 
 /** @param {DataTransfer | null} data  Its first image, or else the first file, to say that it is none. */
@@ -15,8 +15,9 @@ const fileOf = (data) => {
  *	@param {() => boolean} page.hasAreas
  *	@param {(event: ClipboardEvent) => boolean} page.isText  Whether something is pasted into a text.
  *	@param {(file: File, keep: boolean) => void} page.open
+ *	@param {(file: File) => void} page.openMap  For HTML.
  */
-export function createOpener(element, t, { isAllowed, hasAreas, isText, open }) {
+export function createOpener(element, t, { isAllowed, hasAreas, isText, open, openMap }) {
 	const input = h('input', { type: 'file', accept: 'image/*', hidden: true });
 	input.addEventListener('change', () => {
 		const file = input.files?.[0];
@@ -43,6 +44,7 @@ export function createOpener(element, t, { isAllowed, hasAreas, isText, open }) 
 
 	/** Opens a file, but asks before if there are areas. @param {File} file */
 	function ask(file) {
+		if (file.type === 'text/html' || /\.html?$/i.test(file.name)) { openMap(file); return; }
 		if (!hasAreas()) { open(file, false); return; }
 		waiting = file;// another one while the question is open takes the place of the first
 		if (dialog.open) { return; }

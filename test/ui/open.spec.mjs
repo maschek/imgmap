@@ -7,7 +7,7 @@ const FILE = new URL(`../..${IMAGE}`, import.meta.url).pathname;
 const svg = (width, height, name = 'new.svg') => ({ name, mimeType: 'image/svg+xml', buffer: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="50%" height="50%"/></svg>`) });
 const EMPTY = '<imgmap-editor id="a" name="map" openable></imgmap-editor>';
 
-const choose = (ui, file) => ui.host.locator('input[type=file]').setInputFiles(file);
+const choose = (ui, file) => ui.host.locator('input[type=file][accept="image/*"]').setInputFiles(file);
 const shown = (page) => page.evaluate(() => { const { editor, file } = document.getElementById('a'); return [editor.imageSize.width, editor.picture.src, file?.name ?? null]; });
 const loaded = (ui) => expect.poll(() => ui.log()).toContain('load');
 /** Without a first image there is no `load`. */
@@ -52,7 +52,7 @@ test('the map and description set by the page are for the first image', async ({
 
 test('a map can be pasted before its image is there', async ({ ui, page }) => {
 	await openEmpty(ui);
-	await ui.button('Already have a map? Paste its HTML').click();
+	await ui.button('Already have a map? Import it').click();
 	const code = ui.host.locator('.code'), status = ui.host.locator('.problem');
 	await expect(code).toBeFocused();
 	await code.fill('nothing');
@@ -266,3 +266,48 @@ test('fits on a phone', async ({ ui, page }) => {
 	await choose(ui, svg(300, 200));
 	await expect(ui.button('Remove areas')).toBeInViewport({ ratio: 1 });
 });
+
+const pageWithMap = { name: 'old.html', mimeType: 'text/html', buffer: Buffer.from(`<!DOCTYPE html><title>Tools</title><script>document.title = 'run'</script><p>Text</p><img src="/pics/tools.jpg" alt="Tools" width="350" usemap="#m">${MAP}`) };
+
+test('imports the map of a page from a file, also with an image', async ({ ui, page }) => {
+	await openEmpty(ui, `<imgmap-editor id="a" openable src="${IMAGE}"></imgmap-editor>`);
+	await loaded(ui);
+	await ui.host.getByRole('tab', { name: 'HTML' }).click();
+	await ui.host.locator('select[name=format]').selectOption('svg');
+	const chooser = page.waitForEvent('filechooser');
+	await ui.button('Import').click();
+	await (await chooser).setFiles(pageWithMap);
+	await expect(ui.host.locator('.imgmap-area')).toHaveCount(2);
+	expect(await ui.coords()).toEqual(['40,40,320,260', '800,180,100']);
+	await expect(ui.host.locator('.code')).toHaveValue(/^<img src="\/pics\/tools\.jpg"/);
+	await ui.button('Undo').click();
+	await expect(ui.host.locator('.imgmap-area')).toHaveCount(0);
+});
+
+test('a page can be dropped before its image', async ({ ui, page }) => {
+	await openEmpty(ui);
+	expect(await send(page, 'drop', [pageWithMap], { selector: '.empty' })).toBe(true);
+	await expect(ui.host.locator('.problem')).toHaveText('The map is ready. Now open its image.');
+	await choose(ui, FILE);
+	await expect(ui.host.locator('.imgmap-area')).toHaveCount(2);
+});
+
+for (const format of ['html', 'responsive', 'svg', 'wiki']) {
+	test(`downloads the code as ${format}`, async ({ ui, page }) => {
+		await ui.open(tag(MAP, 'alt="Tools &amp; <more> ü"'));
+		await ui.host.getByRole('tab', { name: 'HTML' }).click();
+		await ui.host.locator('select[name=format]').selectOption(format);
+		const waiting = page.waitForEvent('download');
+		await ui.button('Download').click();
+		const download = await waiting, content = readFileSync(await download.path(), 'utf8');
+		expect(download.suggestedFilename()).toBe(format === 'wiki' ? 'm.txt' : 'm.html');
+		expect(content).toContain(await ui.host.locator('.code').inputValue());
+		if (format === 'wiki') { return; }
+		expect(content).toContain('<title>Tools &amp; &lt;more&gt; ü</title>');
+		if (format === 'svg') { return; }
+		const value = await ui.get('value');
+		await ui.set({ value: '' });
+		await ui.host.locator('input[accept^=".html"]').setInputFiles({ name: 'm.html', mimeType: 'text/html', buffer: Buffer.from(content) });
+		await expect.poll(() => ui.get('value')).toBe(value);
+	});
+}

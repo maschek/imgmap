@@ -340,3 +340,51 @@ test('500 areas: a step of dragging is quick', async ({ ui, page }) => {
 	test.info().annotations.push({ type: 'ms per step', description: ms.toFixed(2) });
 	expect(ms).toBeLessThan(50);// generous, as other tests run at the same time
 });
+
+test('what is missing is also said where the code is copied', async ({ ui }) => {
+	await ui.open(tag('<map name="m"><area shape="rect" coords="20,20,160,130" alt="Feather"></map>'));
+	await ui.host.getByRole('tab', { name: 'HTML' }).click();
+	await ui.host.locator('.code-foot').getByRole('button', { name: 'Area 1 has no link' }).click();
+	await expect(ui.field('Link')).toBeFocused();
+	await ui.page.keyboard.type('/feather');
+	await ui.host.getByRole('tab', { name: 'HTML' }).click();
+	await expect(ui.host.locator('.code-foot .issue')).toHaveText('The image has no description');
+});
+
+test('the preview shows the link of the area under the mouse', async ({ ui, page }) => {
+	await ui.open(tag(MAP));
+	await ui.choose('Test links');
+	const hint = ui.host.locator('.hint');
+	await page.mouse.move(...await ui.at(90, 80));
+	await expect(hint).toHaveText('Opens /feather');
+	await page.mouse.move(...await ui.at(300, 300));
+	await expect(hint).toHaveText('Click an area to see its link. Nothing is opened here.');
+});
+
+test('the copy button is in view on small phones, and the hint does not cover the image', async ({ ui, page }) => {
+	await page.setViewportSize({ width: 320, height: 560 });
+	await ui.open(tag(MAP));
+	const [hint, image] = await Promise.all(['.hint', '.imgmap-overlay'].map((part) => ui.host.locator(part).boundingBox()));
+	expect(hint.y).toBeGreaterThanOrEqual(image.y + image.height);
+	await ui.host.getByRole('tab', { name: 'HTML' }).click();
+	await expect(ui.button('Copy')).toBeInViewport({ ratio: 1 });
+});
+
+test('shows the size of the image, and where the mouse is at any zoom', async ({ ui, page }) => {
+	await ui.open(tag(MAP));
+	const size = ui.host.locator('.size'), position = ui.host.locator('.position');
+	await expect(size).toHaveText('700 × 396 px');
+	await expect(position).toHaveText('X –Y –');
+	for (const zoom of [1, .5]) {
+		await page.evaluate((z) => { document.getElementById('a').editor.zoom = z; }, zoom);
+		await page.mouse.move(...await ui.at(300, 200));
+		await expect(position).toHaveText('X 300Y 200');
+	}
+	await ui.choose('Test links');
+	await page.mouse.move(...await ui.at(90, 80));
+	await expect(position).toHaveText('X 90Y 80');
+	await page.mouse.move(5, 5);
+	await expect(position).toHaveText('X –Y –');
+	await page.setViewportSize({ width: 600, height: 700 });
+	await expect(size).toBeHidden();
+});

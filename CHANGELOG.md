@@ -19,7 +19,9 @@ Version 3.0 (unreleased)
     * `loadImage()` with `keep` leaves the areas, eg. for a new version of the image. `picture` and `updatePicture()` hold its address and description.
     * No bezier areas, no highlighter mode and no conversion between shapes.
   * New, experimental: the tag `<imgmap-editor>` from `@maschek/imgmap/ui`, the user interface that will replace example 1. It is a field of a form, isolated from the styles of the page, and works on phones and in dialogs. `npm run demo` shows it. In English and German so far.
-    * With `openable` images from the computer can be opened: chosen, dropped or pasted. It asks whether to keep the areas. A map can be pasted before its image is there.
+    * With `openable` images from the computer can be opened: chosen, dropped or pasted. It asks whether to keep the areas. A map can be pasted before its image is there. The slot `start` is for more ways to start, such as an example.
+    * A map can also be imported from the file of a page, chosen in the HTML tab or dropped on the editor, and the code can be downloaded as a page.
+    * With a mouse, the size of the image and the position in it are shown on large screens.
   * Removed excanvas. The script build needs Chrome/Edge 111, Firefox 114 or Safari 16.4. Build number and date are gone, `version` is what identifies a build.
 
 Version 2.3.2 (unreleased)

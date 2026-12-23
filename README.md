@@ -121,7 +121,8 @@ element.openImage(file); // from a button of your own, or pasted while the focus
 
 It is 520 pixels high unless the page says otherwise, and its layout follows its own width, so it also works in a dialog.
 Styles of the page do not reach inside. These properties do: `--imgmap-panel`, `--imgmap-stage`, `--imgmap-ink`, `--imgmap-line`, `--imgmap-mark`, `--imgmap-font`.
-Buttons with `slot="actions"` in the tag appear in its toolbar. The script build has all languages (so far English and German) and takes that of the page.
+Buttons with `slot="actions"` in the tag appear at the end of its toolbar, and what has `slot="title"` at the beginning. Those with `slot="start"` are more ways to open an image.
+Call `preventDefault()` for the event `error` if the page itself says that the image cannot be loaded. The script build has all languages (so far English and German) and takes that of the page.
 
 ### The core on its own
 For your own user interface:

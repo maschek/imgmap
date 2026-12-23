@@ -3,7 +3,7 @@ export default {
 	editor: 'Imagemap-Editor', canvas: 'Bild mit Bereichen', area: 'Bereich {id}', place: 'links {left}, oben {top}, Breite {width}, Höhe {height}',
 	noImage: 'Es gibt noch kein Bild.', badImage: 'Das Bild kann nicht geladen werden.',
 	openImage: 'Bild öffnen', emptyTitle: 'Öffnen Sie zuerst ein Bild', emptyText: 'Ziehen Sie es hierher, fügen Sie es ein oder wählen Sie eine Datei.', drop: 'Zum Öffnen loslassen',
-	haveMap: 'Schon eine Imagemap? HTML einfügen', pasteFirst: 'Fügen Sie hier Ihre Imagemap ein und öffnen Sie dann das Bild dazu.', mapReady: 'Die Imagemap ist bereit. Öffnen Sie jetzt das Bild dazu.',
+	haveMap: 'Schon eine Imagemap? Importieren', pasteFirst: 'Fügen Sie hier das HTML Ihrer Imagemap ein oder importieren Sie die Datei. Öffnen Sie dann das Bild dazu.', mapReady: 'Die Imagemap ist bereit. Öffnen Sie jetzt das Bild dazu.',
 	badFile: 'Diese Datei lässt sich nicht als Bild anzeigen. PNG, JPEG, GIF, WebP, AVIF und SVG funktionieren.',
 	keepTitle: 'Bereiche behalten?', keepText: 'Behalten Sie sie, wenn es eine neue Fassung desselben Bildes ist. Das Öffnen lässt sich nicht rückgängig machen.', keep: 'Bereiche behalten', removeAreas: 'Bereiche entfernen',
 	tools: 'Werkzeuge', select: 'Auswählen', rect: 'Rechteck', circle: 'Kreis', poly: 'Polygon',
@@ -21,15 +21,15 @@ export default {
 	image: 'Bild', imageAlt: 'Beschreibung', imageAltHelp: 'Was das Bild zeigt, für Menschen, die es nicht sehen können.',
 	imageSrc: 'Adresse im HTML', imageSrcHelp: 'Wo das Bild auf Ihrer Website liegen wird.', mapName: 'Name der Imagemap',
 
-	code: 'HTML', format: 'Format', html: 'Imagemap', responsive: 'Imagemap, passt sich der Seitengröße an', svg: 'SVG-Links, ohne Skript', wiki: 'MediaWiki',
+	code: 'HTML', format: 'Format', html: 'Imagemap, feste Größe', responsive: 'Imagemap, passt sich der Seitengröße an', svg: 'SVG-Links, ohne Skript', wiki: 'MediaWiki',
 	aboutHtml: 'Standard-HTML. Die Bereiche passen, solange das Bild {width} px breit angezeigt wird. Hier bearbeiten oder eine vorhandene Imagemap einfügen.',
 	aboutResponsive: 'Die Bereiche folgen dem Bild, wenn die Seite es skaliert. Enthält ein kleines Skript.',
 	aboutSvg: 'Links über dem Bild. Sie skalieren mit, ohne Skript.',
 	aboutWiki: 'Für Wikis mit der Erweiterung ImageMap, zum Beispiel Wikipedia. Bereiche ohne Link werden weggelassen.',
 	noMap: 'In diesem Text ist keine <map>, daher sind die Bereiche unverändert.',
-	copy: 'Kopieren', copied: 'Kopiert', copyFailed: 'Der Browser hat das Kopieren nicht erlaubt. Der Text ist markiert: Strg+C oder ⌘C drücken.',
+	importFile: 'Import', download: 'Download', copy: 'Kopieren', copied: 'Kopiert', copyFailed: 'Der Browser hat das Kopieren nicht erlaubt. Der Text ist markiert: Strg+C oder ⌘C drücken.',
 
-	hintSelect: 'Klicken Sie auf einen Bereich, um ihn zu ändern. Ziehen am Hintergrund verschiebt die Ansicht.', hintDrag: 'Zum Zeichnen ziehen. Die zuletzt gezeichnete Form lässt sich noch verschieben.',
-	hintSecond: 'Klicken Sie auf die gegenüberliegende Ecke. Esc bricht ab.', hintPoly: 'Klicken Sie nacheinander auf die Ecken.', hintPolyMore: 'Zum Abschließen auf die erste Ecke klicken oder Enter drücken.',
-	hintTest: 'So funktioniert die Imagemap auf einer Seite. Links werden hier angezeigt, nicht geöffnet.', goesTo: 'Öffnet {href}', goesToNew: 'Öffnet {href} in einem neuen Tab'
+	hintSelect: 'Bereich anklicken, um ihn zu ändern. Ziehen am Hintergrund verschiebt die Ansicht.', hintDrag: 'Zum Zeichnen ziehen. Die zuletzt gezeichnete Form lässt sich noch verschieben.',
+	hintNone: 'Wählen Sie eine Form, um einen Bereich zu zeichnen.', hintSecond: 'An der gegenüberliegenden Ecke loslassen oder klicken. Esc bricht ab.', hintPoly: 'Klicken Sie nacheinander auf die Ecken.', hintPolyMore: 'Zum Abschließen auf die erste Ecke oder „Fertig“ klicken.',
+	hintTest: 'Klicken Sie auf einen Bereich, um seinen Link zu sehen. Hier wird nichts geöffnet.', goesTo: 'Öffnet {href}', goesToNew: 'Öffnet {href} in einem neuen Tab'
 };
