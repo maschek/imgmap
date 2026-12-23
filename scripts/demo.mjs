@@ -16,7 +16,7 @@ createServer(({ url }, response) => {
 	if (pathname === '/') { response.writeHead(302, { location: '/demo/' }).end(); return; }
 	const path = join(root, normalize(pathname), pathname.endsWith('/') ? 'index.html' : '');
 	// only what the demo needs, not the whole working directory
-	const allowed = ['demo', 'src', 'examples/example_files'].some((folder) => path.startsWith(join(root, folder) + '/'));
+	const allowed = ['demo', 'src'].some((folder) => path.startsWith(join(root, folder) + '/'));
 	if (!allowed || !existsSync(path) || !statSync(path).isFile()) { response.writeHead(404).end(); return; }
 	response.writeHead(200, { 'content-type': TYPES[extname(path)] ?? 'application/octet-stream', 'cache-control': 'no-cache' });
 	createReadStream(path).pipe(response);

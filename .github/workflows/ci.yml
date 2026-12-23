@@ -38,7 +38,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [chromium, firefox, webkit, esm]
+        project: [chromium, firefox, webkit]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -49,5 +49,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: npx playwright install --with-deps ${{ matrix.project == 'esm' && 'chromium' || matrix.project }}
+      - run: npx playwright install --with-deps ${{ matrix.project }}
       - run: npm test -- --project=${{ matrix.project }}

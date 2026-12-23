@@ -1,11 +1,8 @@
 # Changelog #
 
 Version 3.0 (unreleased)
-  * Published on npm as `@maschek/imgmap`: ES modules with types, languages as `@maschek/imgmap/lang/*`, and a script build with the global `imgmap` in `dist/script/`.
-  * `imgmap_packed.js` is no longer in the repository; it is now `dist/script/imgmap.js`, with the `lang_*.js` files next to it.
-  * `imgmap` is a class: it must be called with `new`.
-  * Added config option `strings` for translations.
-  * New, experimental: `ImageMapEditor` from `@maschek/imgmap/core`, the rewritten core that will replace `imgmap` before 3.0. `npm run demo` shows it. Compared with `imgmap`:
+  * Published on npm as `@maschek/imgmap`: ES modules with types, and script builds in `dist/script/`.
+  * `imgmap` is replaced by a rewritten core, `ImageMapEditor`, with another API and without compatibility with 2.x. It is the main import of the package; `dist/script/imgmap.js` has it as `imgmap.ImageMapEditor`. `npm run demo` shows it. Compared with 2.x:
     * Areas are plain data and are drawn in one SVG, which is faster, sharp at every zoom, and works with touch and keyboard.
     * Undo and redo are built in.
     * Where areas overlap, the first one is on top, as in browsers; 2.x shows the last one. A new area is put before those that it covers.
@@ -18,12 +15,13 @@ Version 3.0 (unreleased)
     * Texts can be translated with the option `strings`.
     * `loadImage()` with `keep` leaves the areas, eg. for a new version of the image. `picture` and `updatePicture()` hold its address and description.
     * No bezier areas, no highlighter mode and no conversion between shapes.
-  * New, experimental: the tag `<imgmap-editor>` from `@maschek/imgmap/ui`, the user interface that will replace example 1. It is a field of a form, isolated from the styles of the page, and works on phones and in dialogs. `npm run demo` shows it. In English and German so far.
+  * New: the tag `<imgmap-editor>` from `@maschek/imgmap/ui`, the user interface that replaces example 1. It is a field of a form, isolated from the styles of the page, and works on phones and in dialogs. `npm run demo` shows it. In English and German so far.
     * With `openable` images from the computer can be opened: chosen, dropped or pasted. It asks whether to keep the areas. A map can be pasted before its image is there. The slot `start` is for more ways to start, such as an example.
     * A map can also be imported from the file of a page, chosen in the HTML tab or dropped on the editor, and the code can be downloaded as a page.
     * With a mouse, the size of the image and the position in it are shown on large screens.
     * The list shows the part of the image that each area covers, with its outline. Icons move when they are used, unless the system asks for less motion.
     * Works on phones held sideways. The keys are for the image again after a click on a tool.
+  * Removed the examples, `imgmap_packed.js`, the `lang_*.js` files, and the plugins for TinyMCE 2.x and 3.x, FCKeditor and Xinha. They stay on the `2.x` branch.
   * Removed excanvas. The script build needs Chrome/Edge 111, Firefox 114 or Safari 16.4. Build number and date are gone, `version` is what identifies a build.
 
 Version 2.3.2 (unreleased)

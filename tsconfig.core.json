@@ -1,5 +1,0 @@
-{
-	"extends": "./tsconfig.json",
-	"compilerOptions": { "strict": true, "target": "es2022", "lib": ["es2022", "dom", "dom.iterable"], "rootDir": "src", "outDir": "dist" },
-	"include": ["src/core", "src/ui"]
-}

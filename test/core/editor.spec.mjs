@@ -535,7 +535,7 @@ test.describe('loading', () => {
 			await new Promise((resolve) => { setTimeout(resolve, 300); });
 			await route.fallback();
 		});
-		const results = await page.evaluate((image) => Promise.all(['/examples/example_files/sample2.jpg', image].map((src) =>
+		const results = await page.evaluate((image) => Promise.all(['/demo/sample2.jpg', image].map((src) =>
 			window.editor.loadImage(src).then(() => 'loaded', (error) => error.name))), IMAGE);
 		expect(results).toEqual(['AbortError', 'loaded']);
 		await expect(page.locator('.imgmap img')).toHaveCount(1);
