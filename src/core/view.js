@@ -52,6 +52,8 @@ export class View {
 	overlay = /** @type {SVGSVGElement} */ (svg('svg', {
 		class: 'imgmap-overlay', role: 'application', 'aria-label': 'Image map editor', tabindex: 0, preserveAspectRatio: 'none'
 	}, this.#between, this.#handles, this.#handle));
+	/** What screen readers read out when its text changes. */
+	#status = document.createElement('div');
 	/** @type {Map<number, AreaNodes>} */
 	#nodes = new Map();
 	#styles;
@@ -66,7 +68,9 @@ export class View {
 		this.#box.style.position = 'relative';
 		// two fingers still zoom the page, one finger draws
 		this.overlay.style.cssText = 'position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; touch-action: pinch-zoom';
-		this.#box.append(this.overlay);
+		this.#status.setAttribute('role', 'status');
+		this.#status.style.cssText = 'position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; pointer-events: none';
+		this.#box.append(this.overlay, this.#status);
 		container.append(this.#box);
 		// not a <style> element, which strict content security policies forbid; made by the window
 		// that the container is in, because others may not be used there
@@ -91,7 +95,7 @@ export class View {
 		// the rules of the page for images must not move it away from under the areas
 		image.style.cssText = 'display: block; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; padding: 0';
 		this.overlay.setAttribute('viewBox', `0 0 ${width} ${height}`);
-		this.#box.replaceChildren(image, this.overlay);
+		this.#box.replaceChildren(image, this.overlay, this.#status);
 	}
 
 	/** @param {number} zoom */
@@ -121,10 +125,22 @@ export class View {
 	/** Its label, and its name for screen readers, which has to contain the label. @param {Area} area @param {AreaNodes} nodes */
 	#describe(area, { group, label }) {
 		const text = this.#getLabel(area), { alt, href } = area.attributes, name = alt || href || `Area ${area.id}`;
-		const [left, top, right, bottom] = shapes[/** @type {import('./shapes.js').ShapeName} */ (area.shape)].bounds(area.coords);
 		label.textContent = text;
 		group.setAttribute('aria-label', `${!text || ` ${name} `.includes(` ${text} `) ? name : `${text} ${name}`
-		}, ${area.shape}, left ${left}, top ${top}, width ${right - left}, height ${bottom - top}`);
+		}, ${area.shape}, ${this.#place(area)}`);
+	}
+
+	/** In words. @param {Area} area */
+	#place({ shape, coords }) {
+		const [left, top, right, bottom] = shapes[/** @type {import('./shapes.js').ShapeName} */ (shape)].bounds(coords);
+		return `left ${left}, top ${top}, width ${right - left}, height ${bottom - top}`;
+	}
+
+	/** Has screen readers read out where an area is now; they do not notice that its name has changed. @param {Area} area */
+	announce(area) {
+		const text = this.#place(area);
+		// only a change is read out, so the same text needs a difference that cannot be heard
+		this.#status.textContent = this.#status.textContent === text ? `${text}\u00a0` : text;
 	}
 
 	/** Writes all labels again. @param {Area[]} areas */
