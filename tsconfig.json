@@ -2,7 +2,7 @@
 	"compilerOptions": {
 		"allowJs": true,
 		"checkJs": true,
-		"strict": false,
+		"strict": true,
 		"target": "es2022",
 		"module": "nodenext",
 		"lib": ["es2022", "dom", "dom.iterable"],
@@ -13,5 +13,5 @@
 		"emitDeclarationOnly": true,
 		"stripInternal": true
 	},
-	"include": ["src/index.js", "src/lang", "src/globals.d.ts"]
+	"include": ["src"]
 }

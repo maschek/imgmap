@@ -68,7 +68,7 @@ export class ImgmapEditorElement extends Base {
 	/** While something is set from outside, which is no `change`. */
 	#quiet = false;
 
-	/** The editor of `@maschek/imgmap/core`, for everything else. Null until the element is in the page. */
+	/** The editor of `@maschek/imgmap`, for everything else. Null until the element is in the page. */
 	get editor() { return this.#panel?.editor ?? null; }
 
 	/** @internal */

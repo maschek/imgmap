@@ -125,7 +125,7 @@ async function openLarge() {
 
 if (new URLSearchParams(location.search).has('large')) { await openLarge(); }
 else {
-	await open('../examples/example_files/sample1.jpg');
+	await open('./sample1.jpg');
 	editor.setMapHTML(SAMPLE);
 }
 editor.clearHistory();

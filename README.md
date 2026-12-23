@@ -7,7 +7,7 @@ See the online editor at: http://www.maschek.hu/imagemap/
 With the imagemap editor you can easily draw ALL the standard image map shapes (rectangle, circle, polygon),
 and you can have full control over the generated HTML code as well.
 
-The editor uses the canvas HTML element to draw the shapes on a given image.
+The editor draws the shapes in an SVG over a given image.
 It is tested automatically in current versions of Chromium, Firefox and WebKit (the engine of Safari).
 Browsers older than Chrome and Edge 111, Firefox 114 or Safari 16.4 are not supported; use version 2.x for those.
 
@@ -23,8 +23,8 @@ Main features of the image map editor
 While you might have came across other in-browser editors that support rectangles or polygons in some way, imgmap supports ALL of the standard map shapes such as rectangles, circles and polygons.
 Note: The default shape can not be drawn, but it is kept when a map that has it is loaded and saved.
 
-**Canvas based graphical engine**
-The drawing engine is based on the canvas element, which is native part of all modern web browsers.
+**SVG based graphical engine**
+The areas are drawn in one SVG, so they are sharp at every zoom.
 
 **Independent of javascript libraries**
 Imgmap doesn't depend on any of the popular javascript libraries like jQuery, Prototype, etc. You can simply drop it into your project without any collision with other libraries.
@@ -40,13 +40,13 @@ Easy to use API to set the imagemap from an existing HTML source, or to get the 
 The source is checked with ESLint, and an automated test suite runs in real browsers on every change.
 
 **Multilanguage user interface**
-Imgmap supports by default a number of languages, but you can easy extend it with new ones.
+The editor is in English and German so far, and you can easily extend it with new languages.
 
 **Wide browser compatibility**
 Imgmap works in current versions of Chrome, Edge, Firefox and Safari, as well as other browsers based on the same engines.
 
-**Plugins for older WYSIWYG editors**
-Imgmap is shipped with plugins for TinyMCE 2.x and 3.x, FCKeditor and Xinha. Current versions of TinyMCE and CKEditor are not supported.
+**Plugins for WYSIWYG editors**
+Version 3 has none yet. Those for TinyMCE 2.x and 3.x, FCKeditor and Xinha are only in 2.x.
 
 # Files/Download
 You can download the latest release on the project's github page:
@@ -56,33 +56,12 @@ https://github.com/maschek/imgmap/releases/latest
 **Version 3 is in development; try the alpha with `npm install @maschek/imgmap@next`.** For production use the latest 2.x release from the link above;
 it is maintained on the `2.x` branch.
 
-```
-npm install @maschek/imgmap
-```
-
-```js
-import { imgmap } from '@maschek/imgmap';
-import de from '@maschek/imgmap/lang/de'; // optional, English is built in
-
-const editor = new imgmap({ pic_container: 'pic', strings: de });
-editor.loadImage('photo.jpg');
-editor.addNewArea();
-// draw with the mouse, then
-editor.getMapHTML();
-```
-
+There are two ways to use it: the tag `<imgmap-editor>` is a complete editor, and the core is for your own user interface.
 Types are included. The package is an ES module; `require()` works from Node 20.19 and 22.12 on.
-Without a bundler, load the script build, which defines the global `imgmap`:
-
-```html
-<script src="https://cdn.jsdelivr.net/npm/@maschek/imgmap@3"></script>
-```
-
-## The new core (experimental)
-Version 3 gets a new core, which can already be tried. Its API may still change.
+The API may still change until 3.0. It is not that of 2.x, and neither of the two is in 3.0.0-alpha.1 yet: until the next version, build them from the sources.
 
 ### The editor as a tag
-The new user interface is one tag. It is not in 3.0.0-alpha.1 yet; until the next alpha, build it from the sources. It is a field of a form like `<textarea>`: the form sends the markup of the map.
+It is a field of a form like `<textarea>`: the form sends the markup of the map.
 
 ```html
 <script src="https://cdn.jsdelivr.net/npm/@maschek/imgmap@next/dist/script/imgmap-editor.js" defer></script>
@@ -128,7 +107,7 @@ Call `preventDefault()` for the event `error` if the page itself says that the i
 For your own user interface:
 
 ```js
-import { ImageMapEditor } from '@maschek/imgmap/core';
+import { ImageMapEditor } from '@maschek/imgmap';
 
 const editor = new ImageMapEditor(document.querySelector('#pic'));
 await editor.loadImage('photo.jpg');
@@ -138,6 +117,13 @@ editor.tool = 'poly'; // rect, circle, poly or select
 editor.addEventListener('update', () => { undoButton.disabled = !editor.canUndo; }); // render your interface
 editor.addEventListener('change', () => save(editor.getMapHTML())); // a change is complete
 undoButton.onclick = () => editor.undo();
+```
+
+Without a bundler, load the script build, which defines the global `imgmap`:
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/@maschek/imgmap@next"></script>
+<script>const editor = new imgmap.ImageMapEditor(document.querySelector('#pic'));</script>
 ```
 
 An image that is already on the page can be used as well, with its map. Neither is changed:
@@ -183,16 +169,16 @@ npm install
 npm run build           # src/ -> dist/ (ES modules, types, script build)
 npm run lint
 npm test                # browser tests; run `npx playwright install` once
-npm run test:unit       # tests of the new core that need no browser
-npm run test:core       # types, unit and browser tests of the new core only
+npm run test:unit       # tests of the core that need no browser
+npm run test:core       # types, unit and browser tests of the core only
 npm run test:ui         # the same for <imgmap-editor>
-npm run demo            # serves a demo of the new core from src/, needs no build
+npm run demo            # serves a demo from src/, needs no build
 npm run website         # serves the website, see website/README.md
 npm run check:package   # publint and arethetypeswrong
 npm run test:consumers  # installs the packed package and uses it in several ways
 ```
 
-The examples and the tests use the files in `dist/`, so build first, also after changing something in `src/`.
+The demo and the browser tests use the files in `src/`, so they need no build.
 Known bugs are marked with `test.fail()`: such a test starts failing once the bug is fixed, and the mark can go.
 
 To release: `npm version <version> && git push --follow-tags`, then approve the staged

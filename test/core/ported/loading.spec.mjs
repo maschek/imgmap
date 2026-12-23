@@ -10,7 +10,7 @@ test('cache_busting: false loads the url as it is', async ({ editor, page }) => 
 
 test('loadImage drops the size forced on the previous image', async ({ editor, page }) => {
 	await editor.call('loadImage', IMAGE, { width: 350, height: 198 });
-	await editor.call('loadImage', '/examples/example_files/sample2.jpg');
+	await editor.call('loadImage', '/demo/sample2.jpg');
 	await expect(page.locator('.imgmap img')).toHaveCSS('width', '380px');
 	await expect(page.locator('.imgmap img')).toHaveCSS('height', '562px');
 });

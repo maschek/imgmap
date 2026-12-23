@@ -47,7 +47,7 @@ jobs:
       - run: npm run test:unit
       - run: npm run check:package
       - run: npx playwright install --with-deps chromium
-      - run: npm test -- --project=chromium --project=esm
+      - run: npm test -- --project=chromium
       - run: npm run test:consumers
       - run: npm run package
       - run: npm pack

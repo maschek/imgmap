@@ -1,12 +1,14 @@
 /**
- *	Fixtures for the tests of the new core. The Editor class offers the same actions as the one
- *	for the 2.x library, so that its specs could be ported with their assertions intact.
+ *	Fixtures for the tests of the core. The specs in ported/ come from 2.x; those tagged @changed
+ *	expect something else than they did there.
  */
-import { test as base, expect, Editor as OldEditor, IMAGE, ORIGIN } from '../helpers.mjs';
+import { test as base, expect, IMAGE, ORIGIN } from '../helpers.mjs';
 
 export { expect, IMAGE, ORIGIN };
 
-export class Editor extends OldEditor {
+export class Editor {
+	constructor(page) { this.page = page; }
+
 	async openPage() {
 		await this.page.goto(`${ORIGIN}/test/fixtures/core.html`);
 		await this.page.waitForFunction(() => window.ImageMapEditor);
@@ -43,6 +45,28 @@ export class Editor extends OldEditor {
 		});
 	}
 
+	async coords() { return (await this.areas()).map((a) => a.coords); }
+
+	/** Calls a method of the editor. Arguments must be serializable. */
+	call(method, ...args) {
+		return this.page.evaluate(([m, a]) => window.editor[m](...a), [method, args]);
+	}
+
+	get(property) { return this.page.evaluate((p) => window.editor[p], property); }
+
+	set(property, value) {
+		return this.page.evaluate(([p, v]) => { window.editor[p] = v; }, [property, value]);
+	}
+
+	setMap(areas) { return this.call('setMapHTML', `<map name="m" id="m">${areas}</map>`); }
+
+	async events(name) {
+		const all = await this.page.evaluate(() => window.events);
+		return all.filter((e) => e.name === name).map((e) => e.arg);
+	}
+
+	clearEvents() { return this.page.evaluate(() => { window.events = []; }); }
+
 	zoom(scale) { return this.page.evaluate((s) => { window.editor.zoom = s; }, scale); }
 
 	isDrawing() { return this.page.evaluate(() => document.querySelector('.imgmap-busy') !== null); }
@@ -51,6 +75,21 @@ export class Editor extends OldEditor {
 	async move(x, y) {
 		const box = await this.page.locator('.imgmap img').boundingBox();
 		await this.page.mouse.move(box.x + x, box.y + y);
+	}
+
+	async click(x, y) {
+		await this.move(x, y);
+		await this.page.mouse.down();
+		await this.page.mouse.up();
+	}
+
+	/** Presses at one point and releases at another, with a small move first, as a hand does. */
+	async drag([x1, y1], [x2, y2]) {
+		await this.move(x1, y1);
+		await this.page.mouse.down();
+		await this.move(x1 + 1, y1);
+		await this.move(x2, y2);
+		await this.page.mouse.up();
 	}
 
 	/** Like editor.click() twice, but such that the browser reports a double click. */
