@@ -10,7 +10,8 @@ import { shapes } from './shapes.js';
 // :where() has no specificity, so any rule of the page for these classes wins.
 // No `opacity`: it makes WebKit repaint for up to 700 ms with many areas.
 const CSS = `
-:where(.imgmap-overlay) { cursor: crosshair; outline: none; user-select: none; -webkit-user-select: none; }
+:where(.imgmap-overlay) { cursor: crosshair; outline: none; user-select: none; -webkit-user-select: none;
+	-webkit-tap-highlight-color: transparent; }
 :where(.imgmap-overlay:focus-visible) { outline: 3px solid #05c; }
 :where(.imgmap-area) { fill: #fff; fill-opacity: .5; stroke: #d00; stroke-width: 1.5px; outline: none; }
 :where(.imgmap-area > *) { vector-effect: non-scaling-stroke; }

@@ -347,11 +347,28 @@ test.describe('keyboard', () => {
 		expect(await editor.get('selected')).toMatchObject({ id: 1 });
 		for (const key of ['ArrowLeft', 'Shift+ArrowRight', 'Shift+ArrowRight']) { await page.keyboard.press(key); }
 		await page.keyboard.press('Tab');
-		// the last corner first, then Enter goes on to the first one
-		for (const key of ['Shift+ArrowDown', 'Enter', 'Shift+ArrowLeft', 'Enter', 'Shift+ArrowUp']) { await page.keyboard.press(key); }
+		// the last corner first; Enter is done with it, and the next one goes on to the first corner
+		for (const key of ['Shift+ArrowDown', 'Enter', 'Enter', 'Shift+ArrowLeft', 'Enter', 'Enter', 'Shift+ArrowUp']) { await page.keyboard.press(key); }
 		expect(await editor.coords()).toEqual(['102,101,203,180', '401,150,52', '99,100,200,99,150,181']);
 		expect(await editor.events('select')).toEqual([0, 1, 2]);
 	});
+
+	for (const key of ['Enter', 'Escape']) {
+		test(`${key} ends resizing`, async ({ editor, page }) => {
+			const handle = () => page.evaluate(() => document.querySelector('.imgmap-handle').getAttribute('d'));
+			await editor.setMap(POLY);
+			await page.keyboard.press('Tab');// the image
+			await page.keyboard.press('Tab');
+			await page.keyboard.press('Enter');
+			await page.keyboard.press('Shift+ArrowLeft');
+			expect(await handle()).not.toBe('');
+			await page.keyboard.press(key);
+			expect(await handle()).toBe('');
+			// no corner is chosen any more, so this removes the area
+			await page.keyboard.press('Backspace');
+			expect(await editor.areas()).toEqual([]);
+		});
+	}
 
 	test('a key that is held moves faster', async ({ editor, page }) => {
 		await editor.setMap(RECT);

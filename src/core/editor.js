@@ -120,12 +120,17 @@ export class ImageMapEditor extends EventTarget {
 
 	/**
 	 *	What is drawn next. With a shape, areas can be drawn on top of others, and only the selected
-	 *	one can be changed. With `select` all can be changed and nothing is drawn.
+	 *	one can be changed. With `select` all can be changed and nothing is drawn. Choosing another
+	 *	one completes a polygon being drawn if it has three corners, and gives up any other drawing.
 	 */
 	get tool() { return this.#tool; }
 
 	set tool(tool) {
 		if (tool !== 'select' && !Object.hasOwn(shapes, tool)) { throw new RangeError(`Invalid tool: ${tool}`); }
+		if (tool !== this.#tool && this.drawing) {
+			if (this.drawing.shape === 'poly') { this.finish(); }
+			this.cancel();
+		}
 		this.#tool = tool;
 		this.emit('update');
 	}
@@ -186,6 +191,8 @@ export class ImageMapEditor extends EventTarget {
 		this.#endGesture();
 		if (!this.#areas.delete(id)) { return; }
 		this.#view.remove(id);
+		// count from the beginning again, like clear(); undo makes sure that ids stay unique
+		if (!this.#areas.size) { this.#nextId = 0; }
 		if (id === this.#selectedId) { this.select(null); }
 		this.#changed(options);
 	}
