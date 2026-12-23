@@ -12,7 +12,8 @@ Version 3.0 (unreleased)
     * With the `select` tool any area can be changed; with a shape only the selected one, so that others can be drawn on top.
     * Corners of polygons can be added and removed.
     * Attributes and valid coordinates are written as they were read; nothing is added.
-    * No drawing of bezier areas and no highlighter mode. Not there yet: importing bezier areas, conversion between shapes, translations and preview.
+    * `loadImage()` also takes an image element of the page, which stays as it is. This replaces `useImage()`.
+    * No bezier areas, no highlighter mode and no conversion between shapes. Not there yet: translations and preview.
   * Removed excanvas. The script build needs Chrome/Edge 111, Firefox 114 or Safari 16.4. Build number and date are gone, `version` is what identifies a build.
 
 Version 2.3.2 (unreleased)

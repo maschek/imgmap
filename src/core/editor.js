@@ -82,13 +82,26 @@ export class ImageMapEditor extends EventTarget {
 	/**
 	 *	Shows an image and removes all areas, once it has arrived. If it cannot be loaded, everything
 	 *	stays as it was. Rejects with an `AbortError` if another image is loaded in the meantime.
-	 *	@param {string} src
+	 *	@param {string | HTMLImageElement} source  An image of the page, also of another frame, is only
+	 *	read, not moved or changed. It counts in the size in which it is shown, like for browsers.
 	 *	@param {{ width?: number, height?: number }} [size]  If the page shows it in another size than its own.
 	 */
-	async loadImage(src, { width = 0, height = 0 } = {}) {
+	async loadImage(source, { width = 0, height = 0 } = {}) {
 		this.#loading.abort();
 		this.#loading = new AbortController();
 		const { signal } = this.#loading, image = new Image();
+		if (typeof source !== 'string') {
+			// a lazy image that is not in view may never arrive, so only its attributes are known
+			const isWaiting = source.loading === 'lazy' && !source.complete;
+			// others show their size once they have arrived; if one fails, so does the copy
+			if (!isWaiting) { await source.decode().catch(() => {}); }
+			signal.throwIfAborted();
+			if (!width && !height) {
+				[width, height] = isWaiting ? ['width', 'height'].map((name) => Number(source.getAttribute(name)) || 0) : [source.width, source.height];
+			}
+			image.referrerPolicy = source.referrerPolicy;
+		}
+		const src = typeof source === 'string' ? source : source.currentSrc || source.src;
 		image.src = src;
 		const failure = await image.decode().catch((error) => error);
 		signal.throwIfAborted();
