@@ -1,7 +1,7 @@
 /* The page around the editor. Nothing here is needed to use the editor elsewhere. */
-:root { color-scheme: light; --ink: #1b1d21; --paper: #fcfcfd; --line: #d3d7dd; --edge: #868d98; --muted: #59606a; --warn: #8a4b00; --hover: #eceef1; --mark: #bd006e; --mark-soft: #fbe5f1; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { color-scheme: dark; --ink: #eceef1; --paper: #1c1e22; --line: #363a41; --edge: #7b8391; --muted: #a5acb7; --warn: #f0b35c; --hover: #2c3036; --mark: #ff86c3; --mark-soft: #46182f; } }
-:root[data-theme=dark] { color-scheme: dark; --ink: #eceef1; --paper: #1c1e22; --line: #363a41; --edge: #7b8391; --muted: #a5acb7; --warn: #f0b35c; --hover: #2c3036; --mark: #ff86c3; --mark-soft: #46182f; }
+:root { color-scheme: light; --ink: #1b1d21; --paper: #fcfcfd; --line: #d3d7dd; --edge: #868d98; --muted: #59606a; --warn: #8a4b00; --hover: #eceef1; --mark: #0b57d0; --mark-soft: #e2ecfd; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { color-scheme: dark; --ink: #eceef1; --paper: #1c1e22; --line: #363a41; --edge: #7b8391; --muted: #a5acb7; --warn: #f0b35c; --hover: #2c3036; --mark: #8ab8ff; --mark-soft: #1a3158; } }
+:root[data-theme=dark] { color-scheme: dark; --ink: #eceef1; --paper: #1c1e22; --line: #363a41; --edge: #7b8391; --muted: #a5acb7; --warn: #f0b35c; --hover: #2c3036; --mark: #8ab8ff; --mark-soft: #1a3158; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; color: var(--ink); background: var(--paper); font: 16px/1.55 system-ui, sans-serif; }
@@ -23,6 +23,17 @@ button.icon { padding: 0; border: 0; }
 .icon:hover, [open] > .icon, .themes label:hover { background: var(--hover); }
 .icon svg, .themes svg { inline-size: 20px; block-size: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .themes .half { fill: currentColor; }
+/* the cog turns when it opens, and back; the others move a little too */
+.icon svg, .themes svg { transition: rotate .5s cubic-bezier(.3, 1.4, .5, 1), scale .12s; }
+.icon:active svg { scale: .86; }
+[open] > #theme svg { rotate: 135deg; }
+#light :checked + svg { rotate: 90deg; }
+#dark :checked + svg { rotate: -20deg; }
+#auto :checked + svg { rotate: 180deg; }
+[open] > .themes { animation: open .18s; }
+@keyframes open { from { opacity: 0; translate: 0 -6px; } }
+@media (hover: hover) { #close:hover svg { rotate: 90deg; } #show-help:hover svg { rotate: 14deg; } #theme:hover svg { rotate: 45deg; } [open] > #theme:hover svg { rotate: 135deg; } .pill:hover svg { rotate: -10deg; } }
+.pill svg { transition: rotate .3s cubic-bezier(.3, 1.8, .5, 1); }
 #settings { position: relative; }
 .themes { position: absolute; z-index: 1; inset: calc(100% + 6px) 0 auto auto; display: flex; gap: 2px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); box-shadow: 0 4px 16px #0003; }
 .themes label { position: relative; display: grid; place-items: center; inline-size: 40px; block-size: 40px; border-radius: 6px; }
@@ -32,11 +43,18 @@ button.icon { padding: 0; border: 0; }
 
 imgmap-editor { block-size: clamp(420px, 62dvh, 720px); border-block-end: 1px solid var(--line); }
 imgmap-editor:not(:defined) { display: grid; place-items: center; }
-#example { min-block-size: 38px; }
-#address { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
-#address input { inline-size: 240px; min-inline-size: 0; padding: 5px 8px; border: 1px solid var(--edge); border-radius: 6px; background: var(--paper); }
+/* what is in the slot follows the text of the editor: in the middle, or beside the picture */
+#example { display: inline-flex; align-items: center; gap: 10px; min-block-size: 44px; padding: 4px 14px 4px 6px; background: var(--paper); transition: translate .15s, box-shadow .15s; }
+#example::before { content: ""; inline-size: 52px; block-size: 33px; border-radius: 4px; background: url(floor-plan.svg) center / cover; }
+#example:hover { translate: 0 -1px; box-shadow: 0 5px 14px #0002; }
+#example:active { translate: none; box-shadow: none; }
+#address { flex-basis: 100%; }
+#address > * { vertical-align: middle; }
+#url-label { margin-inline-end: 4px; }
+#address button { background: var(--paper); }
+#address input { inline-size: 220px; min-inline-size: 0; margin-inline-end: 4px; padding: 5px 8px; border: 1px solid var(--edge); border-radius: 6px; background: var(--paper); }
 #address [aria-invalid=true] { border-color: var(--warn); }
-#problem { flex-basis: 100%; margin: 0; color: var(--warn); }
+#problem { margin: 8px 0 0; color: var(--warn); }
 
 kbd { display: inline-block; min-inline-size: 1.7em; padding: 0 5px; border: 1px solid var(--line); border-block-end-width: 2px; border-radius: 4px; font: 600 .82em/1.6 system-ui, sans-serif; text-align: center; background: var(--hover); }
 code { font-size: .9em; }
@@ -65,6 +83,11 @@ footer p { margin: 4px 0; }
 /* the size stays, whatever the topic */
 dialog { inline-size: min(920px, 100vw - 24px); max-inline-size: none; block-size: min(680px, 100dvh - 24px); max-block-size: none; padding: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; color: var(--ink); background: var(--paper); }
 dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+dialog { opacity: 0; translate: 0 8px; transition: opacity .18s, translate .18s, display .18s allow-discrete, overlay .18s allow-discrete; }
+dialog[open] { opacity: 1; translate: none; }
+dialog:not([open]) #close svg { rotate: 270deg; }
+@starting-style { dialog[open] { opacity: 0; translate: 0 12px; } }
+@media (prefers-reduced-motion: reduce) { *, ::before { animation: none !important; transition: none !important; } }
 dialog form { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px 8px 24px; border-block-end: 1px solid var(--line); }
 .help { display: grid; grid-template-columns: 200px minmax(0, 1fr); min-block-size: 0; }
 #topics { display: flex; flex-direction: column; padding: 12px 0; overflow: auto; border-inline-end: 1px solid var(--line); font-size: 14px; }
@@ -97,13 +120,13 @@ dd { margin: 0; }
 	h1 img { inline-size: 24px; block-size: 24px; }
 	.icons { gap: 0; }
 	.icon { inline-size: clamp(30px, 9.4vw, 44px); block-size: 44px; }
-	#url-label { flex-basis: 100%; }
+	#url-label { display: block; margin: 0 0 6px; }
 	.help { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
 	#topics { flex-direction: row; gap: 4px; padding: 8px 12px; border-inline-end: 0; border-block-end: 1px solid var(--line); }
 	#topics a { padding: 8px 12px; border-radius: 6px; }
 	#pages { padding: 0 20px; }
 	dialog form { padding-inline-start: 20px; }
-	#address input { flex: 1; font-size: 16px; }
+	#address input { inline-size: min(220px, 100% - 90px); font-size: 16px; }
 }
 @media (pointer: coarse) {
 	#example, #address :is(button, input) { min-block-size: 44px; }
