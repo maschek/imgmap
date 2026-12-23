@@ -6,16 +6,21 @@ import { formats } from '../../src/core/formats.js';
 const picture = { src: 'a/my%20photo.jpg?x=1', alt: 'A "b"', width: 100, height: 50, naturalWidth: 100, naturalHeight: 50 };
 const area = (shape, coords, attributes = {}) => ({ shape, coords, attributes });
 const map = (...areas) => ({ name: 'm', attributes: {}, areas });
-const wiki = (areas, changes) => formats.wiki(map(...areas), { ...picture, ...changes }).split('\n').slice(2, -2);
-const svg = (...areas) => formats.svg(map(...areas), picture).split('\n').slice(3, -3).map((line) => line.trim());
+const wiki = (areas, changes) => formats.wiki(map(...areas), { ...picture, ...changes }).split('\n').slice(2, -3);
+const svg = (...areas) => formats.svg(map(...areas), picture).split('\n').slice(4, -3).map((line) => line.trim());
 
 test('html', () => {
 	assert.equal(formats.html(map(area('rect', [1, 2, 3, 4], { href: '/a', alt: '><area' })), picture),
-		`<img src="a/my%20photo.jpg?x=1" alt="A &quot;b&quot;" width="100" height="50" usemap="#m">
+		`<!-- Created with Image Map Editor (https://www.maschek.hu/imagemap/) -->
+<img src="a/my%20photo.jpg?x=1" alt="A &quot;b&quot;" width="100" height="50" usemap="#m">
 <map name="m">
   <area shape="rect" coords="1,2,3,4" href="/a" alt="&gt;&lt;area">
 </map>
 `);
+});
+
+test('all formats say once where the code comes from', () => {
+	for (const format of Object.values(formats)) { assert.equal(format(map(area('rect', [1, 2, 3, 4], { href: 'A' })), picture).split('https://www.maschek.hu/imagemap/').length, 2); }
 });
 
 test('responsive: the name cannot end the script', () => {
@@ -55,6 +60,7 @@ rect 1 2 3 4 [[Main Page|Home]]
 circle 9 8 7 [[Help:Contents]]
 poly 1 2 3 4 5 6 [https://example.com/a%20b%5B1%5D x y z]
 default [[Rest]]
+# Created with Image Map Editor (https://www.maschek.hu/imagemap/)
 </imagemap>
 `);
 });

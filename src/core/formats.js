@@ -18,6 +18,9 @@ import { shapes } from './shapes.js';
  */
 /** @typedef {'html' | 'responsive' | 'svg' | 'wiki'} Format */
 
+/** Where the code comes from, as a comment that nobody sees on the page. */
+const CREDIT = 'Created with Image Map Editor (https://www.maschek.hu/imagemap/)', COMMENT = `<!-- ${CREDIT} -->\n`;
+
 /** @param {AreaData} area @returns {area is AreaData & { shape: ShapeName }} */
 const isDrawn = (area) => area.shape !== 'default' && area.coords.length > 0;
 
@@ -29,10 +32,10 @@ const img = ({ src, alt, width, height }, attributes) =>
 const formatLines = (map) => formatMap(map).replaceAll('><area', '>\n  <area').replace('></map>', '>\n</map>');
 
 /** @param {ImageMap} map @param {Picture} picture */
-const html = (map, picture) => `${img(picture, { usemap: `#${map.name}` })}\n${formatLines(map)}\n`;
+const html = (map, picture) => `${COMMENT}${img(picture, { usemap: `#${map.name}` })}\n${formatLines(map)}\n`;
 
 /** A map whose image may shrink with the page, with a script that fits the areas to it. @param {ImageMap} map @param {Picture} picture */
-const responsive = (map, picture) => `${img(picture, { usemap: `#${map.name}`, style: 'max-width: 100%; height: auto' })}
+const responsive = (map, picture) => `${COMMENT}${img(picture, { usemap: `#${map.name}`, style: 'max-width: 100%; height: auto' })}
 ${formatLines(map)}
 <script>
 // Fits the areas to the size of the image on the page
@@ -76,7 +79,7 @@ function svg({ areas }, picture) {
 	const { width, height } = picture, drawn = areas.filter(isDrawn), rest = areas.find(({ shape }) => shape === 'default');
 	// in an SVG the last one is on top; if that makes no difference, keep the order for the Tab key
 	const links = [...(rest ? [rest] : []), ...(hasOverlaps(drawn) ? drawn.reverse() : drawn)];
-	return `<div style="position: relative; max-width: ${width}px">
+	return `${COMMENT}<div style="position: relative; max-width: ${width}px">
   ${img(picture, { style: 'display: block; width: 100%; height: auto' })}
   <svg viewBox="0 0 ${width} ${height}" fill="transparent" style="position: absolute; inset: 0; width: 100%; height: 100%">
 ${links.map((area) => `${svgLink(area, picture)}\n`).join('')}  </svg>
@@ -134,7 +137,8 @@ function wiki({ areas }, picture) {
 	if (rest) { lines.push(['default', wikiLink(rest.attributes.href, rest.attributes.alt)]); }
 	return `<imagemap>
 File:${wikiText(fileName(picture.src))}${alt && `|alt=${alt}`}
-${lines.filter(([, link]) => link).map((line) => `${line.join(' ')}\n`).join('')}</imagemap>
+${lines.filter(([, link]) => link).map((line) => `${line.join(' ')}\n`).join('')}# ${CREDIT}
+</imagemap>
 `;
 }
 

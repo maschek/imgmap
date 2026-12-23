@@ -70,7 +70,7 @@ test('a map can be pasted before its image is there', async ({ ui, page }) => {
 	expect(await ui.get('alt')).toBe('Tools');
 	expect(await ui.get('value')).toContain('name="m"');
 	await expect(status).toBeEmpty();
-	await expect(code).toHaveValue(/^<img src="\/pics\/tools\.jpg"/);
+	await expect(code).toHaveValue(/^<!-- .+ -->\n<img src="\/pics\/tools\.jpg"/);
 	await expect(ui.button('Undo')).toBeDisabled();
 	await expect(ui.host.getByRole('radio', { name: 'Select' })).toBeChecked();
 });
@@ -279,7 +279,7 @@ test('imports the map of a page from a file, also with an image', async ({ ui, p
 	await (await chooser).setFiles(pageWithMap);
 	await expect(ui.host.locator('.imgmap-area')).toHaveCount(2);
 	expect(await ui.coords()).toEqual(['40,40,320,260', '800,180,100']);
-	await expect(ui.host.locator('.code')).toHaveValue(/^<img src="\/pics\/tools\.jpg"/);
+	await expect(ui.host.locator('.code')).toHaveValue(/^<!-- .+ -->\n<img src="\/pics\/tools\.jpg"/);
 	await ui.button('Undo').click();
 	await expect(ui.host.locator('.imgmap-area')).toHaveCount(0);
 });

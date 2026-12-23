@@ -162,6 +162,8 @@ editor.getCode('html');
 | `svg` | Links in an SVG over the image: shrinks with the page without a script |
 | `wiki` | For the ImageMap extension of MediaWiki |
 
+A comment in the code says that it was created with this editor. It is not visible on the page.
+
 With `editor.preview = true` people can try the areas in the same place. Links are not opened; the page is told instead:
 
 ```js

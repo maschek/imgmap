@@ -13,7 +13,7 @@ Version 3.0 (unreleased)
     * Corners of polygons can be added and removed.
     * Attributes and valid coordinates are written as they were read; nothing is added.
     * `loadImage()` also takes an image element of the page, which stays as it is. This replaces `useImage()`.
-    * `getCode()` returns the code with the image: as HTML, as HTML with a script that fits the areas to an image that shrinks with the page, as links in an SVG, or for MediaWiki. CSS and ASP.NET output will not come.
+    * `getCode()` returns the code with the image: as HTML, as HTML with a script that fits the areas to an image that shrinks with the page, as links in an SVG, or for MediaWiki. CSS and ASP.NET output will not come. As in 2.x, a comment in the code names the editor; `getMapHTML()` and the value of the tag are without it.
     * `preview` shows how the areas behave in the page. Links are not opened, but reported by the event `follow`, so nothing in a map of somebody else can run.
     * Texts can be translated with the option `strings`.
     * `loadImage()` with `keep` leaves the areas, eg. for a new version of the image. `picture` and `updatePicture()` hold its address and description.

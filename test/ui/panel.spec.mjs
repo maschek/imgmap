@@ -174,7 +174,7 @@ test('the code in all formats, with what is said about the image', async ({ ui }
 	await ui.field('Address in the HTML').fill('tools.jpg');
 	await ui.host.getByRole('tab', { name: 'HTML' }).click();
 	const code = ui.field('HTML').and(ui.host.locator('textarea'));
-	await expect(code).toHaveValue(/^<img src="tools\.jpg" alt="Tools" width="700" height="396" usemap="#m">\n<map name="m">\n {2}<area/);
+	await expect(code).toHaveValue(/^<!-- .+ -->\n<img src="tools\.jpg" alt="Tools" width="700" height="396" usemap="#m">\n<map name="m">\n {2}<area/);
 	for (const [format, text] of [['responsive', 'ResizeObserver'], ['svg', '<svg viewBox'], ['wiki', 'File:tools.jpg|alt=Tools']]) {
 		await ui.field('Format').selectOption(format);
 		expect(await code.inputValue()).toContain(text);
@@ -191,7 +191,7 @@ test('editing the code is one step; text without a map changes nothing', async (
 	await code.blur();
 	// the areas are those of an image of half the width
 	expect(await ui.get('value')).toBe('<map name="n"><area shape="rect" coords="20,20,160,130" href="/half" data-x="1"></map>');
-	await expect(code).toHaveValue(/^<img src="small\.jpg" alt="Small" width="700"/);
+	await expect(code).toHaveValue(/^<!-- .+ -->\n<img src="small\.jpg" alt="Small" width="700"/);
 	await ui.button('Undo').click();
 	await expect(code).toHaveValue(before);
 	await expect(ui.button('Undo')).toBeDisabled();

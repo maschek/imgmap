@@ -4,7 +4,7 @@ import { expect, IMAGE, test } from './helpers.mjs';
 test('address and description are written, and undone with the map', async ({ page, editor }) => {
 	await editor.clearEvents();
 	expect(await page.evaluate(() => {
-		const { editor } = window, img = () => /^<img src="([^"]*)" alt="([^"]*)"/.exec(editor.getCode('html')).slice(1);
+		const { editor } = window, img = () => /^<img src="([^"]*)" alt="([^"]*)"/m.exec(editor.getCode('html')).slice(1);
 		const seen = [img()];
 		editor.updatePicture({ alt: 'T' }, { commit: false });
 		editor.updatePicture({ alt: 'Tools' });
