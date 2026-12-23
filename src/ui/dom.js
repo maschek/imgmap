@@ -2,6 +2,7 @@
 
 /** Paths on a grid of 20 by 20. */
 const ICONS = {
+	open: 'M3 15.5v-11h5l1.5 2H17v9zM10 13.5V9M8 11l2-2 2 2',
 	select: 'M5 3.5l10.5 6.2-4.7 1.2-2.3 4.4z',
 	rect: 'M4 5h12v10H4z',
 	circle: 'M10 3.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13z',

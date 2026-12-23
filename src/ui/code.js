@@ -5,6 +5,15 @@ import { field, fill, h, setValue } from './dom.js';
 /** @typedef {import('../core/index.js').ImageMapEditor} ImageMapEditor */
 /** @typedef {Parameters<ImageMapEditor['getCode']>[0]} Format */
 
+/** Areas for the image in another size. @param {NonNullable<ReturnType<typeof parseMap>>['areas']} areas @param {number} factor */
+const scale = (areas, factor) => factor === 1 ? areas : areas.map((area) => ({ ...area, coords: area.coords.map((v) => Math.round(v * factor)) }));
+
+/** The same for all of the map. @param {ImageMapEditor} editor @param {number} factor */
+export function scaleMap(editor, factor) {
+	const map = parseMap(editor.getMapHTML());
+	if (map && factor !== 1) { editor.setMapHTML(formatMap({ ...map, areas: scale(map.areas, factor) })); }
+}
+
 /**
  *	Reads a map, and what is said about its image if that is there as well. One step of undo.
  *	@param {ImageMapEditor} editor @param {string} html
@@ -19,8 +28,7 @@ function readCode(editor, html) {
 		const [src, alt] = ['src', 'alt'].map((name) => image.getAttribute(name) ?? undefined);
 		editor.updatePicture({ ...(src === undefined ? {} : { src }), ...(alt === undefined ? {} : { alt }) }, { commit: false });
 		// the areas refer to the size that is written there
-		const factor = imageSize.width / (Number(image.getAttribute('width')) || imageSize.width);
-		if (factor !== 1) { map.areas = map.areas.map((area) => ({ ...area, coords: area.coords.map((v) => Math.round(v * factor)) })); }
+		map.areas = scale(map.areas, imageSize.width / (Number(image.getAttribute('width')) || imageSize.width));
 	}
 	return editor.setMapHTML(formatMap(map));
 }

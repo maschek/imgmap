@@ -87,6 +87,12 @@ button, select, input[type=radio] { cursor: pointer; }
 .percent { min-inline-size: 56px; font-variant-numeric: tabular-nums; }
 .message { position: absolute; inset: 10px 10px auto; margin-inline: auto; inline-size: fit-content; padding: 8px 12px; border-radius: 6px; background: var(--solid); color: var(--on-solid); }
 .message:empty { display: none; }
+.empty { position: absolute; inset: 0; overflow: auto; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 24px; text-align: center; background: var(--stage); }
+/* in the middle, but nothing is cut off if there is no room */
+.empty::before, .empty::after { content: ""; flex: 1; }
+.empty h2 { font-size: 20px; line-height: 1.25; }
+.drop { position: absolute; inset: 0; display: none; place-content: center; border: 3px dashed; background: var(--mark-soft); color: var(--mark); font-size: 18px; font-weight: 600; pointer-events: none; }
+.is-dropping .drop { display: grid; }
 
 .side { grid-area: side; display: flex; flex-direction: column; min-block-size: 0; border-inline-start: 1px solid var(--line); }
 .tabs { display: flex; gap: 4px; padding: 0 12px; border-block-end: 1px solid var(--line); flex: none; }
@@ -137,7 +143,13 @@ textarea { display: block; resize: vertical; font-family: ui-monospace, "Cascadi
 .problem { color: var(--warn); }
 .problem:empty { display: none; }
 .primary { min-block-size: 38px; padding: 0 16px; border: 0; border-radius: 6px; font-weight: 600; background: var(--solid); color: var(--on-solid); }
+.secondary { min-block-size: 38px; padding: 0 16px; border: 1px solid var(--edge); border-radius: 6px; background: none; }
 .primary:disabled { background: var(--hover); color: var(--muted); }
+
+.dialog { inline-size: min(440px, calc(100vw - 24px)); padding: 20px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: var(--panel); }
+.dialog::backdrop { background: #0008; }
+.dialog h2 { font-size: 18px; margin-block-end: 8px; }
+.answers { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 16px; }
 
 @container ui (min-width: 960px) {
 	.tools .text { display: inline; }
@@ -182,6 +194,8 @@ textarea { display: block; resize: vertical; font-family: ui-monospace, "Cascadi
 	/* smaller text makes Safari on the iPhone zoom in */
 	.field input, select, textarea { font-size: 16px; min-block-size: 40px; }
 }
+/* nothing to drop or paste with a finger */
+@media (hover: none) { .empty p { display: none; } }
 @media (forced-colors: active) {
 	.choice input:checked + .button, .list li[aria-selected=true] { outline: 2px solid Highlight; outline-offset: -2px; }
 }`;

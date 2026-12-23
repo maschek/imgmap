@@ -132,9 +132,9 @@ test('in a dialog that fits its content; Escape first cancels, then closes', asy
 	await ui.click(200, 100);
 	await page.keyboard.press('Escape');
 	expect(await ui.coords()).toEqual([]);
-	await expect(page.locator('dialog')).toBeVisible();
+	await expect(page.locator('body > dialog')).toBeVisible();
 	await page.keyboard.press('Escape');
-	await expect(page.locator('dialog')).toBeHidden();
+	await expect(page.locator('body > dialog')).toBeHidden();
 });
 
 test('works with a strict content security policy, and shows buttons of the page', async ({ ui, page }) => {

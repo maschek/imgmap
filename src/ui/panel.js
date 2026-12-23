@@ -8,6 +8,7 @@ import { boundsOf, ImageMapEditor } from '../core/index.js';
 import { createAreas, duplicate, findIssue } from './areas.js';
 import { createCode } from './code.js';
 import { button, fill, h, icon } from './dom.js';
+import { createOpener } from './open.js';
 import { Viewport } from './viewport.js';
 
 /** @typedef {typeof import('./lang/en.js').default} Strings */
@@ -28,8 +29,9 @@ function choice(name, value, label, content, title) {
 /**
  *	@param {ShadowRoot} root  It is put in there.
  *	@param {Strings} t
+ *	@param {(file: File, keep: boolean) => void} openFile  Shows it, and keeps the areas or not.
  */
-export function createPanel(root, t) {
+export function createPanel(root, t, openFile) {
 	const frame = h('div', { class: 'frame' }), stage = h('div', { class: 'stage' }, frame);
 	// it can have the focus, so that the keys still work after a click on something that cannot
 	const layout = h('div', { class: 'layout' }), element = h('div', { class: 'ui', tabindex: -1, role: 'group', 'aria-label': t.editor }, layout);
@@ -41,6 +43,17 @@ export function createPanel(root, t) {
 		strings: { editor: t.canvas, area: t.area, rect: t.rect, circle: t.circle, poly: t.poly, place: t.place }
 	});
 	const viewport = new Viewport(editor, stage, frame);
+
+	// --- opening images ---
+	/** What the page says: whether the user may open images, and whether one is on its way. */
+	const state = { openable: false, loading: false };
+	const opener = createOpener(element, t, {
+		isAllowed: () => state.openable, hasAreas: () => editor.areas.length > 0,
+		isText: (event) => /** @type {Element} */ (event.composedPath()[0]).matches?.(TEXT) ?? false, open: openFile
+	});
+	const openButton = button('open', t.openImage, opener.choose), start = h('button', { type: 'button', class: 'primary' }, t.openImage);
+	start.addEventListener('click', opener.choose);
+	const empty = h('div', { class: 'empty' }, h('h2', {}, t.emptyTitle), h('p', {}, t.emptyText), start);
 
 	// --- toolbar ---
 	const tools = TOOLS.map(([tool, key]) => {
@@ -57,7 +70,7 @@ export function createPanel(root, t) {
 		input.addEventListener('change', () => { editor.preview = preview; });
 		return { preview, input, element };
 	});
-	const bar = h('div', { class: 'bar' },
+	const bar = h('div', { class: 'bar' }, openButton,
 		h('div', { class: 'group tools', role: 'radiogroup', 'aria-label': t.tools }, ...tools.map(({ element }) => element)), drawing,
 		h('div', { class: 'group' }, undo, redo), h('span', { class: 'space' }),
 		h('div', { class: 'group modes', role: 'radiogroup', 'aria-label': t.mode }, ...modes.map(({ element }) => element)), h('slot', { name: 'actions' }));
@@ -68,7 +81,7 @@ export function createPanel(root, t) {
 	percent.addEventListener('click', () => viewport.toggleFit());
 	const zoom = h('div', { class: 'group zoom', role: 'group', 'aria-label': t.zoom },
 		button('minus', t.zoomOut, () => viewport.step(-1), '-'), percent, button('plus', t.zoomIn, () => viewport.step(1), '+'));
-	const view = h('div', { class: 'view' }, stage, hint, zoom, message);
+	const view = h('div', { class: 'view' }, stage, empty, hint, zoom, message, h('div', { class: 'drop' }, t.drop));
 	/** Where the area goes that was clicked in the preview. */
 	let followed = '';
 
@@ -101,7 +114,7 @@ export function createPanel(root, t) {
 		event.stopPropagation();
 	});
 
-	layout.append(bar, view, h('div', { class: 'side' }, tablist, ...tabs.map(({ panel }) => panel)));
+	layout.append(bar, view, h('div', { class: 'side' }, tablist, ...tabs.map(({ panel }) => panel)), ...opener.elements);
 
 	/** @param {string} name */
 	function openTab(name) {
@@ -143,6 +156,10 @@ export function createPanel(root, t) {
 		if (!preview) { followed = ''; }
 		hint.textContent = has ? hintText() : t.noImage;
 		hint.classList.toggle('is-strong', followed !== '');
+		// the button in the middle is enough at first
+		openButton.hidden = !state.openable || !has;
+		empty.hidden = !state.openable || has || state.loading;
+		hint.hidden = !empty.hidden;
 		zoom.hidden = !has;
 		const shown = `${Math.round(editor.zoom * 100)} %`, next = viewport.fits ? '100 %' : t.fit;
 		percent.textContent = shown;
@@ -168,7 +185,7 @@ export function createPanel(root, t) {
 	}
 
 	editor.addEventListener('update', render);
-	editor.addEventListener('load', () => { message.textContent = ''; viewport.fit(); });
+	editor.addEventListener('load', () => { message.textContent = ''; state.loading = false; viewport.fit(); });
 	editor.addEventListener('follow', (event) => {
 		const { href, target } = /** @type {CustomEvent} */ (event).detail.area.attributes;
 		followed = fill(target === '_blank' ? t.goesToNew : t.goesTo, { href });
@@ -214,6 +231,8 @@ export function createPanel(root, t) {
 		return true;
 	}
 	element.addEventListener('keydown', (event) => {
+		// the question has only the keys of the browser
+		if (/** @type {Element} */ (event.target).closest('dialog')) { return; }
 		if (handleKey(event)) {
 			event.preventDefault();
 			event.stopPropagation();
@@ -223,5 +242,19 @@ export function createPanel(root, t) {
 	});
 
 	render();
-	return { element, editor, /** The image cannot be loaded. */ showError() { message.textContent = t.badImage; } };
+	return {
+		element, editor, /** Opens a file, but asks before if there are areas. */ ask: opener.ask, release: opener.release,
+		/** @param {Partial<typeof state>} changes */
+		update(changes) {
+			Object.assign(state, changes);
+			if (changes.loading) { message.textContent = ''; }
+			render();
+		},
+		/** The image cannot be loaded. @param {boolean} isFile */
+		showError(isFile) {
+			state.loading = false;
+			message.textContent = isFile ? t.badFile : t.badImage;
+			render();
+		}
+	};
 }

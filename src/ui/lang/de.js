@@ -2,6 +2,9 @@
 export default {
 	editor: 'Imagemap-Editor', canvas: 'Bild mit Bereichen', area: 'Bereich {id}', place: 'links {left}, oben {top}, Breite {width}, Höhe {height}',
 	noImage: 'Es gibt noch kein Bild.', badImage: 'Das Bild kann nicht geladen werden.',
+	openImage: 'Bild öffnen', emptyTitle: 'Öffnen Sie zuerst ein Bild', emptyText: 'Ziehen Sie es hierher, fügen Sie es ein oder wählen Sie eine Datei.', drop: 'Zum Öffnen loslassen',
+	badFile: 'Diese Datei lässt sich nicht als Bild anzeigen. PNG, JPEG, GIF, WebP, AVIF und SVG funktionieren.',
+	keepTitle: 'Bereiche behalten?', keepText: 'Behalten Sie sie, wenn es eine neue Fassung desselben Bildes ist. Das Öffnen lässt sich nicht rückgängig machen.', keep: 'Bereiche behalten', removeAreas: 'Bereiche entfernen',
 	tools: 'Werkzeuge', select: 'Auswählen', rect: 'Rechteck', circle: 'Kreis', poly: 'Polygon',
 	undo: 'Rückgängig', redo: 'Wiederherstellen', finish: 'Fertig', stepBack: 'Letzte Ecke entfernen', cancel: 'Abbrechen',
 	mode: 'Modus', edit: 'Bearbeiten', test: 'Links testen', zoom: 'Zoom', zoomIn: 'Vergrößern', zoomOut: 'Verkleinern', fit: 'Einpassen',

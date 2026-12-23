@@ -108,7 +108,16 @@ element.editor.getCode('svg'); // the core, for everything else; there once the 
 | `alt` | The description of the image, at first like `value`. The form does not send it |
 | `name` | Of the field in a form |
 | `width`, `height` | If the page shows the image in another size than its own |
+| `openable` | The user can open other images from the computer: choose, drop or paste them |
 | `theme` (attribute only) | `light` or `dark`; by default what the device is set to |
+
+With `openable` the tag can also start without `src`. If there are areas, the user is asked whether to keep them; kept areas
+grow with a larger version of the same picture. The form does not send the image, so the page has to take care of it:
+
+```js
+element.addEventListener('load', () => { if (element.file) { upload(element.file); } }); // null for the image of `src`
+element.openImage(file); // from a button of your own, or pasted while the focus is not in the editor
+```
 
 It is 520 pixels high unless the page says otherwise, and its layout follows its own width, so it also works in a dialog.
 Styles of the page do not reach inside. These properties do: `--imgmap-panel`, `--imgmap-stage`, `--imgmap-ink`, `--imgmap-line`, `--imgmap-mark`, `--imgmap-font`.
