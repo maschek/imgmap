@@ -41,6 +41,7 @@ const isSame = (a, b) => a === b || (a.id === b.id && JSON.stringify(a) === JSON
  *	- `select` `{ area }`: another area is selected, or null
  *	- `drawn` `{ area, pointerType }`: the user has drawn an area with a mouse, pen or touch
  *	- `areadblclick` `{ area }`
+ *	- `follow` `{ area }`: in the preview, the user has clicked an area with a link. Nothing is opened
  */
 export class ImageMapEditor extends EventTarget {
 	/** @type {import('./shapes.js').ShapeName | 'select'} */
@@ -61,6 +62,7 @@ export class ImageMapEditor extends EventTarget {
 	/** @type {number | null} */
 	#selectedId = null;
 	#zoom = 1;
+	#preview = false;
 	/** The image as it was loaded. */
 	#source = { src: '', naturalWidth: 0, naturalHeight: 0 };
 	#loading = new AbortController();
@@ -144,11 +146,32 @@ export class ImageMapEditor extends EventTarget {
 
 	set tool(tool) {
 		if (tool !== 'select' && !Object.hasOwn(shapes, tool)) { throw new RangeError(`Invalid tool: ${tool}`); }
-		if (tool !== this.#tool && this.drawing) {
-			if (this.drawing.shape === 'poly') { this.finish(); }
-			this.cancel();
-		}
+		if (tool !== this.#tool) { this.#endDrawing(); }
 		this.#tool = tool;
+		this.emit('update');
+	}
+
+	#endDrawing() {
+		if (!this.drawing) { return; }
+		if (this.drawing.shape === 'poly') { this.finish(); }
+		this.cancel();
+	}
+
+	/**
+	 *	Whether the areas behave like in the finished page instead of being edited: they show their
+	 *	title, and clicking a link is a `follow` event. No link is opened, as the map may come from
+	 *	somebody else. Everything can still be changed by the page. Ends drawing like `tool` does.
+	 */
+	get preview() { return this.#preview; }
+
+	set preview(preview) {
+		preview = Boolean(preview);
+		if (preview === this.#preview) { return; }
+		this.#endDrawing();
+		this.#endGesture();
+		this.#preview = preview;
+		this.#view.setPreview(preview);
+		this.updateLabels();
 		this.emit('update');
 	}
 

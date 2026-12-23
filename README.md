@@ -115,6 +115,12 @@ editor.getCode('html', { src: 'photo.jpg', alt: 'Our office' });
 | `svg` | Links in an SVG over the image: shrinks with the page without a script |
 | `wiki` | For the ImageMap extension of MediaWiki |
 
+With `editor.preview = true` people can try the areas in the same place. Links are not opened; the page is told instead:
+
+```js
+editor.addEventListener('follow', ({ detail: { area } }) => { hint.textContent = `Goes to ${area.attributes.href}`; });
+```
+
 Where areas overlap, the first one in the map is on top and gets the click, as in browsers.
 `npm run demo` serves a small interface built on it.
 
