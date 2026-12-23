@@ -9,6 +9,8 @@ import { h, svg } from './dom.js';
 /** @typedef {NonNullable<ImageMapEditor['selected']>} Area */
 
 const WIDTH = 52, HEIGHT = 40, MARGIN = 6;
+/** The longer side of the copy that the pictures are cut from. */
+const COPY = 1600;
 
 /** The outline as a path. @param {Area} area @param {(x: number, y: number) => string} at  Where a point of the image is. @param {number} scale */
 function outlineOf({ shape, coords }, at, scale) {
@@ -30,6 +32,21 @@ export function createThumbs(editor, getImage) {
 	/** Those to be drawn once they are visible. @type {Set<Element>} */
 	const waiting = new Set();
 	let frame = 0;
+	/** A small copy of the image. @type {{ image: HTMLImageElement, canvas: HTMLCanvasElement } | null} */
+	let copy = null;
+	/**
+	 *	Made once for each image: a large photo would else be scaled for each picture, and Safari on
+	 *	the iPhone shows all of an SVG where only a part of it is asked for.
+	 *	@param {HTMLImageElement} image
+	 */
+	function copyOf(image) {
+		if (copy?.image === image) { return copy.canvas; }
+		const { naturalWidth, naturalHeight } = image, factor = Math.min(1, COPY / Math.max(naturalWidth, naturalHeight));
+		const canvas = h('canvas', { width: Math.max(1, Math.round(naturalWidth * factor)), height: Math.max(1, Math.round(naturalHeight * factor)) });
+		canvas.getContext('2d')?.drawImage(image, 0, 0, canvas.width, canvas.height);
+		copy = { image, canvas };
+		return canvas;
+	}
 	const observer = new IntersectionObserver((entries) => {
 		for (const { target, isIntersecting } of entries) {
 			if (isIntersecting) { visible.add(target); }
@@ -65,8 +82,8 @@ export function createThumbs(editor, getImage) {
 		const x = Math.max(-dx / scale, 0), y = Math.max(-dy / scale, 0);
 		const width = Math.min((WIDTH - dx) / scale, size.width) - x, height = Math.min((HEIGHT - dy) / scale, size.height) - y;
 		if (width <= 0 || height <= 0) { return; }
-		const fx = image.naturalWidth / size.width, fy = image.naturalHeight / size.height;
-		const paint = () => context.drawImage(image, x * fx, y * fy, width * fx, height * fy, x * scale + dx, y * scale + dy, width * scale, height * scale);
+		const source = copyOf(image), fx = source.width / size.width, fy = source.height / size.height;
+		const paint = () => context.drawImage(source, x * fx, y * fy, width * fx, height * fy, x * scale + dx, y * scale + dy, width * scale, height * scale);
 		context.scale(density, density);
 		context.globalAlpha = bounds ? .3 : 1;// around the area
 		paint();

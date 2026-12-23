@@ -41,3 +41,21 @@ test('the list shows the part of the image in each area, and follows changes', a
 	await expect.poll(async () => (await thumb(ui, 1)).d).not.toBe(rect.d);
 	expect(await thumb(ui, 2)).toEqual(circle);
 });
+
+test('the pictures show only their part, without asking for a part of the image itself', async ({ ui, page }) => {
+	// Safari on the iPhone then draws all of an SVG
+	await page.addInitScript(() => {
+		const { drawImage } = CanvasRenderingContext2D.prototype;
+		CanvasRenderingContext2D.prototype.drawImage = function (image, ...numbers) {
+			if (image instanceof HTMLImageElement && numbers.length === 8) { return drawImage.call(this, image, ...numbers.slice(4)); }
+			return drawImage.call(this, image, ...numbers);
+		};
+	});
+	const half = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><rect width="200" height="200" fill="#f00"/><rect x="200" width="200" height="200" fill="#00f"/></svg>')}`;
+	const area = (x, name) => `<area shape="rect" coords="${x},50,${x + 100},150" href="/" alt="${name}">`;
+	await ui.open(`<imgmap-editor id="a" src="${half}" value='<map name="m">${area(50, 'red')}${area(250, 'blue')}</map>'></imgmap-editor>`);
+	/** In the area, near its left and right side. */
+	const colors = (n) => ui.row(n).locator('canvas').evaluate((canvas) => [.38, .62].map((x) => [...canvas.getContext('2d').getImageData(canvas.width * x, canvas.height / 2, 1, 1).data].join()));
+	await expect.poll(() => colors(1)).toEqual(['255,0,0,255', '255,0,0,255']);
+	await expect.poll(() => colors(2)).toEqual(['0,0,255,255', '0,0,255,255']);
+});
