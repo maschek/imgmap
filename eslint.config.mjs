@@ -57,7 +57,7 @@ export default [
 	},
 
 	{
-		files: ['src/**/*.js'],
+		files: ['src/**/*.js', 'demo/**/*.js'],
 		languageOptions: {
 			ecmaVersion: 'latest',
 			sourceType: 'module',

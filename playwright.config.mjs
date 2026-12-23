@@ -8,7 +8,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
 	testDir: './test',
-	testMatch: '*.spec.mjs',
+	testMatch: '**/*.spec.mjs',
 	outputDir: './build/test-results',
 	fullyParallel: true,
 	forbidOnly: !!process.env.CI,
@@ -22,6 +22,7 @@ export default defineConfig({
 		{
 			name: 'esm',
 			use: { ...devices['Desktop Chrome'], build: 'esm' },
+			testIgnore: '**/test/core/**',// always ES modules
 			// these two are about finding files next to the script tag
 			grepInvert: /has sensible defaults|falls back to English when the language file is missing/
 		}

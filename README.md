@@ -78,6 +78,25 @@ Without a bundler, load the script build, which defines the global `imgmap`:
 <script src="https://cdn.jsdelivr.net/npm/@maschek/imgmap@3"></script>
 ```
 
+## The new core (experimental)
+Version 3 gets a new core, which can already be tried. Its API may still change, and it has no user interface of its own yet.
+
+```js
+import { ImageMapEditor } from '@maschek/imgmap/core';
+
+const editor = new ImageMapEditor(document.querySelector('#pic'));
+await editor.loadImage('photo.jpg');
+editor.setMapHTML('<map name="nav"><area shape="rect" coords="10,10,90,60" href="/" alt="Home"></map>');
+editor.clearHistory(); // the loaded map is where undo ends
+editor.tool = 'poly'; // rect, circle, poly or select
+editor.addEventListener('update', () => { undoButton.disabled = !editor.canUndo; }); // render your interface
+editor.addEventListener('change', () => save(editor.getMapHTML())); // a change is complete
+undoButton.onclick = () => editor.undo();
+```
+
+Where areas overlap, the first one in the map is on top and gets the click, as in browsers.
+`npm run demo` serves a small interface built on it.
+
 # Building
 
 ```
@@ -85,6 +104,9 @@ npm install
 npm run build           # src/ -> dist/ (ES modules, types, script build)
 npm run lint
 npm test                # browser tests; run `npx playwright install` once
+npm run test:unit       # tests of the new core that need no browser
+npm run test:core       # types, unit and browser tests of the new core only
+npm run demo            # serves a demo of the new core from src/, needs no build
 npm run check:package   # publint and arethetypeswrong
 npm run test:consumers  # installs the packed package and uses it in several ways
 ```

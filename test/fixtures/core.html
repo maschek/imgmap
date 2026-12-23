@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>imgmap core fixture</title>
+	<script type="module">
+		import * as core from '/src/core/index.js';
+		Object.assign(window, core);
+	</script>
+	<style>
+		body { margin: 0; }
+		/* deliberately not at 0,0, so page/image coordinate mix-ups show up */
+		#pic_container { position: absolute; left: 40px; top: 30px; }
+	</style>
+</head>
+<body>
+	<div id="pic_container"></div>
+</body>
+</html>

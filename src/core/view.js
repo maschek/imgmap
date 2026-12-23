@@ -1,0 +1,227 @@
+/**
+ *	Shows the image, and the areas in one SVG on top of it. The SVG uses the coordinates of the
+ *	unscaled image, so that zooming only changes the size of the box around both.
+ */
+import { shapes } from './shapes.js';
+
+/** @typedef {import('./html.js').Area} Area */
+/** @typedef {{ group: SVGElement, outline: SVGElement, label: SVGElement }} AreaNodes */
+
+// :where() has no specificity, so any rule of the page for these classes wins.
+// No `opacity`: it makes WebKit repaint for up to 700 ms with many areas.
+const CSS = `
+:where(.imgmap-overlay) { cursor: crosshair; outline: none; user-select: none; -webkit-user-select: none; }
+:where(.imgmap-overlay:focus-visible) { outline: 3px solid #05c; }
+:where(.imgmap-area) { fill: #fff; fill-opacity: .5; stroke: #d00; stroke-width: 1.5px; outline: none; }
+:where(.imgmap-area > *) { vector-effect: non-scaling-stroke; }
+:where(.imgmap-area:focus-visible) { stroke-width: 3px; }
+:where(.imgmap-selected) { fill: #cde4ff; stroke: #05c; }
+:where(.imgmap-busy .imgmap-selected) { fill-opacity: .35; }
+:where(.imgmap-label) { font: bold calc(12px / var(--imgmap-zoom)) sans-serif; text-anchor: middle; dominant-baseline: central;
+	fill: #000; fill-opacity: 1; stroke: #fff; stroke-width: 3px; paint-order: stroke; }
+:where(.imgmap-handles) { stroke: #05c; stroke-width: 8px; stroke-linecap: square; vector-effect: non-scaling-stroke; }
+:where(.imgmap-between) { stroke: #05c; stroke-width: 6px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+:where(.imgmap-handle) { stroke: #f80; stroke-width: 10px; stroke-linecap: square; vector-effect: non-scaling-stroke; }
+@media (hover: hover) { :where(.imgmap-area:hover) { fill-opacity: .7; } }
+.imgmap-label, .imgmap-between, .imgmap-handles, .imgmap-handle, .imgmap-busy .imgmap-area { pointer-events: none; }`;
+
+/** @param {string} name @param {Record<string, string | number>} attributes @param {Element[]} children */
+function svg(name, attributes = {}, ...children) {
+	const element = document.createElementNS('http://www.w3.org/2000/svg', name);
+	setAttributes(element, attributes);
+	element.append(...children);
+	return element;
+}
+
+/** @param {Element} element @param {Record<string, string | number>} attributes */
+function setAttributes(element, attributes) {
+	for (const [name, value] of Object.entries(attributes)) { element.setAttribute(name, String(value)); }
+}
+
+/** A path of dots, one for each point. @param {{ x: number, y: number }[]} points */
+const dots = (points) => points.map(({ x, y }) => `M${x} ${y}h0`).join('');
+
+export class View {
+	width = 0;
+	height = 0;
+	#box = document.createElement('div');
+	#between = svg('path', { class: 'imgmap-between' });
+	#handles = svg('path', { class: 'imgmap-handles' });
+	#handle = svg('path', { class: 'imgmap-handle' });
+	overlay = /** @type {SVGSVGElement} */ (svg('svg', {
+		class: 'imgmap-overlay', role: 'application', 'aria-label': 'Image map editor', tabindex: 0, preserveAspectRatio: 'none'
+	}, this.#between, this.#handles, this.#handle));
+	/** @type {Map<number, AreaNodes>} */
+	#nodes = new Map();
+	#styles;
+	/** @type {Document | ShadowRoot} */
+	#root;
+	#getLabel;
+
+	/** @param {HTMLElement} container @param {(area: Area) => string} getLabel */
+	constructor(container, getLabel) {
+		this.#getLabel = getLabel;
+		this.#box.className = 'imgmap';
+		this.#box.style.position = 'relative';
+		// two fingers still zoom the page, one finger draws
+		this.overlay.style.cssText = 'position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; touch-action: pinch-zoom';
+		this.#box.append(this.overlay);
+		container.append(this.#box);
+		// not a <style> element, which strict content security policies forbid; made by the window
+		// that the container is in, because others may not be used there
+		this.#styles = new (container.ownerDocument.defaultView ?? window).CSSStyleSheet();
+		this.#styles.replaceSync(CSS);
+		// a container that is not in the page yet has neither
+		const root = container.getRootNode();
+		this.#root = 'adoptedStyleSheets' in root ? /** @type {Document | ShadowRoot} */ (root) : container.ownerDocument;
+		this.#root.adoptedStyleSheets.push(this.#styles);
+	}
+
+	destroy() {
+		this.#box.remove();
+		this.#root.adoptedStyleSheets = this.#root.adoptedStyleSheets.filter((sheet) => sheet !== this.#styles);
+	}
+
+	/** @param {HTMLImageElement} image @param {number} width @param {number} height */
+	showImage(image, width, height) {
+		this.width = width;
+		this.height = height;
+		image.alt = '';
+		// the rules of the page for images must not move it away from under the areas
+		image.style.cssText = 'display: block; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; padding: 0';
+		this.overlay.setAttribute('viewBox', `0 0 ${width} ${height}`);
+		this.#box.replaceChildren(image, this.overlay);
+	}
+
+	/** @param {number} zoom */
+	setZoom(zoom) {
+		this.#box.style.width = `${this.width * zoom}px`;
+		this.#box.style.height = `${this.height * zoom}px`;
+		this.overlay.style.setProperty('--imgmap-zoom', String(zoom));
+	}
+
+	/** Shows an area, or its changes. A new one is below all others. @param {Area} area @returns {boolean} whether it is new */
+	draw(area) {
+		if (area.shape === 'default' || !area.coords.length) { this.remove(area.id); return false; }
+		const { element, svg: outlineOf, bounds } = shapes[area.shape];
+		const known = this.#nodes.get(area.id), nodes = known ?? this.#create(area.id, element);
+		if (nodes.outline.localName !== element) {
+			const outline = svg(element);
+			nodes.outline.replaceWith(outline);
+			nodes.outline = outline;
+		}
+		const [left, top, right, bottom] = bounds(area.coords);
+		setAttributes(nodes.outline, outlineOf(area.coords));
+		setAttributes(nodes.label, { x: (left + right) / 2, y: (top + bottom) / 2 });
+		this.#describe(area, nodes);
+		return !known;
+	}
+
+	/** Its label, and its name for screen readers, which has to contain the label. @param {Area} area @param {AreaNodes} nodes */
+	#describe(area, { group, label }) {
+		const text = this.#getLabel(area), { alt, href } = area.attributes, name = alt || href || `Area ${area.id}`;
+		const [left, top, right, bottom] = shapes[/** @type {import('./shapes.js').ShapeName} */ (area.shape)].bounds(area.coords);
+		label.textContent = text;
+		group.setAttribute('aria-label', `${!text || ` ${name} `.includes(` ${text} `) ? name : `${text} ${name}`
+		}, ${area.shape}, left ${left}, top ${top}, width ${right - left}, height ${bottom - top}`);
+	}
+
+	/** Writes all labels again. @param {Area[]} areas */
+	updateLabels(areas) {
+		for (const area of areas) {
+			const nodes = this.#nodes.get(area.id);
+			if (nodes) { this.#describe(area, nodes); }
+		}
+	}
+
+	/** @param {number} id @param {string} element */
+	#create(id, element) {
+		const outline = svg(element), label = svg('text', { class: 'imgmap-label' });
+		// not in the tab order, which would be from the last to the first; Interaction handles the Tab key
+		const group = svg('g', { class: 'imgmap-area', 'data-id': id, tabindex: -1, role: 'button' }, outline, label);
+		const nodes = { group, outline, label };
+		this.#nodes.set(id, nodes);
+		this.overlay.prepend(group);
+		return nodes;
+	}
+
+	/** @param {number} id */
+	remove(id) {
+		const group = this.#nodes.get(id)?.group;
+		if (!group) { return; }
+		// else the keyboard would have to start at the top of the page again
+		if (group === this.#focused) { this.focus(); }
+		group.remove();
+		this.#nodes.delete(id);
+	}
+
+	get #focused() { return /** @type {Document | ShadowRoot} */ (this.overlay.getRootNode()).activeElement ?? null; }
+
+	/** Stacks the areas like browsers do with a map: the first one is on top. @param {number[]} ids */
+	order(ids) {
+		const groups = ids.flatMap((id) => this.#nodes.get(id)?.group ?? []).reverse();
+		if (groups.every((group, i) => this.overlay.children[i] === group)) { return; }
+		// an element that is moved loses the focus, so the others are moved around it
+		const focused = groups.findIndex((group) => group === this.#focused);
+		if (focused < 0) { this.overlay.prepend(...groups); return; }
+		groups[focused].before(...groups.slice(0, focused));
+		groups[focused].after(...groups.slice(focused + 1));
+	}
+
+	/** Puts an area on top of all others, until the next order(). @param {number} id */
+	raise(id) {
+		const group = this.#nodes.get(id)?.group;
+		if (group) { this.#between.before(group); }
+	}
+
+	/** Whether a point of the image is in an area, even if another one covers it. @param {number} id @param {number} x @param {number} y */
+	contains(id, x, y) {
+		const outline = /** @type {SVGGeometryElement | undefined} */ (this.#nodes.get(id)?.outline), point = this.overlay.createSVGPoint();
+		point.x = x;
+		point.y = y;
+		return outline?.isPointInFill(point) ?? false;
+	}
+
+	/** Marks the selected area and shows its handles. @param {Area | null} area @param {import('./shapes.js').Handle} [handle] the one the keyboard moves */
+	select(area, handle) {
+		for (const selected of this.overlay.querySelectorAll('.imgmap-selected')) { selected.classList.remove('imgmap-selected'); }
+		if (area) { this.#nodes.get(area.id)?.group.classList.add('imgmap-selected'); }
+		const shape = area?.coords.length && area.shape !== 'default' ? shapes[area.shape] : null, coords = area?.coords ?? [];
+		this.#handles.setAttribute('d', dots(shape?.handles(coords) ?? []));
+		this.#between.setAttribute('d', dots(shape?.between?.(coords) ?? []));
+		this.#handle.setAttribute('d', dots(handle ? [handle] : []));
+	}
+
+	/** Moves the keyboard focus to an area, or to the image as a whole. @param {number} [id] @param {boolean} [focusVisible] */
+	focus(id, focusVisible = false) {
+		(id !== undefined && this.#nodes.get(id)?.group || this.overlay).focus({ preventScroll: !focusVisible, focusVisible });
+	}
+
+	/** While something is drawn or dragged, the other areas are not in the way. @param {boolean} busy */
+	setBusy(busy) { this.overlay.classList.toggle('imgmap-busy', busy); }
+
+	/** What is on top at the place of an event now, which may have changed since. @param {MouseEvent} event */
+	elementAt({ clientX, clientY }) {
+		return /** @type {Document | ShadowRoot} */ (this.overlay.getRootNode()).elementFromPoint(clientX, clientY);
+	}
+
+	/** The id of the area that an element belongs to. @param {EventTarget | null} target @returns {number | undefined} */
+	areaAt(target) {
+		const group = /** @type {Element | null} */ (target)?.closest('.imgmap-area');
+		return group ? Number(group.getAttribute('data-id')) : undefined;
+	}
+
+	/**
+	 *	The place of an event in image coordinates, and how many of them one screen pixel is.
+	 *	Measured, because the page may have scaled the editor in its own ways.
+	 *	@param {MouseEvent} event
+	 */
+	locate(event) {
+		const box = this.overlay.getBoundingClientRect(), unit = this.width / box.width;
+		return {
+			x: Math.round((event.clientX - box.left) * unit),
+			y: Math.round((event.clientY - box.top) * this.height / box.height),
+			unit
+		};
+	}
+}
