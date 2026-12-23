@@ -58,7 +58,7 @@ it is maintained on the `2.x` branch.
 
 There are two ways to use it: the tag `<imgmap-editor>` is a complete editor, and the core is for your own user interface.
 Types are included. The package is an ES module; `require()` works from Node 20.19 and 22.12 on.
-The API may still change until 3.0. It is not that of 2.x, and neither of the two is in 3.0.0-alpha.1 yet: until the next version, build them from the sources.
+The API may still change until 3.0. It is not that of 2.x, see [From 2.x to 3.0](MIGRATION.md), and neither of the two is in 3.0.0-alpha.1 yet: until the next version, build them from the sources.
 
 ### The editor as a tag
 It is a field of a form like `<textarea>`: the form sends the markup of the map.
