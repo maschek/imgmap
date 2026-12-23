@@ -600,7 +600,7 @@ test.describe('loading', () => {
 		const violations = [];
 		page.on('console', (message) => { if (/content.security.policy/i.test(message.text())) { violations.push(message.text()); } });
 		await page.goto(`${ORIGIN}/csp.html`);
-		await expect(page.locator('.imgmap-area rect')).toHaveCSS('fill-opacity', '0.5');
+		await expect(page.locator('.imgmap-area rect:not(.imgmap-line)')).toHaveCSS('fill-opacity', '0.5');
 		await expect(page.locator('.imgmap img')).toHaveCSS('width', '700px');
 		expect(violations).toEqual([]);
 	});
@@ -642,7 +642,9 @@ test.describe('events', () => {
 	test('an area can be changed into another shape', async ({ editor, page }) => {
 		await editor.setMap(RECT);
 		await editor.call('updateArea', 0, { shape: 'circle', coords: [50, 60, 20] });
-		await expect(page.locator('.imgmap-area circle')).toHaveCount(1);
+		await expect(page.locator('.imgmap-area circle:not(.imgmap-line)')).toHaveCount(1);
+		await expect(page.locator('.imgmap-area circle.imgmap-line')).toHaveAttribute('r', '20');
+		await expect(page.locator('.imgmap-area rect')).toHaveCount(0);
 		expect(await editor.areas()).toMatchObject([{ shape: 'circle', box: [30, 40, 40, 40] }]);
 	});
 });

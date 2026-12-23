@@ -160,6 +160,9 @@ const poly = {
 
 export const shapes = { rect, circle, poly };
 
+/** Left, top, right and bottom of an area, or null if it has no coordinates. @param {{ shape: ShapeName | 'default', coords: Coords }} area */
+export const boundsOf = ({ shape, coords }) => shape === 'default' || !coords.length ? null : shapes[shape].bounds(coords);
+
 /** @param {number} value @param {number} min @param {number} max */
 export const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 

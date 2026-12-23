@@ -15,7 +15,8 @@ Version 3.0 (unreleased)
     * `loadImage()` also takes an image element of the page, which stays as it is. This replaces `useImage()`.
     * `getCode()` returns the code with the image: as HTML, as HTML with a script that fits the areas to an image that shrinks with the page, as links in an SVG, or for MediaWiki. CSS and ASP.NET output will not come.
     * `preview` shows how the areas behave in the page. Links are not opened, but reported by the event `follow`, so nothing in a map of somebody else can run.
-    * Texts can be translated with the option `strings`; languages will come with the new user interface.
+    * Texts can be translated with the option `strings`.
+    * `loadImage()` with `keep` leaves the areas, eg. for a new version of the image. `picture` and `updatePicture()` hold its address and description.
     * No bezier areas, no highlighter mode and no conversion between shapes.
   * Removed excanvas. The script build needs Chrome/Edge 111, Firefox 114 or Safari 16.4. Build number and date are gone, `version` is what identifies a build.
 

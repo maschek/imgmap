@@ -23,7 +23,9 @@ import { View } from './view.js';
  *	@typedef {{ commit?: boolean }} ChangeOptions
  */
 
-/** The map at some time. @typedef {{ name: string, attributes: Record<string, string>, areas: Map<number, Area> }} Snapshot */
+/** What the code for a page says about the image. @typedef {Readonly<{ src: string, alt: string }>} Picture */
+
+/** The map at some time. @typedef {{ name: string, attributes: Record<string, string>, picture: Picture, areas: Map<number, Area> }} Snapshot */
 
 /** How many steps can be undone. */
 const HISTORY = 200;
@@ -40,6 +42,7 @@ const isSame = (a, b) => a === b || (a.id === b.id && JSON.stringify(a) === JSON
  *	- `update`: something that a user interface may show has changed: areas, also at every step of
  *	  drawing or dragging, selection, tool, zoom, image, name, undo. The time to render
  *	- `change`: a change of the map is complete, also by undo and redo. The time to save
+ *	- `load`: another image is shown
  *	- `select` `{ area }`: another area is selected, or null
  *	- `drawn` `{ area, pointerType }`: the user has drawn an area with a mouse, pen or touch
  *	- `areadblclick` `{ area }`
@@ -52,6 +55,8 @@ export class ImageMapEditor extends EventTarget {
 
 	/** @type {Record<string, string>} */
 	#attributes = {};
+	/** @type {Picture} */
+	#picture = Object.freeze({ src: '', alt: '' });
 	/** @type {Map<number, Area>} */
 	#areas = new Map();
 	#nextId = 0;
@@ -66,7 +71,7 @@ export class ImageMapEditor extends EventTarget {
 	#zoom = 1;
 	#preview = false;
 	/** The image as it was loaded. */
-	#source = { src: '', naturalWidth: 0, naturalHeight: 0 };
+	#source = { naturalWidth: 0, naturalHeight: 0 };
 	#loading = new AbortController();
 	#listeners = new AbortController();
 	#view;
@@ -87,13 +92,15 @@ export class ImageMapEditor extends EventTarget {
 	}
 
 	/**
-	 *	Shows an image and removes all areas, once it has arrived. If it cannot be loaded, everything
+	 *	Shows an image and removes all areas, unless they are to be kept, once it has arrived. If it cannot be loaded, everything
 	 *	stays as it was. Rejects with an `AbortError` if another image is loaded in the meantime.
 	 *	@param {string | HTMLImageElement} source  An image of the page, also of another frame, is only
 	 *	read, not moved or changed. It counts in the size in which it is shown, like for browsers.
-	 *	@param {{ width?: number, height?: number }} [size]  If the page shows it in another size than its own.
+	 *	@param {{ width?: number, height?: number, keep?: boolean }} [options]  The size, if the page
+	 *	shows it in another one than its own. `keep` the areas and the description, eg. for a new
+	 *	version of the same image; the areas stay at the same coordinates.
 	 */
-	async loadImage(source, { width = 0, height = 0 } = {}) {
+	async loadImage(source, { width = 0, height = 0, keep = false } = {}) {
 		this.#loading.abort();
 		this.#loading = new AbortController();
 		const { signal } = this.#loading, image = new Image();
@@ -117,11 +124,29 @@ export class ImageMapEditor extends EventTarget {
 		width ||= height ? Math.round(height * ratio) : image.naturalWidth;
 		height ||= Math.round(width / ratio);
 		if (!(width > 0 && height > 0)) { throw new Error('The image has no size of its own, so width and height are needed'); }
-		this.clear();
-		this.#source = { src, naturalWidth: image.naturalWidth || width, naturalHeight: image.naturalHeight || height };
+		if (keep) { this.#endGesture(); this.commit(); }
+		else { this.clear(); }
+		this.#picture = Object.freeze({ src, alt: keep ? this.#picture.alt : typeof source === 'string' ? '' : source.alt });
+		this.#source = { naturalWidth: image.naturalWidth || width, naturalHeight: image.naturalHeight || height };
 		this.#view.showImage(image, width, height);
 		this.zoom = 1;
 		this.clearHistory();
+		this.emit('load');
+	}
+
+	/** The address and the description of the image, as getCode() writes them. */
+	get picture() { return this.#picture; }
+
+	/**
+	 *	The address is needed if the image was loaded from somewhere else than where the page will
+	 *	have it, like a file on the computer. The image that is shown stays the same.
+	 *	@param {{ src?: string, alt?: string }} changes @param {ChangeOptions} [options]
+	 */
+	updatePicture(changes, options) {
+		this.#requireImage();
+		this.#endGesture(options);
+		this.#picture = Object.freeze({ ...this.#picture, ...changes });
+		this.#changed(options);
 	}
 
 	/** The size that the coordinates refer to, or null if there is no image yet. */
@@ -320,10 +345,9 @@ export class ImageMapEditor extends EventTarget {
 	 *	- `svg`: links in an SVG over the image, which also shrink, without a script
 	 *	- `wiki`: for the ImageMap extension of MediaWiki; areas without a link are left out
 	 *	@param {import('./formats.js').Format} format
-	 *	@param {{ src?: string, alt?: string }} [image]  `src` is needed if the image was loaded from
-	 *	somewhere else than where the page will have it, like a file on the computer.
+	 *	@param {{ src?: string, alt?: string }} [image]  By default what `picture` says.
 	 */
-	getCode(format, { src = this.#source.src, alt = '' } = {}) {
+	getCode(format, { src = this.#picture.src, alt = this.#picture.alt } = {}) {
 		this.#requireImage();
 		if (!Object.hasOwn(formats, format)) { throw new RangeError(`Invalid format: ${format}`); }
 		const { width, height } = this.#view;
@@ -359,12 +383,12 @@ export class ImageMapEditor extends EventTarget {
 	commit() { if (!this.busy && this.#isPending) { this.#changed(); } }
 
 	/** Cheap: areas are never modified, so they are shared, not copied. @returns {Snapshot} */
-	#snapshot() { return { name: this.#name, attributes: this.#attributes, areas: new Map(this.#areas) }; }
+	#snapshot() { return { name: this.#name, attributes: this.#attributes, picture: this.#picture, areas: new Map(this.#areas) }; }
 
 	/** Whether the map differs from the last complete change. */
 	get #isPending() {
-		const { name, attributes, areas } = this.#committed, before = [...areas.values()];
-		return name !== this.#name || attributes !== this.#attributes || areas.size !== this.#areas.size ||
+		const { name, attributes, picture, areas } = this.#committed, before = [...areas.values()];
+		return name !== this.#name || picture.src !== this.#picture.src || picture.alt !== this.#picture.alt || attributes !== this.#attributes || areas.size !== this.#areas.size ||
 			this.areas.some((area, i) => !isSame(area, before[i]));
 	}
 
@@ -412,10 +436,11 @@ export class ImageMapEditor extends EventTarget {
 
 	/** Goes back to the last complete change. @internal */
 	revert() {
-		const { name, attributes, areas } = this.#committed, before = this.#areas;
+		const { name, attributes, picture, areas } = this.#committed, before = this.#areas;
 		this.#interaction.reset();
 		this.#name = name;
 		this.#attributes = attributes;
+		this.#picture = picture;
 		this.#areas = new Map(areas);
 		// ids of areas that come back must not be given to new ones
 		for (const id of areas.keys()) { this.#nextId = Math.max(this.#nextId, id + 1); }

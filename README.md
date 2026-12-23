@@ -105,7 +105,8 @@ editor.setMapHTML(document.querySelector(`map[name="${CSS.escape(image.useMap.sp
 `getMapHTML()` returns only the map. `getCode()` returns the code for a page, with the image:
 
 ```js
-editor.getCode('html', { src: 'photo.jpg', alt: 'Our office' });
+editor.updatePicture({ src: 'photo.jpg', alt: 'Our office' }); // can be undone, like changes of the areas
+editor.getCode('html');
 ```
 
 | Format | |
