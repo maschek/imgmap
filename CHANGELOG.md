@@ -1,6 +1,6 @@
 # Changelog #
 
-Version 3.0 (unreleased)
+Version 3.0.0 (2026-12-24)
   * Published on npm as `@maschek/imgmap`: ES modules with types, and script builds in `dist/script/`.
   * `imgmap` is replaced by a rewritten core, `ImageMapEditor`, with another API and without compatibility with 2.x. [MIGRATION.md](MIGRATION.md) says what to change. It is the main import of the package; `dist/script/imgmap.js` has it as `imgmap.ImageMapEditor`. `npm run demo` shows it. Compared with 2.x:
     * Areas are plain data and are drawn in one SVG, which is faster, sharp at every zoom, and works with touch and keyboard.

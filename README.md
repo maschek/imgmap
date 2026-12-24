@@ -16,17 +16,16 @@ An image map editor for the browser. Draw rectangles, circles and polygons on an
 It needs Chrome or Edge 111, Firefox 114, or Safari 16.4, or later versions of them.
 
 ## Which version
-**Version 3, described here, is in development.** It is a new editor, and its API may still change until 3.0. Neither the tag nor the core is in 3.0.0-alpha.1 yet:
-until the next version, [build them from the sources](#building).
+Version 3 is a new editor with a new API, and is described here.
 
-For production use [the latest 2.x release](https://github.com/maschek/imgmap/releases/latest). It is described on the [`2.x` branch](https://github.com/maschek/imgmap/tree/2.x#readme),
+[Version 2.3.1](https://github.com/maschek/imgmap/releases/tag/v2.3.1) is the latest 2.x release. It is described on the [`2.x` branch](https://github.com/maschek/imgmap/tree/2.x#readme),
 which gets fixes for serious bugs, and has the plugins for TinyMCE 2 and 3, FCKeditor and Xinha. Version 3 has no plugins yet.
 
 Do you use 2.x already? See [From 2.x to 3.0](MIGRATION.md) and the [changelog](CHANGELOG.md).
 
 ## Installation
 ```
-npm install @maschek/imgmap@next
+npm install @maschek/imgmap
 ```
 
 The package is an ES module; `require()` works from Node 20.19 and 22.12 on. Without a bundler, use the script builds, as shown below.
@@ -35,7 +34,7 @@ The package is an ES module; `require()` works from Node 20.19 and 22.12 on. Wit
 It is a field of a form like `<textarea>`: the form sends the markup of the map.
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@maschek/imgmap@next/dist/script/imgmap-editor.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@maschek/imgmap@3/dist/script/imgmap-editor.js" defer></script>
 <form method="post">
   <imgmap-editor name="map" src="photo.jpg" alt="Our office" value="&lt;map name=...>"></imgmap-editor>
 </form>
@@ -93,7 +92,7 @@ undoButton.onclick = () => editor.undo();
 Without a bundler, load the script build, which defines the global `imgmap`:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@maschek/imgmap@next"></script>
+<script src="https://cdn.jsdelivr.net/npm/@maschek/imgmap@3"></script>
 <script>const editor = new imgmap.ImageMapEditor(document.querySelector('#pic'));</script>
 ```
 
