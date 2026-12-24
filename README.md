@@ -1,66 +1,37 @@
 # imgmap
+An image map editor for the browser. Draw rectangles, circles and polygons on an image, give them links, and get the HTML.
 
-Javascript based imagemap editor
+**Try it: https://www.maschek.hu/imagemap/**
 
-See the online editor at: http://www.maschek.hu/imagemap/
+![The editor with a floor plan: tools at the top, the list of areas on the left, and three areas on the image](demo/screenshot.png)
 
-With the imagemap editor you can easily draw ALL the standard image map shapes (rectangle, circle, polygon),
-and you can have full control over the generated HTML code as well.
+- **One tag for your page.** `<imgmap-editor>` is a complete editor and a field of a form, like `<textarea>`. Styles of the page do not break it.
+- **Or only the core**, for your own user interface.
+- **Mouse, touch and keyboard**, with zoom, undo and redo.
+- **Leaves maps as they are.** Attributes and valid coordinates are written as they were read, also those that the editor does not know. Nothing in a map is run.
+- **Code for the page** as an image map, an image map that shrinks with the page, links in an SVG, or for MediaWiki.
+- **English and German**, and other languages with an object of texts.
+- **No dependencies**, with types, and tested in Chromium, Firefox and WebKit, the engine of Safari.
 
-The editor draws the shapes in an SVG over a given image.
-It is tested automatically in current versions of Chromium, Firefox and WebKit (the engine of Safari).
-Browsers older than Chrome and Edge 111, Firefox 114 or Safari 16.4 are not supported; use version 2.x for those.
+It needs Chrome or Edge 111, Firefox 114, or Safari 16.4, or later versions of them.
 
-![imgmap](https://github.com/maschek/imgmap/assets/819167/84d3d433-1b3c-42a7-8093-40fd5cc1b383)
+## Which version
+**Version 3, described here, is in development.** It is a new editor, and its API may still change until 3.0. Neither the tag nor the core is in 3.0.0-alpha.1 yet:
+until the next version, [build them from the sources](#building).
 
-# Questions?
-Go to: http://groups.google.com/group/imgmap-discuss
+For production use [the latest 2.x release](https://github.com/maschek/imgmap/releases/latest). It is described on the [`2.x` branch](https://github.com/maschek/imgmap/tree/2.x#readme),
+which gets fixes for serious bugs, and has the plugins for TinyMCE 2 and 3, FCKeditor and Xinha. Version 3 has no plugins yet.
 
-# Features
-Main features of the image map editor
+Do you use 2.x already? See [From 2.x to 3.0](MIGRATION.md) and the [changelog](CHANGELOG.md).
 
-**Supports all shapes (rect, circle, poly)**
-While you might have came across other in-browser editors that support rectangles or polygons in some way, imgmap supports ALL of the standard map shapes such as rectangles, circles and polygons.
-Note: The default shape can not be drawn, but it is kept when a map that has it is loaded and saved.
+## Installation
+```
+npm install @maschek/imgmap@next
+```
 
-**SVG based graphical engine**
-The areas are drawn in one SVG, so they are sharp at every zoom.
+The package is an ES module; `require()` works from Node 20.19 and 22.12 on. Without a bundler, use the script builds, as shown below.
 
-**Independent of javascript libraries**
-Imgmap doesn't depend on any of the popular javascript libraries like jQuery, Prototype, etc. You can simply drop it into your project without any collision with other libraries.
-
-**Unlimited number of areas to define**
-Imgmap exposes no limitations regarding the number of areas you can define.
-Note: Your browser might have such limitations however.
-
-**Get or set map html code easily**
-Easy to use API to set the imagemap from an existing HTML source, or to get the code of the one you are currently working with.
-
-**Linted and tested**
-The source is checked with ESLint, and an automated test suite runs in real browsers on every change.
-
-**Multilanguage user interface**
-The editor is in English and German so far, and you can easily extend it with new languages.
-
-**Wide browser compatibility**
-Imgmap works in current versions of Chrome, Edge, Firefox and Safari, as well as other browsers based on the same engines.
-
-**Plugins for WYSIWYG editors**
-Version 3 has none yet. Those for TinyMCE 2.x and 3.x, FCKeditor and Xinha are only in 2.x.
-
-# Files/Download
-You can download the latest release on the project's github page:
-https://github.com/maschek/imgmap/releases/latest
-
-# Usage
-**Version 3 is in development; try the alpha with `npm install @maschek/imgmap@next`.** For production use the latest 2.x release from the link above;
-it is maintained on the `2.x` branch.
-
-There are two ways to use it: the tag `<imgmap-editor>` is a complete editor, and the core is for your own user interface.
-Types are included. The package is an ES module; `require()` works from Node 20.19 and 22.12 on.
-The API may still change until 3.0. It is not that of 2.x, see [From 2.x to 3.0](MIGRATION.md), and neither of the two is in 3.0.0-alpha.1 yet: until the next version, build them from the sources.
-
-### The editor as a tag
+## The editor as a tag
 It is a field of a form like `<textarea>`: the form sends the markup of the map.
 
 ```html
@@ -103,7 +74,7 @@ Styles of the page do not reach inside. These properties do: `--imgmap-panel`, `
 Buttons with `slot="actions"` in the tag appear at the end of its toolbar, and what has `slot="title"` at the beginning. Those with `slot="start"` are more ways to open an image.
 Call `preventDefault()` for the event `error` if the page itself says that the image cannot be loaded. The script build has all languages (so far English and German) and takes that of the page.
 
-### The core on its own
+## The core on its own
 For your own user interface:
 
 ```js
@@ -162,7 +133,7 @@ see `src/core/strings.js`: `new ImageMapEditor(element, { strings: { editor: 'Bi
 Where areas overlap, the first one in the map is on top and gets the click, as in browsers.
 `npm run demo` serves the tag, and a small interface built on the core.
 
-# Building
+## Building
 
 ```
 npm install
@@ -184,11 +155,14 @@ Known bugs are marked with `test.fail()`: such a test starts failing once the bu
 To release: `npm version <version> && git push --follow-tags`, then approve the staged
 version on npm and publish the drafted GitHub release.
 
-# License
+## Questions and bugs
+Ask in the [discussion group](https://groups.google.com/group/imgmap-discuss), or [open an issue](https://github.com/maschek/imgmap/issues) for a bug.
+
+## License
 The imagemap editor is available under dual licensing scheme.
 You are free to use imgmap under the open source license. If you are using it for commercial purposes, we ask that you help support the project by purchasing a commercial license. 
 
-## Open Source License
+### Open Source License
 Imgmap is licensed under the terms of the Open Source GPL license. You might use this license if:
 * You want to use it in an open source project that precludes using non-open source software
 * You wish to use it in a personal, educational or non-profit manner
@@ -198,7 +172,7 @@ Imgmap is licensed under the terms of the Open Source GPL license. You might use
 
 Should you have any questions on licensing options, please contact licenses@maschek.hu for further information.
 
-## Commercial License
+### Commercial License
 You might want a traditional commercial license if:
 * You do not want any of the potential restrictions of an open source license
 * You need to own a commercial license in order to satisfy your own internal software licensing requirements
@@ -207,7 +181,7 @@ You might want a traditional commercial license if:
 
 [View detailed license terms](https://raw.githubusercontent.com/maschek/imgmap/master/license_commercial.txt)
 
-### Purchase a commercial license
+#### Purchase a commercial license
 In order to get a commercial licensed copy please contact us via email at: sales@maschek.hu
 
 *Note: all licenses include 1 year of free upgrades and email support.*
@@ -230,21 +204,12 @@ Price: 200 EUR
 
 Should you have any questions on licensing options, please contact licenses@maschek.hu for further information.
 
-# Changelog
-See [CHANGELOG.md](CHANGELOG.md)
+## Credits
+Made by Adam Maschek. Big thanks to those who worked on earlier versions:
 
-# Credits 
-**Big thanks go to the following teams/people:**
+- Plugins: Alfonso Martínez de Lizarrondo, John Ericksen, Colin Bell
+- Languages: Alfonso Martínez de Lizarrondo, Iwan Fux, Paul Cazes, João Felipe Ferreira
+- The Excanvas team
 
-Excanvas team
-
-**Plugins:**
-Alfonso Martínez de Lizarrondo, John Ericksen, Colin Bell
-
-**Language files**
-Alfonso Martínez de Lizarrondo, Iwan Fux, Paul Cazes, João Felipe Ferreira
-
-
-
-# Donate
-You can always [donate](https://www.paypal.com/donate/?hosted_button_id=9AWAGUKKADEMN) to this project to help the development process running. 
+## Donate
+You can always [donate](https://www.paypal.com/donate/?hosted_button_id=9AWAGUKKADEMN) to this project to help the development process running.
