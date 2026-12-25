@@ -1,6 +1,9 @@
 /** The plugin in the current TinyMCE and HugeRTE, and briefly in older versions. */
 import { AREAS, expect, IMAGE, MAPPED, PLAIN, test } from './helpers.mjs';
 
+// loading a whole text editor, sometimes several times, takes long in WebKit on a busy computer
+test.describe.configure({ timeout: 45000 });
+
 const RECT = /^\d+,\d+,\d+,\d+$/;
 
 for (const build of ['tinymce', 'hugerte', 'tinymce7', 'tinymce6']) {

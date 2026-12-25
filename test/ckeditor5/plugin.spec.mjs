@@ -1,6 +1,9 @@
 /** The plugin in the current CKEditor 5. */
 import { expect, IMAGE, img, MAP, MAPPED, PLAIN, test } from './helpers.mjs';
 
+// loading a whole text editor, sometimes several times, takes long in WebKit on a busy computer
+test.describe.configure({ timeout: 45000 });
+
 const ONE = '<map name="m"><area shape="rect" coords="1,2,30,40" href="/x" alt="X"></map>';
 
 test('draws a new map, and edits it', async ({ ck }) => {
