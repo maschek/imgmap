@@ -75,14 +75,24 @@ Buttons with `slot="actions"` in the tag appear at the end of its toolbar, and w
 Call `preventDefault()` for the event `error` if the page itself says that the image cannot be loaded.
 
 ### Languages
-The script build has all languages, and takes that of the page (`lang` of the tag, or of an element around it). From npm only English is built in, so that you load no more than you need. Give the others to all tags, or one to a single tag with `strings`:
+The script build has all languages, and takes that of the page (`lang` of the tag, or of an element around it). From npm only English is built in, so that you load no more than you need. Import the others, and give a tag its texts with `strings`:
+
+```js
+import '@maschek/imgmap/ui';
+import ko from '@maschek/imgmap/ui/lang/ko';
+
+document.querySelector('imgmap-editor').strings = ko;
+```
+
+Tags that a script adds later can also choose by the language of the page. This does not change tags that are in the page already:
 
 ```js
 import { ImgmapEditorElement } from '@maschek/imgmap/ui';
 import fr from '@maschek/imgmap/ui/lang/fr';
 import ko from '@maschek/imgmap/ui/lang/ko';
 
-ImgmapEditorElement.translations = { fr, ko }; // before the tag is in the page
+ImgmapEditorElement.translations = { fr, ko };
+document.body.append(document.createElement('imgmap-editor')); // Korean if the page has lang="ko"
 ```
 
 There are `de`, `es`, `fr`, `hu`, `ko`, `lv`, `pl`, `pt` (Brazilian where the words differ) and `tr`. Regions are ignored: `ko-KR` is `ko`. For another language, translate [`src/ui/lang/en.js`](src/ui/lang/en.js); what is missing stays English.
