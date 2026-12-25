@@ -1,6 +1,6 @@
 # Changelog #
 
-Version 3.1.0 (unreleased)
+Version 3.1.0 (2026-12-25)
   * New: a plugin for TinyMCE 6, 7 and 8 and for HugeRTE, from `@maschek/imgmap/tinymce`, or `dist/script/imgmap-tinymce.js` for `external_plugins`. A button, a menu item and an item for the context menu open the editor for the selected image. `npm run demo` shows it.
   * New: a plugin for CKEditor 5, from `@maschek/imgmap/ckeditor5`, or `dist/script/imgmap-ckeditor5.js`. It keeps image maps in the content, which CKEditor removes by default, and has a button for the toolbars and the menu bar that opens the editor for the selected image.
   * New: the languages of 2.x are back in the tag: Spanish, French, Hungarian, Latvian, Polish, Portuguese and Turkish. Korean is new. The plugins take the language of the text editor, the script build that of the page, and the website that of the browser.
