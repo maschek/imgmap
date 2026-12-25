@@ -41,7 +41,8 @@ export class Viewport {
 		on('keydown', (event) => { if (event.key === ' ') { event.preventDefault(); this.#setSpace(true); } });
 		on('keyup', (event) => { if (event.key === ' ') { this.#setSpace(false); } });
 		on('focusout', () => this.#setSpace(false));
-		new ResizeObserver(() => { if (this.fits) { this.fit(); } }).observe(stage);
+		// in the next frame, because fitting can change the size of the stage again, which browsers report as an error of the page
+		new ResizeObserver(() => { requestAnimationFrame(() => { if (this.fits) { this.fit(); } }); }).observe(stage);
 	}
 
 	get fits() { return this.#editor.zoom === this.#fitted; }
