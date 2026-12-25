@@ -1,7 +1,7 @@
 /** The website: an <imgmap-editor> with the last map, an example and help around it. */
 import { define, ImgmapEditorElement } from '../src/ui/element.js';
 import { fitAreas } from '../src/ui/code.js';
-import de from '../src/ui/lang/de.js';
+import { translations } from '../src/ui/translations.js';
 import { load, save } from './storage.js';
 import { translate } from './texts.js';
 
@@ -14,9 +14,10 @@ const EXAMPLE = {
 };
 
 // the help is English only
-const language = (new URLSearchParams(location.search).get('lang') ?? navigator.language).split('-')[0].toLowerCase();
-ImgmapEditorElement.translations = { de };
-element.lang = language in ImgmapEditorElement.translations ? language : 'en';
+const languages = [new URLSearchParams(location.search).get('lang') ?? navigator.languages].flat().map((code) => code.split('-')[0].toLowerCase());
+ImgmapEditorElement.translations = translations;
+// the first one that there is, in the order of the browser
+element.lang = languages.find((code) => code === 'en' || Object.hasOwn(translations, code)) ?? 'en';
 const texts = translate(element.lang);
 define();
 

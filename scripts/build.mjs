@@ -87,7 +87,7 @@ await build({
 });
 
 // The plugins for text editors. The core and the tag stay files of their own, for the same reason
-const shared = ['core/index.js', 'ui/index.js', 'ui/lang/de.js'].map((file) => join(src, file));
+const shared = ['core/index.js', 'ui/index.js', ...readdirSync(join(src, 'ui/lang')).map((file) => `ui/lang/${file}`)].map((file) => join(src, file));
 for (const name of ['tinymce', 'ckeditor5']) {
 	await build({
 		...common,

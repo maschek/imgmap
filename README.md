@@ -11,7 +11,7 @@ An image map editor for the browser. Draw rectangles, circles and polygons on an
 - **Leaves maps as they are.** Attributes and valid coordinates are written as they were read, also those that the editor does not know. Nothing in a map is run.
 - **Code for the page** as an image map, an image map that shrinks with the page, links in an SVG, or for MediaWiki.
 - **In TinyMCE, HugeRTE and CKEditor 5**, with plugins.
-- **English and German**, and other languages with an object of texts.
+- **In ten languages**: English, French, German, Hungarian, Korean, Latvian, Polish, Portuguese, Spanish and Turkish. Others with an object of texts.
 - **No dependencies**, with types, and tested in Chromium, Firefox and WebKit, the engine of Safari.
 
 It needs Chrome or Edge 111, Firefox 114, or Safari 16.4, or later versions of them.
@@ -72,7 +72,20 @@ element.openImage(file); // from a button of your own, or pasted while the focus
 It is 520 pixels high unless the page says otherwise, and its layout follows its own width, so it also works in a dialog.
 Styles of the page do not reach inside. These properties do: `--imgmap-panel`, `--imgmap-stage`, `--imgmap-ink`, `--imgmap-line`, `--imgmap-mark`, `--imgmap-font`.
 Buttons with `slot="actions"` in the tag appear at the end of its toolbar, and what has `slot="title"` at the beginning. Those with `slot="start"` are more ways to open an image.
-Call `preventDefault()` for the event `error` if the page itself says that the image cannot be loaded. The script build has all languages (so far English and German) and takes that of the page.
+Call `preventDefault()` for the event `error` if the page itself says that the image cannot be loaded.
+
+### Languages
+The script build has all languages, and takes that of the page (`lang` of the tag, or of an element around it). From npm only English is built in, so that you load no more than you need. Give the others to all tags, or one to a single tag with `strings`:
+
+```js
+import { ImgmapEditorElement } from '@maschek/imgmap/ui';
+import fr from '@maschek/imgmap/ui/lang/fr';
+import ko from '@maschek/imgmap/ui/lang/ko';
+
+ImgmapEditorElement.translations = { fr, ko }; // before the tag is in the page
+```
+
+There are `de`, `es`, `fr`, `hu`, `ko`, `lv`, `pl`, `pt` (Brazilian where the words differ) and `tr`. Regions are ignored: `ko-KR` is `ko`. For another language, translate [`src/ui/lang/en.js`](src/ui/lang/en.js); what is missing stays English.
 
 ## In TinyMCE
 A plugin for TinyMCE 6, 7 and 8, and for HugeRTE. It adds a button that opens the editor in a dialog for the selected image. Since 3.1.
@@ -101,7 +114,7 @@ tinymce.init({
 
 - The map is written after the image, as one step to undo. Without areas it is removed. A copied image gets its own map when it is edited.
 - Coordinates are for the size that the image has in pixels in the content. If there is none, or it is in percent, they are for the size of the file.
-- The dialog is German if `language` of TinyMCE is, else English. For other languages set `ImgmapEditorElement.translations`, eg. `{ fr: {...} }`, before the dialog is opened.
+- The dialog has the `language` of TinyMCE, eg. `ko_KR`, if it is one of the [languages](#languages) of the editor, else English. There is nothing to set. To add one from npm, set `ImgmapEditorElement.translations`, eg. `{ fi: {...} }`, before the dialog is opened.
 - If you restrict the elements with `valid_elements`, allow those of maps, or the button stays disabled:
   `extended_valid_elements: 'img[src|alt|width|height|usemap],map[name|id],area[shape|coords|href|alt|title|target|rel]'`
 - Links in maps follow the settings of TinyMCE for addresses, such as `convert_urls`, and scripts in them are removed.
@@ -129,7 +142,7 @@ It works with CKEditor 44 and later, from the package `ckeditor5`. Without a bun
 - Links that run scripts and attributes like `onclick` are removed from maps, all other attributes stay.
 - If the menu bar is shown, it is in the menu "Insert", as `menuBar:imageMap`.
 - The command `imageMap` works without the dialog: `editor.execute('imageMap', { value: '<map name=...>' })`. Its `value` is the map of the selected image.
-- The dialog is German if the editor is, else English. Other languages work like in TinyMCE.
+- The dialog has the `language` of the editor, for its user interface, if it is one of the [languages](#languages), else English. Others can be added like for TinyMCE.
 
 ## The core on its own
 For your own user interface:

@@ -199,6 +199,13 @@ test('is German in a German editor', async ({ ck }) => {
 	expect((await ck.maps())[0].areas).toHaveLength(1);
 });
 
+test('has the language of the editor, also with a region', async ({ ck }) => {
+	await ck.open(PLAIN, { config: { language: 'pt-br' } });
+	await ck.image().click({ position: { x: 300, y: 60 } });
+	await ck.page.locator('.ck-toolbar').first().getByRole('button', { name: 'Editar mapa de imagem' }).click();
+	await expect(ck.page.getByRole('dialog', { name: 'Mapa de imagem' }).getByRole('radio', { name: 'Retângulo' })).toBeVisible();
+});
+
 test('images in a text, with a link', async ({ ck }) => {
 	await ck.open(`<p>a <a href="/x">${img()}</a> b</p>`);
 	await ck.edit();

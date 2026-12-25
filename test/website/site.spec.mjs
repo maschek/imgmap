@@ -207,6 +207,20 @@ test('works at the address without a slash, on phones, and in German', async ({ 
 	expect(await overflow()).toBeLessThanOrEqual(0);
 });
 
+for (const [languages, address, name] of [
+	[['ko-KR', 'en'], SITE, '이미지 열기'],
+	[['nl', 'fr-CA', 'en'], SITE, 'Ouvrir une image'],
+	[['en-GB', 'de'], SITE, 'Open image'],
+	[['nl'], SITE, 'Open image'],
+	[['ko-KR'], `${SITE}?lang=hu`, 'Kép megnyitása']
+]) {
+	test(`the language for ${languages}${address.slice(SITE.length)}`, async ({ page }) => {
+		await page.addInitScript((languages) => Object.defineProperty(Navigator.prototype, 'languages', { get: () => languages }), languages);
+		await open(page, address);
+		await expect(page.locator('#editor').getByRole('button', { name, exact: true }).first()).toBeVisible();
+	});
+}
+
 test('light, dark or like the device, and remembered', async ({ page }) => {
 	await page.emulateMedia({ colorScheme: 'light' });
 	await open(page);
