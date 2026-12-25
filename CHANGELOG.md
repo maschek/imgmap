@@ -1,5 +1,9 @@
 # Changelog #
 
+Version 3.1.0 (unreleased)
+  * New: a plugin for TinyMCE 6, 7 and 8 and for HugeRTE, from `@maschek/imgmap/tinymce`, or `dist/script/imgmap-tinymce.js` for `external_plugins`. A button, a menu item and an item for the context menu open the editor for the selected image. In English and German. `npm run demo` shows it.
+  * `focus()` of the tag `<imgmap-editor>` focuses the editor, where its keys work. Before, it did nothing.
+
 Version 3.0.0 (2026-12-24)
   * Published on npm as `@maschek/imgmap`: ES modules with types, and script builds in `dist/script/`.
   * `imgmap` is replaced by a rewritten core, `ImageMapEditor`, with another API and without compatibility with 2.x. [MIGRATION.md](MIGRATION.md) says what to change. It is the main import of the package; `dist/script/imgmap.js` has it as `imgmap.ImageMapEditor`. `npm run demo` shows it. Compared with 2.x:

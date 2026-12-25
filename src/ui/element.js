@@ -180,6 +180,9 @@ export class ImgmapEditorElement extends Base {
 		if (isNew) { panel.element.focus({ preventScroll: true }); }
 	}
 
+	/** Focuses the editor as a whole, where its keys work. @param {FocusOptions} [options] */
+	focus(options) { this.#panel?.element.focus(options); }
+
 	/**
 	 *	Opens an image as if the user had chosen it, with the question whether to keep the areas if
 	 *	there are any. For buttons of the page, or files that are pasted or dropped elsewhere in it.

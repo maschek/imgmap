@@ -10,6 +10,7 @@ An image map editor for the browser. Draw rectangles, circles and polygons on an
 - **Mouse, touch and keyboard**, with zoom, undo and redo.
 - **Leaves maps as they are.** Attributes and valid coordinates are written as they were read, also those that the editor does not know. Nothing in a map is run.
 - **Code for the page** as an image map, an image map that shrinks with the page, links in an SVG, or for MediaWiki.
+- **In TinyMCE and HugeRTE**, with a plugin.
 - **English and German**, and other languages with an object of texts.
 - **No dependencies**, with types, and tested in Chromium, Firefox and WebKit, the engine of Safari.
 
@@ -19,7 +20,7 @@ It needs Chrome or Edge 111, Firefox 114, or Safari 16.4, or later versions of t
 Version 3 is a new editor with a new API, and is described here.
 
 [Version 2.3.1](https://github.com/maschek/imgmap/releases/tag/v2.3.1) is the latest 2.x release. It is described on the [`2.x` branch](https://github.com/maschek/imgmap/tree/2.x#readme),
-which gets fixes for serious bugs, and has the plugins for TinyMCE 2 and 3, FCKeditor and Xinha. Version 3 has no plugins yet.
+which gets fixes for serious bugs, and has the plugins for TinyMCE 2 and 3, FCKeditor and Xinha. Version 3 has [one for TinyMCE 6 to 8 and HugeRTE](#in-tinymce).
 
 Do you use 2.x already? See [From 2.x to 3.0](MIGRATION.md) and the [changelog](CHANGELOG.md).
 
@@ -72,6 +73,38 @@ It is 520 pixels high unless the page says otherwise, and its layout follows its
 Styles of the page do not reach inside. These properties do: `--imgmap-panel`, `--imgmap-stage`, `--imgmap-ink`, `--imgmap-line`, `--imgmap-mark`, `--imgmap-font`.
 Buttons with `slot="actions"` in the tag appear at the end of its toolbar, and what has `slot="title"` at the beginning. Those with `slot="start"` are more ways to open an image.
 Call `preventDefault()` for the event `error` if the page itself says that the image cannot be loaded. The script build has all languages (so far English and German) and takes that of the page.
+
+## In TinyMCE
+A plugin for TinyMCE 6, 7 and 8, and for HugeRTE. It adds a button that opens the editor in a dialog for the selected image. Since 3.1.
+
+```js
+import { imgmap } from '@maschek/imgmap/tinymce';
+
+tinymce.PluginManager.add('imgmap', imgmap); // or hugerte.PluginManager
+tinymce.init({
+  selector: 'textarea',
+  plugins: 'image imgmap',
+  toolbar: 'undo redo | image imgmap',
+  contextmenu: 'link image imgmap table' // optional
+});
+```
+
+Without a bundler, TinyMCE loads the script build itself, which has everything it needs:
+
+```js
+tinymce.init({
+  selector: 'textarea',
+  external_plugins: { imgmap: 'https://cdn.jsdelivr.net/npm/@maschek/imgmap@3/dist/script/imgmap-tinymce.js' },
+  toolbar: 'image imgmap'
+});
+```
+
+- The map is written after the image, as one step to undo. Without areas it is removed. A copied image gets its own map when it is edited.
+- Coordinates are for the size that the image has in pixels in the content. If there is none, or it is in percent, they are for the size of the file.
+- The dialog is German if `language` of TinyMCE is, else English. For other languages set `ImgmapEditorElement.translations`, eg. `{ fr: {...} }`, before the dialog is opened.
+- If you restrict the elements with `valid_elements`, allow those of maps, or the button stays disabled:
+  `extended_valid_elements: 'img[src|alt|width|height|usemap],map[name|id],area[shape|coords|href|alt|title|target|rel]'`
+- Links in maps follow the settings of TinyMCE for addresses, such as `convert_urls`, and scripts in them are removed.
 
 ## The core on its own
 For your own user interface:
@@ -130,7 +163,7 @@ The few texts of the core, for screen readers, are English. Others can be given 
 see `src/core/strings.js`: `new ImageMapEditor(element, { strings: { editor: 'Bildkarten-Editor' } })`.
 
 Where areas overlap, the first one in the map is on top and gets the click, as in browsers.
-`npm run demo` serves the tag, and a small interface built on the core.
+`npm run demo` serves the tag, the plugin for TinyMCE, and a small interface built on the core.
 
 ## Building
 
@@ -142,6 +175,7 @@ npm test                # browser tests; run `npx playwright install` once
 npm run test:unit       # tests of the core that need no browser
 npm run test:core       # types, unit and browser tests of the core only
 npm run test:ui         # the same for <imgmap-editor>
+npm run test:tinymce    # the same for the plugin for TinyMCE
 npm run demo            # serves a demo from src/, needs no build
 npm run website         # serves the website, see website/README.md
 npm run check:package   # publint and arethetypeswrong

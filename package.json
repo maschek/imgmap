@@ -16,6 +16,10 @@
       "types": "./dist/ui/lang/*.d.ts",
       "default": "./dist/ui/lang/*.js"
     },
+    "./tinymce": {
+      "types": "./dist/tinymce/index.d.ts",
+      "default": "./dist/tinymce/index.js"
+    },
     "./package.json": "./package.json"
   },
   "unpkg": "./dist/script/imgmap.js",
@@ -38,6 +42,7 @@
     "test:unit": "node --test \"test/core/*.test.mjs\"",
     "test:core": "npm run check:types && npm run test:unit && playwright test test/core --project=chromium --project=firefox --project=webkit",
     "test:ui": "npm run check:types && playwright test test/ui --project=chromium --project=firefox --project=webkit",
+    "test:tinymce": "npm run check:types && playwright test test/tinymce --project=chromium --project=firefox --project=webkit",
     "demo": "node scripts/demo.mjs",
     "website": "node scripts/website.mjs --serve",
     "build:website": "node scripts/website.mjs",
@@ -72,7 +77,11 @@
     "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
     "globals": "^17.15.1",
+    "hugerte": "^1.0.15",
     "publint": "^0.3.25",
+    "tinymce": "^8.12.0",
+    "tinymce6": "npm:tinymce@^6.8.6",
+    "tinymce7": "npm:tinymce@^7.9.3",
     "typescript": "^7.1.2"
   }
 }

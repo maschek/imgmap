@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width">
+	<title>Image maps in TinyMCE</title>
+	<link rel="stylesheet" href="demo.css">
+	<script src="../node_modules/tinymce/tinymce.min.js"></script>
+	<script type="module" src="tinymce.js"></script>
+</head>
+<body>
+	<h1>Image maps in TinyMCE</h1>
+	<p>Select the image, then use the last button of the toolbar, or the context menu. <a href="tag.html">The tag on its own</a></p>
+	<textarea id="content">&lt;p>Old instruments:&lt;/p>&lt;p>&lt;img src="sample1.jpg" alt="Old instruments" width="700" height="396" usemap="#sample">&lt;map name="sample">&lt;area shape="rect" coords="20,20,160,130" href="/feather" alt="Feather">&lt;area shape="circle" coords="418,45,62" href="/compass" alt="Compass">&lt;/map>&lt;/p></textarea>
+</body>
+</html>
