@@ -33,7 +33,7 @@ try {
 	const packed = Object.values(JSON.parse(run('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', app], root)))[0];
 	console.log(`${packed.filename}: ${packed.size} B packed, ${packed.unpackedSize} B unpacked, ${packed.files.length} files`);
 	file('package.json', '{ "name": "consumer", "private": true, "type": "module" }');
-	run('npm', ['install', '--no-audit', '--no-fund', '--loglevel=error', join(app, packed.filename), 'vite@8']);
+	run('npm', ['install', '--no-audit', '--no-fund', '--loglevel=error', join(app, packed.filename), 'vite@8', 'tinymce@8']);
 
 	// --- Node, without a DOM (as in server side rendering) ---
 	file('core.mjs', `import { ImageMapEditor, formatMap, parseCoords } from '${pkg.name}'; console.log(typeof ImageMapEditor, parseCoords('1 2 3 4', 'rect').join(), formatMap({ name: 'm', attributes: {}, areas: [] }))`);
@@ -42,6 +42,9 @@ try {
 	file('ui.mjs', `import { ImgmapEditorElement } from '${pkg.name}/ui'; import de from '${pkg.name}/ui/lang/de'; console.log(typeof ImgmapEditorElement, de.undo)`);
 	assert.equal(run('node', ['ui.mjs']).trim(), 'function Rückgängig');
 	ok('Node import of the tag');
+	file('tinymce.mjs', `import { imgmap } from '${pkg.name}/tinymce'; console.log(typeof imgmap)`);
+	assert.equal(run('node', ['tinymce.mjs']).trim(), 'function');
+	ok('Node import of the plugin for TinyMCE');
 	file('cjs.cjs', `const { ImageMapEditor } = require('${pkg.name}'); const de = require('${pkg.name}/ui/lang/de').default; console.log(typeof ImageMapEditor, de.undo)`);
 	assert.equal(run('node', ['--throw-deprecation', 'cjs.cjs']).trim(), 'function Rückgängig');
 	ok(`Node require (${process.version})`);
@@ -64,6 +67,11 @@ field.strings = uiDe;
 field.strings = { undo: 'Kumoa' };
 const map: string = field.value;
 field.editor?.undo();
+import type { TinyMCE } from 'tinymce';
+declare const tinymce: TinyMCE;
+import { imgmap } from '${pkg.name}/tinymce';
+tinymce.PluginManager.add('imgmap', imgmap);
+tinymce.init({ setup: (editor) => { imgmap(editor); } });
 // @ts-expect-error - not a text
 field.strings = { nope: '' };
 export { map };
@@ -130,6 +138,24 @@ export { points };`;
 		await page.locator('imgmap-editor .imgmap-area').waitFor();
 		assert.equal(await page.locator('imgmap-editor').evaluate((element) => element.value), '<map name="m"><area shape="rect" coords="1,2,30,40"></map>');
 		ok(`Chromium ${url}`);
+		await page.close();
+	}
+	{
+		const page = await browser.newPage();
+		await page.route('**/*', (route) => {
+			const { pathname } = new URL(route.request().url());
+			return pathname === '/tinymce.html' ? route.fulfill({ contentType: 'text/html', body: '<!doctype html><textarea></textarea><script src="/node_modules/tinymce/tinymce.min.js"></script>' })
+				: route.fulfill({ path: pathname === '/sample.jpg' ? join(root, 'demo/sample1.jpg') : join(app, pathname) });
+		});
+		await page.goto('http://consumer.test/tinymce.html');
+		await page.evaluate(async (url) => {
+			const [editor] = await window.tinymce.init({ selector: 'textarea', license_key: 'gpl', external_plugins: { imgmap: url }, toolbar: 'imgmap' });
+			editor.setContent('<p><img src="/sample.jpg" usemap="#m"><map name="m"><area coords="1,2,30,40"></map></p>');
+			editor.selection.select(editor.dom.select('img')[0]);
+			editor.execCommand('imgmap');
+		}, `/node_modules/${pkg.name}/dist/script/imgmap-tinymce.js`);
+		await page.locator('.tox-dialog imgmap-editor .imgmap-area').waitFor();
+		ok('Chromium, script build in TinyMCE');
 		await page.close();
 	}
 	await browser.close();
