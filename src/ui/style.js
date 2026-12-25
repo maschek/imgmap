@@ -22,6 +22,8 @@ export const css = `
 @media (prefers-color-scheme: dark) { :host { ${DARK} } }
 :host([theme=light]) { ${LIGHT} }
 :host([theme=dark]) { ${DARK} }
+/* between words, as Korean readers expect */
+:host(:lang(ko)) { word-break: keep-all; overflow-wrap: break-word; }
 :host([hidden]), [hidden] { display: none !important; }
 *, *::before { box-sizing: border-box; }
 /* a dialog that fits its content would else have no width */

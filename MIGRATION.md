@@ -146,7 +146,7 @@ The tag is isolated from the styles of the page; the README lists the properties
 - Output as CSS and as ASP.NET ImageMap is gone. For images that scale with the page there are `getCode('responsive')` and `getCode('svg')`; MediaWiki is `getCode('wiki')`.
 
 ## Languages
-The interface of the tag is in English and German so far. The languages of 2.x (Spanish, French, Hungarian, Polish, Portuguese and Turkish) have other texts and cannot be used.
+The tag has all languages of 2.x since 3.1, and Korean; the README says [how to choose one](README.md#languages). The `lang_*.js` files of 2.x have other texts and cannot be used.
 A translation is an object with the keys of [`src/ui/lang/en.js`](src/ui/lang/en.js); what is missing stays English:
 
 ```js

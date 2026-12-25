@@ -1,6 +1,6 @@
 /** `<imgmap-editor>` for a script tag, with all languages. */
 import { define, ImgmapEditorElement } from './element.js';
-import de from './lang/de.js';
+import { translations } from './translations.js';
 
-ImgmapEditorElement.translations = { de };
+ImgmapEditorElement.translations = translations;
 define();

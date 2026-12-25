@@ -141,6 +141,13 @@ for (const build of ['tinymce', 'hugerte']) {
 	});
 }
 
+test('has the language of the editor, also with a region', async ({ tiny }) => {
+	await tiny.open(PLAIN, { options: { language: 'ko_KR' }, strings: { Save: '저장' } });
+	await tiny.image().click({ position: { x: 500, y: 60 } });
+	await tiny.page.getByRole('button', { name: '이미지 맵 편집' }).click();
+	await expect(tiny.page.getByRole('dialog', { name: '이미지 맵' }).getByRole('radio', { name: '사각형' })).toBeVisible();
+});
+
 test('images with a caption or a link', async ({ tiny }) => {
 	const image = `<img src="${IMAGE}" alt="x" width="700" height="396">`;
 	await tiny.open(`<figure class="image">${image}<figcaption>Caption</figcaption></figure><p><a href="/x">${image}</a></p>`, { options: { image_caption: true } });

@@ -1,11 +1,19 @@
 /** What the plugins for text editors share: the tag in a dialog of theirs. */
 import { ImgmapEditorElement } from './index.js';
-import de from './lang/de.js';
+import { translations } from './translations.js';
 
 /** Other words, like "Save", are translated by the text editors. @type {Record<string, { title: string, edit: string }>} */
 const TEXTS = {
 	en: { title: 'Image map', edit: 'Edit image map' },
-	de: { title: 'Imagemap', edit: 'Imagemap bearbeiten' }
+	de: { title: 'Imagemap', edit: 'Imagemap bearbeiten' },
+	es: { title: 'Mapa de imagen', edit: 'Editar mapa de imagen' },
+	fr: { title: 'Image map', edit: 'Modifier l’image map' },
+	hu: { title: 'Képtérkép', edit: 'Képtérkép szerkesztése' },
+	ko: { title: '이미지 맵', edit: '이미지 맵 편집' },
+	lv: { title: 'Attēlkarte', edit: 'Rediģēt attēlkarti' },
+	pl: { title: 'Mapa obrazu', edit: 'Edytuj mapę obrazu' },
+	pt: { title: 'Mapa de imagem', edit: 'Editar mapa de imagem' },
+	tr: { title: 'Resim haritası', edit: 'Resim haritasını düzenle' }
 };
 export const ICON = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6c0-1.1.9-2 2-2Zm0 1.5a.5.5 0 0 0-.5.5v12c0 .3.2.5.5.5h14a.5.5 0 0 0 .5-.5V6a.5.5 0 0 0-.5-.5H5ZM7 8h5v5H7V8Zm1.5 1.5v2h2v-2h-2ZM15.5 10l3 6.5h-6l3-6.5Z"/></svg>';
 
@@ -30,7 +38,9 @@ export const pixels = (text) => Number(/^\s*(\d+(?:\.\d+)?)(?:px)?\s*$/.exec(tex
  */
 export function createTag({ src, address, alt, value, width, height }, language) {
 	const element = /** @type {ImgmapEditorElement} */ (document.createElement('imgmap-editor')), code = languageOf(language);
-	element.strings = ImgmapEditorElement.translations[code] ?? (code === 'de' ? de : {});
+	const strings = ImgmapEditorElement.translations[code] ?? translations[code];
+	element.strings = strings ?? {};
+	element.lang = strings ? code : 'en';
 	element.setAttribute('theme', 'light');
 	Object.assign(element, { width, height, alt, value, src });
 	let isChanged = false;
