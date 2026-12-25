@@ -4,6 +4,7 @@ Version 3.1.0 (unreleased)
   * New: a plugin for TinyMCE 6, 7 and 8 and for HugeRTE, from `@maschek/imgmap/tinymce`, or `dist/script/imgmap-tinymce.js` for `external_plugins`. A button, a menu item and an item for the context menu open the editor for the selected image. In English and German. `npm run demo` shows it.
   * New: a plugin for CKEditor 5, from `@maschek/imgmap/ckeditor5`, or `dist/script/imgmap-ckeditor5.js`. It keeps image maps in the content, which CKEditor removes by default, and has a button for the toolbars and the menu bar that opens the editor for the selected image. In English and German.
   * `focus()` of the tag `<imgmap-editor>` focuses the editor, where its keys work. Before, it did nothing.
+  * The tag fits the image one frame after its size has changed, to avoid the rare error "ResizeObserver loop completed with undelivered notifications".
 
 Version 3.0.0 (2026-12-24)
   * Published on npm as `@maschek/imgmap`: ES modules with types, and script builds in `dist/script/`.
