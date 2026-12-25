@@ -33,7 +33,7 @@ try {
 	const packed = Object.values(JSON.parse(run('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', app], root)))[0];
 	console.log(`${packed.filename}: ${packed.size} B packed, ${packed.unpackedSize} B unpacked, ${packed.files.length} files`);
 	file('package.json', '{ "name": "consumer", "private": true, "type": "module" }');
-	run('npm', ['install', '--no-audit', '--no-fund', '--loglevel=error', join(app, packed.filename), 'vite@8', 'tinymce@8']);
+	run('npm', ['install', '--no-audit', '--no-fund', '--loglevel=error', join(app, packed.filename), 'vite@8', 'tinymce@8', 'ckeditor5@49']);
 
 	// --- Node, without a DOM (as in server side rendering) ---
 	file('core.mjs', `import { ImageMapEditor, formatMap, parseCoords } from '${pkg.name}'; console.log(typeof ImageMapEditor, parseCoords('1 2 3 4', 'rect').join(), formatMap({ name: 'm', attributes: {}, areas: [] }))`);
@@ -84,6 +84,13 @@ export { points };`;
 	ok('TypeScript strict, nodenext, from ESM and CommonJS');
 	run('node', [...flags, '--module', 'esnext', '--moduleResolution', 'bundler', 'use.mts']);
 	ok('TypeScript strict, bundler');
+	// the types of CKEditor itself have errors with TypeScript 7
+	file('ckeditor.mts', `import { ClassicEditor, Essentials, Image, Paragraph } from 'ckeditor5';
+import { ImageMap } from '${pkg.name}/ckeditor5';
+ClassicEditor.create(document.body, { licenseKey: 'GPL', plugins: [Essentials, Paragraph, Image, ImageMap] })
+	.then((editor) => { editor.plugins.get(ImageMap).open(); editor.execute('imageMap', { value: '' }); });`);
+	run('node', [...flags.map((flag) => flag === 'false' ? 'true' : flag), '--module', 'nodenext', 'ckeditor.mts']);
+	ok('TypeScript strict, plugin for CKEditor 5');
 
 	// --- browsers ---
 	file('main.js', MAIN);
@@ -156,6 +163,31 @@ export { points };`;
 		}, `/node_modules/${pkg.name}/dist/script/imgmap-tinymce.js`);
 		await page.locator('.tox-dialog imgmap-editor .imgmap-area').waitFor();
 		ok('Chromium, script build in TinyMCE');
+		await page.close();
+	}
+	file('ck.js', `import { ClassicEditor, Essentials, Image, Paragraph } from 'ckeditor5'; import { ImageMap } from '${pkg.name}/ckeditor5';
+Object.assign(window, { ClassicEditor, plugins: [Essentials, Paragraph, Image, ImageMap] });`);
+	await build({ entryPoints: [join(app, 'ck.js')], bundle: true, minify: true, format: 'iife', outfile: join(app, 'ck-esbuild.js'), logLevel: 'warning' });
+	for (const [name, scripts] of Object.entries({
+		bundled: '<script src="/ck-esbuild.js"></script>',
+		'script build': `<script src="/node_modules/ckeditor5/dist/browser/ckeditor5.umd.js"></script><script src="/node_modules/${pkg.name}/dist/script/imgmap-ckeditor5.js"></script>
+			<script>const { ClassicEditor, Essentials, Image: Pictures, Paragraph } = CKEDITOR, plugins = [Essentials, Paragraph, Pictures, imgmapCKEditor5.ImageMap]; Object.assign(window, { ClassicEditor, plugins });</script>`
+	})) {
+		const page = await browser.newPage();
+		await page.route('**/*', (route) => {
+			const { pathname } = new URL(route.request().url());
+			return pathname === '/ck.html' ? route.fulfill({ contentType: 'text/html', body: `<!doctype html><meta charset="utf-8"><div id="content"></div>${scripts}` })
+				: route.fulfill({ path: pathname === '/sample.jpg' ? join(root, 'demo/sample1.jpg') : join(app, pathname) });
+		});
+		await page.goto('http://consumer.test/ck.html');
+		await page.evaluate(async () => {
+			const editor = await window.ClassicEditor.create(document.querySelector('#content'), { licenseKey: 'GPL', plugins: window.plugins, toolbar: ['imageMap'] });
+			editor.setData('<figure class="image"><img src="/sample.jpg" usemap="#m"></figure><map name="m"><area coords="1,2,30,40"></map>');
+			editor.model.change((writer) => writer.setSelection(editor.model.document.getRoot().getChild(0), 'on'));
+			editor.plugins.get('ImageMap').open();
+		});
+		await page.locator('.ck-dialog imgmap-editor .imgmap-area').waitFor();
+		ok(`Chromium, ${name} in CKEditor 5`);
 		await page.close();
 	}
 	await browser.close();

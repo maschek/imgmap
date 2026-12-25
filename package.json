@@ -20,6 +20,10 @@
       "types": "./dist/tinymce/index.d.ts",
       "default": "./dist/tinymce/index.js"
     },
+    "./ckeditor5": {
+      "types": "./dist/ckeditor5/index.d.ts",
+      "default": "./dist/ckeditor5/index.js"
+    },
     "./package.json": "./package.json"
   },
   "unpkg": "./dist/script/imgmap.js",
@@ -42,7 +46,7 @@
     "test:unit": "node --test \"test/core/*.test.mjs\"",
     "test:core": "npm run check:types && npm run test:unit && playwright test test/core --project=chromium --project=firefox --project=webkit",
     "test:ui": "npm run check:types && playwright test test/ui --project=chromium --project=firefox --project=webkit",
-    "test:tinymce": "npm run check:types && playwright test test/tinymce --project=chromium --project=firefox --project=webkit",
+    "test:editors": "npm run check:types && playwright test test/tinymce test/ckeditor5 --project=chromium --project=firefox --project=webkit",
     "demo": "node scripts/demo.mjs",
     "website": "node scripts/website.mjs --serve",
     "build:website": "node scripts/website.mjs",
@@ -74,6 +78,7 @@
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.1",
     "archiver": "^8.0.0",
+    "ckeditor5": "^49.3.2",
     "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
     "globals": "^17.15.1",

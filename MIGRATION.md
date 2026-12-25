@@ -10,7 +10,8 @@ What changes is the code around the editor. If you cannot change it now, stay on
 | A page or form with the interface of example 1, or one like it | The tag `<imgmap-editor>`, a complete editor |
 | Your own toolbar and area list around `imgmap` | The core, `ImageMapEditor` |
 | The plugin for TinyMCE 2 or 3 | The [plugin for TinyMCE 6 to 8 and HugeRTE](README.md#in-tinymce), since 3.1. For the old versions of TinyMCE, 2.x |
-| The plugin for FCKeditor or Xinha | 2.x |
+| The plugin for FCKeditor | Its successor is CKEditor; there is a [plugin for CKEditor 5](README.md#in-ckeditor-5), since 3.1. For FCKeditor itself, 2.x |
+| The plugin for Xinha | 2.x |
 | `highlighter` or `highlighter_spawn` mode | 2.x. Version 3 has no such mode |
 
 Browsers: Chrome and Edge 111, Firefox 114, Safari 16.4 or later.

@@ -10,12 +10,15 @@
  *	  dist/tinymce/index.js, *.d.ts         the plugin for TinyMCE, which uses dist/ui
  *	  dist/script/imgmap-tinymce.js         the same for a <script> tag, with everything it needs
  *
+ *	  dist/ckeditor5/index.js, *.d.ts       the plugin for CKEditor 5, which uses dist/ui and ckeditor5
+ *	  dist/script/imgmap-ckeditor5.js       the same for a <script> tag, as the global imgmapCKEditor5
+ *
  *	Usage: npm run build
  */
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { build } from 'esbuild';
 
@@ -83,14 +86,44 @@ await build({
 	banner: { js: banner }
 });
 
-// The plugin for TinyMCE. The tag stays a file of its own, for the same reason
+// The plugins for text editors. The core and the tag stay files of their own, for the same reason
+const shared = ['core/index.js', 'ui/index.js', 'ui/lang/de.js'].map((file) => join(src, file));
+for (const name of ['tinymce', 'ckeditor5']) {
+	await build({
+		...common,
+		entryPoints: [join(src, name, 'index.js')],
+		outfile: join(dist, name, 'index.js'),
+		bundle: true,
+		external: ['ckeditor5'],
+		plugins: [{
+			name: 'shared',
+			setup({ onResolve }) {
+				onResolve({ filter: /^\./ }, ({ path, resolveDir }) => {
+					const file = join(resolveDir, path);
+					return shared.includes(file) ? { path: `../${relative(src, file)}`, external: true } : undefined;
+				});
+			}
+		}],
+		format: 'esm',
+		banner: { js: banner }
+	});
+}
 await build({
 	...common,
-	entryPoints: [join(src, 'tinymce/index.js')],
-	outfile: join(dist, 'tinymce/index.js'),
+	entryPoints: [join(src, 'ckeditor5/index.js')],
+	outfile: join(dist, 'script/imgmap-ckeditor5.js'),
 	bundle: true,
-	external: ['../ui/index.js', '../ui/lang/de.js'],
-	format: 'esm',
+	// that of the script build of CKEditor
+	plugins: [{
+		name: 'global',
+		setup({ onResolve, onLoad }) {
+			onResolve({ filter: /^ckeditor5$/ }, ({ path }) => ({ path, namespace: 'global' }));
+			onLoad({ filter: /.*/, namespace: 'global' }, () => ({ contents: 'module.exports = globalThis.CKEDITOR;' }));
+		}
+	}],
+	format: 'iife',
+	globalName: 'imgmapCKEditor5',
+	minify: true,
 	banner: { js: banner }
 });
 await build({
@@ -106,7 +139,7 @@ await build({
 const tsc = join(dirname(createRequire(import.meta.url).resolve('typescript/package.json')), 'bin/tsc');
 execFileSync(process.execPath, [tsc, '-p', join(root, 'tsconfig.json')], { stdio: 'inherit' });
 
-for (const file of ['core/index.js', 'script/imgmap.js', 'ui/index.js', 'script/imgmap-editor.js', 'tinymce/index.js', 'script/imgmap-tinymce.js']) {
+for (const file of ['core/index.js', 'script/imgmap.js', 'ui/index.js', 'script/imgmap-editor.js', 'tinymce/index.js', 'script/imgmap-tinymce.js', 'ckeditor5/index.js', 'script/imgmap-ckeditor5.js']) {
 	const code = readFileSync(join(dist, file));
 	console.log(`dist/${file.padEnd(28)} ${code.length} B, ${gzipSync(code, { level: 9 }).length} B gzip`);
 }
