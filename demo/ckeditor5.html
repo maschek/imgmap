@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width">
+	<title>Image maps in CKEditor 5</title>
+	<link rel="stylesheet" href="demo.css">
+	<link rel="stylesheet" href="../node_modules/ckeditor5/dist/browser/ckeditor5.css">
+	<script type="importmap">{ "imports": { "ckeditor5": "../node_modules/ckeditor5/dist/browser/ckeditor5.js" } }</script>
+	<script type="module" src="ckeditor5.js"></script>
+</head>
+<body>
+	<h1>Image maps in CKEditor 5</h1>
+	<p>Select the image, then use the last button of the toolbar, or that at the image. <a href="tag.html">The tag on its own</a></p>
+	<div id="content"><p>Old instruments:</p><figure class="image"><img src="sample1.jpg" alt="Old instruments" width="700" height="396" usemap="#sample"><map name="sample"><area shape="rect" coords="20,20,160,130" href="/feather" alt="Feather"><area shape="circle" coords="418,45,62" href="/compass" alt="Compass"></map></figure></div>
+	<p>The data: <code id="data"></code></p>
+</body>
+</html>

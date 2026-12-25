@@ -5,15 +5,7 @@
  *	  tinymce.PluginManager.add('imgmap', imgmap);
  *	  tinymce.init({ plugins: 'imgmap', toolbar: 'imgmap', ... });
  */
-import { ImgmapEditorElement } from '../ui/index.js';
-import de from '../ui/lang/de.js';
-
-/** "Save" and "Cancel" are translated by TinyMCE. @type {Record<string, { title: string, edit: string }>} */
-const TEXTS = {
-	en: { title: 'Image map', edit: 'Edit image map' },
-	de: { title: 'Imagemap', edit: 'Imagemap bearbeiten' }
-};
-const ICON = '<svg width="24" height="24"><path fill-rule="evenodd" d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6c0-1.1.9-2 2-2Zm0 1.5a.5.5 0 0 0-.5.5v12c0 .3.2.5.5.5h14a.5.5 0 0 0 .5-.5V6a.5.5 0 0 0-.5-.5H5ZM7 8h5v5H7V8Zm1.5 1.5v2h2v-2h-2ZM15.5 10l3 6.5h-6l3-6.5Z"/></svg>';
+import { createTag, ICON, pixels, textsFor, withKeys } from '../ui/host.js';
 
 /**
  *	While editing, `usemap` has this name. Otherwise a click on an area would not reach the image, so
@@ -24,9 +16,6 @@ const USEMAP = 'data-mce-usemap';
 /** What the plugin writes, and a restricted schema may not allow. */
 const NEEDED = [['img', 'usemap'], ['map', 'name'], ['area', 'shape'], ['area', 'coords'], ['area', 'href']];
 
-/** @param {string | null} text  In pixels; anything else has no fixed size, which a map would need. */
-const pixels = (text) => Number(/^\s*(\d+(?:\.\d+)?)(?:px)?\s*$/.exec(text ?? '')?.[1] ?? 0);
-
 /**
  *	The plugin, for `PluginManager.add()`. It can also be called in `setup`.
  *	@param {any} instance  The editor of TinyMCE.
@@ -34,8 +23,7 @@ const pixels = (text) => Number(/^\s*(\d+(?:\.\d+)?)(?:px)?\s*$/.exec(text ?? ''
  */
 export function imgmap(instance) {
 	const editor = /** @type {import('tinymce').Editor} */ (instance), { registry } = editor.ui;
-	const language = String(editor.options.get('language') ?? '').split(/[-_]/)[0].toLowerCase();
-	const texts = TEXTS[language] ?? TEXTS.en;
+	const language = editor.options.get('language'), texts = textsFor(language);
 
 	editor.on('PreInit', () => {
 		editor.parser.addAttributeFilter('usemap', (nodes) => rename(nodes, 'usemap', USEMAP));
@@ -79,10 +67,9 @@ export function imgmap(instance) {
 
 	/**
 	 *	@param {HTMLImageElement} image
-	 *	@param {string} value  The markup of the map, or empty for none.
-	 *	@param {{ src: string, alt: string }} picture
+	 *	@param {{ value: string, src: string, alt: string }} result  `value` is empty for no map.
 	 */
-	function save(image, value, { src, alt }) {
+	function save(image, { value, src, alt }) {
 		editor.undoManager.transact(() => {
 			if (src && src !== addressOf(image)) { editor.dom.setAttrib(image, 'src', src); }
 			if (alt !== (image.getAttribute('alt') ?? '')) { editor.dom.setAttrib(image, 'alt', alt); }
@@ -112,26 +99,23 @@ export function imgmap(instance) {
 		const image = getImage();
 		if (!image) { return; }
 		const [map] = findMaps(mapNameOf(image));
-		const element = /** @type {ImgmapEditorElement} */ (document.createElement('imgmap-editor'));
-		element.strings = ImgmapEditorElement.translations[language] ?? (language === 'de' ? de : {});
-		element.setAttribute('theme', /dark/.test(String(editor.options.get('skin'))) ? 'dark' : 'light');
+		const { element, getResult } = createTag({
+			src: image.src,
+			address: addressOf(image),
+			alt: image.getAttribute('alt') ?? '',
+			// as in the source, without what TinyMCE adds while editing
+			value: map ? editor.serializer.serialize(map, { no_events: true }) : '',
+			width: pixels(image.getAttribute('width')) || pixels(image.style.width),
+			height: pixels(image.getAttribute('height')) || pixels(image.style.height)
+		}, language);
+		if (/dark/.test(String(editor.options.get('skin')))) { element.setAttribute('theme', 'dark'); }
 		// inline, because the skin has rules for all elements in the dialog. That is at most 650 pixels
 		// high, with its title and buttons
 		element.style.cssText = 'display: block; width: 100%; height: min(524px, 100vh - 190px); min-height: 320px';
-		element.width = pixels(image.getAttribute('width')) || pixels(image.style.width);
-		element.height = pixels(image.getAttribute('height')) || pixels(image.style.height);
-		element.src = image.src;
-		element.alt = image.getAttribute('alt') ?? '';
-		// as in the source, without what TinyMCE adds while editing
-		element.value = map ? editor.serializer.serialize(map, { no_events: true }) : '';
-		let isChanged = false;
-		element.addEventListener('change', () => { isChanged = true; });
-		element.addEventListener('load', () => {
-			// as in the source; the whole address was only for loading it
-			element.editor?.updatePicture({ src: addressOf(image) });
-			element.editor?.clearHistory();
-			isChanged = false;
-		});
+		// one of the fields that the dialog focuses
+		element.setAttribute('data-alloy-tabstop', 'true');
+		/** @param {string} part */
+		const buttonIn = (part) => /** @type {HTMLElement | null | undefined} */ (element.closest('.tox-dialog')?.querySelector(`.tox-dialog__${part} button`));
 		editor.windowManager.open({
 			title: texts.title,
 			size: 'large',
@@ -141,7 +125,7 @@ export function imgmap(instance) {
 				tag: 'div',
 				init: async (container) => {
 					container.style.cssText = 'flex: 1; min-width: 0';
-					container.append(...withKeys(element));
+					container.append(...withKeys(element, () => buttonIn('header'), () => buttonIn('footer')));
 					return { setValue() {}, getValue: () => element.value, destroy: () => element.editor?.destroy() };
 				}
 			}] },
@@ -151,7 +135,8 @@ export function imgmap(instance) {
 			],
 			onSubmit(dialog) {
 				// else TinyMCE could write the same map in another way, which would be a step to undo
-				if (isChanged && element.editor) { save(image, element.value, element.editor.picture); }
+				const result = getResult();
+				if (result) { save(image, result); }
 				dialog.close();
 			},
 			onClose() {
@@ -159,27 +144,6 @@ export function imgmap(instance) {
 				if (editor.getBody().contains(image)) { editor.selection.select(image.closest('figure.image') ?? image); }
 				editor.nodeChanged();
 			}
-		});
-	}
-
-	/**
-	 *	The dialog moves the focus itself with Tab, and only knows its own fields. It gets the tag as one
-	 *	of them; inside the browser does it, until it comes to one of the empty elements around the tag.
-	 *	@param {ImgmapEditorElement} element
-	 */
-	function withKeys(element) {
-		element.setAttribute('data-alloy-tabstop', 'true');
-		element.addEventListener('keydown', (event) => { if (event.key === 'Tab') { event.stopPropagation(); } });
-		// it is pressed often while drawing, and one time too many would lose everything
-		element.addEventListener('keyup', (event) => { if (event.key === 'Escape') { event.stopPropagation(); } });
-		return ['.tox-dialog__header button', element, '.tox-dialog__footer button'].map((next) => {
-			if (typeof next !== 'string') { return next; }
-			const end = document.createElement('span');
-			end.tabIndex = 0;
-			end.addEventListener('focus', () => {
-				/** @type {HTMLElement | null | undefined} */ (end.closest('.tox-dialog')?.querySelector(next))?.focus();
-			});
-			return end;
 		});
 	}
 

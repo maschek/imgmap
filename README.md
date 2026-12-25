@@ -10,7 +10,7 @@ An image map editor for the browser. Draw rectangles, circles and polygons on an
 - **Mouse, touch and keyboard**, with zoom, undo and redo.
 - **Leaves maps as they are.** Attributes and valid coordinates are written as they were read, also those that the editor does not know. Nothing in a map is run.
 - **Code for the page** as an image map, an image map that shrinks with the page, links in an SVG, or for MediaWiki.
-- **In TinyMCE and HugeRTE**, with a plugin.
+- **In TinyMCE, HugeRTE and CKEditor 5**, with plugins.
 - **English and German**, and other languages with an object of texts.
 - **No dependencies**, with types, and tested in Chromium, Firefox and WebKit, the engine of Safari.
 
@@ -20,7 +20,7 @@ It needs Chrome or Edge 111, Firefox 114, or Safari 16.4, or later versions of t
 Version 3 is a new editor with a new API, and is described here.
 
 [Version 2.3.1](https://github.com/maschek/imgmap/releases/tag/v2.3.1) is the latest 2.x release. It is described on the [`2.x` branch](https://github.com/maschek/imgmap/tree/2.x#readme),
-which gets fixes for serious bugs, and has the plugins for TinyMCE 2 and 3, FCKeditor and Xinha. Version 3 has [one for TinyMCE 6 to 8 and HugeRTE](#in-tinymce).
+which gets fixes for serious bugs, and has the plugins for TinyMCE 2 and 3, FCKeditor and Xinha. Version 3 has plugins for [TinyMCE 6 to 8 and HugeRTE](#in-tinymce), and for [CKEditor 5](#in-ckeditor-5).
 
 Do you use 2.x already? See [From 2.x to 3.0](MIGRATION.md) and the [changelog](CHANGELOG.md).
 
@@ -106,6 +106,31 @@ tinymce.init({
   `extended_valid_elements: 'img[src|alt|width|height|usemap],map[name|id],area[shape|coords|href|alt|title|target|rel]'`
 - Links in maps follow the settings of TinyMCE for addresses, such as `convert_urls`, and scripts in them are removed.
 
+## In CKEditor 5
+CKEditor removes image maps from the content by default. With this plugin it keeps them, and a button opens the editor in a dialog for the selected image. Since 3.1.
+
+```js
+import { ClassicEditor, Essentials, Image, ImageToolbar, Paragraph } from 'ckeditor5';
+import { ImageMap } from '@maschek/imgmap/ckeditor5';
+
+ClassicEditor.create(document.querySelector('#content'), {
+  licenseKey: 'GPL', // or your own
+  plugins: [Essentials, Paragraph, Image, ImageToolbar, ImageMap],
+  toolbar: ['undo', 'redo', 'imageMap'],
+  image: { toolbar: ['imageMap'] } // optional, at the image itself
+});
+```
+
+It works with CKEditor 44 and later, from the package `ckeditor5`. Without a bundler, load `dist/script/imgmap-ckeditor5.js` after `ckeditor5.umd.js`; the plugin is `imgmapCKEditor5.ImageMap`.
+
+- The map belongs to its image: it is copied and deleted with it, and saving is one step to undo. A copied image gets its own map when it is edited. Without areas the map is removed.
+- Coordinates are for the size of the image in pixels. **An image that is resized in percent does not fit its map**, because HTML maps do not shrink; `image: { resizeUnit: 'px' }` helps.
+- A map that no image in the content refers to is removed.
+- Links that run scripts and attributes like `onclick` are removed from maps, all other attributes stay.
+- If the menu bar is shown, it is in the menu "Insert", as `menuBar:imageMap`.
+- The command `imageMap` works without the dialog: `editor.execute('imageMap', { value: '<map name=...>' })`. Its `value` is the map of the selected image.
+- The dialog is German if the editor is, else English. Other languages work like in TinyMCE.
+
 ## The core on its own
 For your own user interface:
 
@@ -163,7 +188,7 @@ The few texts of the core, for screen readers, are English. Others can be given 
 see `src/core/strings.js`: `new ImageMapEditor(element, { strings: { editor: 'Bildkarten-Editor' } })`.
 
 Where areas overlap, the first one in the map is on top and gets the click, as in browsers.
-`npm run demo` serves the tag, the plugin for TinyMCE, and a small interface built on the core.
+`npm run demo` serves the tag, the plugins for TinyMCE and CKEditor 5, and a small interface built on the core.
 
 ## Building
 
@@ -175,7 +200,7 @@ npm test                # browser tests; run `npx playwright install` once
 npm run test:unit       # tests of the core that need no browser
 npm run test:core       # types, unit and browser tests of the core only
 npm run test:ui         # the same for <imgmap-editor>
-npm run test:tinymce    # the same for the plugin for TinyMCE
+npm run test:editors    # the same for the plugins for text editors
 npm run demo            # serves a demo from src/, needs no build
 npm run website         # serves the website, see website/README.md
 npm run check:package   # publint and arethetypeswrong
